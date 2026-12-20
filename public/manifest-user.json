@@ -1,0 +1,26 @@
+{
+  "id": "/user-app",
+  "name": "Business Controller (BC) — ADYAN",
+  "short_name": "BC App",
+  "description": "Smart offline-first business management & billing app by ADYAN.",
+  "start_url": "/user-app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#002764",
+  "background_color": "#002764",
+  "icons": [
+    {
+      "src": "/icons/bc-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/bc-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

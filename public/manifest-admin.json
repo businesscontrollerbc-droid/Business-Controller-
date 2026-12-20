@@ -1,0 +1,26 @@
+{
+  "id": "/admin-app",
+  "name": "Business Controller Admin — ADYAN",
+  "short_name": "BC Admin",
+  "description": "Super Admin Control Center for Business Controller by ADYAN.",
+  "start_url": "/admin-app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#002764",
+  "background_color": "#002764",
+  "icons": [
+    {
+      "src": "/icons/bc-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/bc-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

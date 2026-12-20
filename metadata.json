@@ -1,0 +1,8 @@
+{
+  "name": "Business Controller — BCHL Fix & Rules Package",
+  "description": "Fixed Admin HTML with BC HeartLink Group & Private Messaging permission resolution, untouched User HTML, and synced Firestore security rules for named database deployment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

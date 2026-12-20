@@ -1,0 +1,2345 @@
+// Target Firebase Project: business-controller-8f286
+// Target Named Firestore Database: ai-studio-55915577-53a1-41f5-a016-407b033f1d51 (NOT (default))
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Global Safety Net (Default Catch-All Deny) ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Auth, Owner & Role Helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidCompositeId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_.:-]+$');
+    }
+
+    function emailVerified() {
+      return signedIn() &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true;
+    }
+
+    function authEmailLower() {
+      return (signedIn() && ('email' in request.auth.token) && request.auth.token.email is string)
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isBootstrapSuperEmail() {
+      return emailVerified() &&
+        hashing.sha256(authEmailLower()).toHexString().lower() in [
+          'd65b4c206b6a1c82e2e6ab5ad9da2487c1cfac691dbb3d62ef9b2e9d26fd5fd7',
+          '9a31f0d1882324937108f9407c50278ae4c23402c876986aa96db3d1a05b5d8f'
+        ];
+    }
+
+    function ownerDocExists() {
+      return exists(/databases/$(database)/documents/ownerSettings/primary);
+    }
+
+    function ownerDoc() {
+      return get(/databases/$(database)/documents/ownerSettings/primary);
+    }
+
+    function isOwnerAccount() {
+      return emailVerified() && (
+        (ownerDocExists() && ('ownerUid' in ownerDoc().data) && ownerDoc().data.ownerUid == uid()) ||
+        isBootstrapSuperEmail()
+      );
+    }
+
+    function adminExists() {
+      return exists(/databases/$(database)/documents/admins/$(uid()));
+    }
+
+    function adminDoc() {
+      return get(/databases/$(database)/documents/admins/$(uid()));
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        adminExists() &&
+        ('active' in adminDoc().data) &&
+        adminDoc().data.active == true;
+    }
+
+    function adminRole() {
+      return (adminExists() && ('role' in adminDoc().data) && adminDoc().data.role is string)
+        ? adminDoc().data.role
+        : '';
+    }
+
+    function isSuperAdmin() {
+      return isAdmin() && (
+        adminRole() == 'super_admin' ||
+        isBootstrapSuperEmail() ||
+        isOwnerAccount()
+      );
+    }
+
+    function adminPerms() {
+      return (adminExists() && ('permissions' in adminDoc().data) && adminDoc().data.permissions is map)
+        ? adminDoc().data.permissions
+        : {};
+    }
+
+    function adminFlagTrue(key) {
+      return (key in adminPerms()) && adminPerms()[key] == true;
+    }
+
+    function adminFlagDenied(key) {
+      return (key in adminPerms()) && adminPerms()[key] == false;
+    }
+
+    function hasRoleOrPerm(roles, permKey) {
+      return isSuperAdmin() || (
+        isAdmin() && (
+          adminFlagTrue(permKey) ||
+          (adminRole() in roles && !adminFlagDenied(permKey))
+        )
+      );
+    }
+
+    function canManageFinance() {
+      return hasRoleOrPerm(['admin', 'finance_admin'], 'manageFinance');
+    }
+
+    function canManageContent() {
+      return hasRoleOrPerm(['admin', 'content_admin'], 'manageMenu') ||
+        hasRoleOrPerm(['admin', 'content_admin'], 'manageFeatures');
+    }
+
+    function canManageWelcome() {
+      return isSuperAdmin() ||
+        canManageContent() ||
+        hasRoleOrPerm(['admin', 'content_admin'], 'manageWelcome');
+    }
+
+    function canManageBanners() {
+      return hasRoleOrPerm(['admin', 'content_admin'], 'manageBanners') ||
+        adminFlagTrue('publishBanners') ||
+        adminFlagTrue('editBannerPlacement');
+    }
+
+    function canPublishBanners() {
+      return hasRoleOrPerm(['admin', 'content_admin'], 'publishBanners');
+    }
+
+    function canManagePrivacyPolicy() {
+      return hasRoleOrPerm(['admin', 'content_admin'], 'managePrivacyPolicy');
+    }
+
+    function canManageLanguages() {
+      return hasRoleOrPerm(['admin', 'content_admin'], 'manageLanguages');
+    }
+
+    function canManageSupport() {
+      return hasRoleOrPerm(['admin', 'support_admin'], 'manageSupport');
+    }
+
+    function canManageTech() {
+      return hasRoleOrPerm(['admin', 'technical_admin'], 'manageSystem');
+    }
+
+    function canManageAnnouncements() {
+      return canManageContent() ||
+        hasRoleOrPerm(['admin', 'content_admin', 'support_admin'], 'manageNotifications');
+    }
+
+    function canManageReleases() {
+      return canManageContent() || canManageTech() ||
+        hasRoleOrPerm(['admin', 'content_admin', 'technical_admin'], 'manageNotifications');
+    }
+
+    // Device Registry restricted to Super Admin or explicitly permitted Admins
+    function hasDeviceRegistryAccess() {
+      return isSuperAdmin() || (
+        isAdmin() && (
+          adminFlagTrue('viewDeviceRegistry') ||
+          adminFlagTrue('viewDeviceInfo') ||
+          adminFlagTrue('viewCompleteDeviceInfo')
+        )
+      );
+    }
+
+    function hasDeviceIntelAccess() {
+      return isSuperAdmin() || (
+        isAdmin() && (
+          adminFlagTrue('viewDeviceInfo') ||
+          adminFlagTrue('viewCompleteDeviceInfo') ||
+          adminFlagTrue('viewDeviceBrand') ||
+          adminFlagTrue('viewDeviceModel') ||
+          adminFlagTrue('viewManufacturer') ||
+          adminFlagTrue('viewOs') ||
+          adminFlagTrue('viewOsVersion') ||
+          adminFlagTrue('viewAppVersion') ||
+          adminFlagTrue('viewDeviceType') ||
+          adminFlagTrue('viewLastActiveDevice')
+        )
+      );
+    }
+
+    function hasCountryIntelAccess() {
+      return isSuperAdmin() || (
+        isAdmin() && (
+          adminFlagTrue('viewCountryInfo') ||
+          adminFlagTrue('viewCompleteDeviceInfo') ||
+          adminFlagTrue('viewCountry') ||
+          adminFlagTrue('viewRegion') ||
+          adminFlagTrue('viewTimeZone')
+        )
+      );
+    }
+
+    function isUserSuspended() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(uid())) &&
+        (get(/databases/$(database)/documents/users/$(uid())).data.accountStatus in ['suspended', 'deactivated', 'deleted']);
+    }
+
+    function activeUser() {
+      return signedIn() && !isUserSuspended();
+    }
+
+    // ---------- Business & Employee Helpers (Never uses memberUids for auth) ----------
+    function bizDoc(bizId) {
+      return get(/databases/$(database)/documents/businesses/$(bizId));
+    }
+
+    function bizExists(bizId) {
+      return exists(/databases/$(database)/documents/businesses/$(bizId));
+    }
+
+    function isTrueOwner(bizId) {
+      return activeUser() &&
+        bizExists(bizId) &&
+        bizDoc(bizId).data.ownerUid == uid();
+    }
+
+    function isTrueOwnerOrBatchCreate(bizId) {
+      return activeUser() && (
+        (bizExists(bizId) && bizDoc(bizId).data.ownerUid == uid()) ||
+        (!bizExists(bizId) &&
+          existsAfter(/databases/$(database)/documents/businesses/$(bizId)) &&
+          getAfter(/databases/$(database)/documents/businesses/$(bizId)).data.ownerUid == uid())
+      );
+    }
+
+    function memberDoc(bizId) {
+      return get(/databases/$(database)/documents/businessMembers/$(bizId + '_' + uid()));
+    }
+
+    function memberExists(bizId) {
+      return exists(/databases/$(database)/documents/businessMembers/$(bizId + '_' + uid()));
+    }
+
+    function hasActiveEmp(bizId) {
+      return activeUser() &&
+        memberExists(bizId) &&
+        memberDoc(bizId).data.status == 'active';
+    }
+
+    function isBizMember(bizId) {
+      return isTrueOwner(bizId) || hasActiveEmp(bizId);
+    }
+
+    function hasEmpMgmtPerm(bizId) {
+      return isAdmin() || isTrueOwner(bizId) || (
+        activeUser() &&
+        memberExists(bizId) &&
+        memberDoc(bizId).data.status == 'active' &&
+        memberDoc(bizId).data.role == 'manager' &&
+        memberDoc(bizId).data.permissions is map && (
+          memberDoc(bizId).data.permissions.employees == true ||
+          memberDoc(bizId).data.permissions.employeeManagement == true
+        )
+      );
+    }
+
+    function canManagerUpdateBizProfile(bizId) {
+      return activeUser() &&
+        bizExists(bizId) &&
+        bizDoc(bizId).data.ownerUid != uid() &&
+        memberExists(bizId) &&
+        memberDoc(bizId).data.status == 'active' &&
+        memberDoc(bizId).data.role == 'manager' &&
+        memberDoc(bizId).data.permissions is map &&
+        memberDoc(bizId).data.permissions.businessProfile == true &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'cat', 'phone', 'email', 'addr', 'logo', 'updatedAt'
+        ]);
+    }
+
+    function payDocMatchesPerms(perms, docData) {
+      return perms is map &&
+        ('paymentType' in docData) &&
+        docData.paymentType is string && (
+          (docData.paymentType in ['sale', 'customer'] && perms.sales == true) ||
+          (docData.paymentType in ['purchase', 'supplier'] && perms.purchases == true) ||
+          (docData.paymentType in ['accounting', 'income', 'expense'] && perms.accounting == true)
+        );
+    }
+
+    function hasSalesPurchaseOrRepair(perms) {
+      return perms is map && (
+        perms.sales == true ||
+        perms.purchases == true ||
+        perms.repairs == true
+      );
+    }
+
+    function permMatchesCol(perms, col, docData) {
+      return perms is map && (
+        (col in ['sales', 'customers'] && perms.sales == true) ||
+        (col in ['purchases', 'suppliers'] && perms.purchases == true) ||
+        (col in ['products', 'moves'] && perms.inventory == true) ||
+        (col in ['repairs', 'tlr'] && perms.repairs == true) ||
+        (col in ['income', 'expenses'] && perms.accounting == true) ||
+        (col == 'reports' && perms.reports == true) ||
+        (col == 'pay' && payDocMatchesPerms(perms, docData))
+      );
+    }
+
+    function activeEmpPermsMatch(bizId, col, docData) {
+      return activeUser() &&
+        col != 'employees' &&
+        memberExists(bizId) &&
+        memberDoc(bizId).data.status == 'active' &&
+        permMatchesCol(memberDoc(bizId).data.permissions, col, docData);
+    }
+
+    function canReadBizCol(bizId, col) {
+      return isAdmin() || isTrueOwner(bizId) || activeEmpPermsMatch(bizId, col, existing()) || (
+        activeUser() &&
+        col in ['products', 'moves'] &&
+        memberExists(bizId) &&
+        memberDoc(bizId).data.status == 'active' &&
+        hasSalesPurchaseOrRepair(memberDoc(bizId).data.permissions)
+      );
+    }
+
+    function canCreateBizCol(bizId, col) {
+      return isAdmin() || isTrueOwnerOrBatchCreate(bizId) || (
+        col != 'reports' && (
+          activeEmpPermsMatch(bizId, col, incoming()) || (
+            col == 'moves' &&
+            activeUser() &&
+            memberExists(bizId) &&
+            memberDoc(bizId).data.status == 'active' &&
+            hasSalesPurchaseOrRepair(memberDoc(bizId).data.permissions)
+          )
+        )
+      );
+    }
+
+    function canUpdateBizCol(bizId, col) {
+      return isAdmin() || isTrueOwner(bizId) || (
+        col != 'reports' && (
+          (
+            activeEmpPermsMatch(bizId, col, incoming()) && (
+              col != 'pay' ||
+              permMatchesCol(memberDoc(bizId).data.permissions, col, existing())
+            )
+          ) || (
+            col == 'products' &&
+            activeUser() &&
+            memberExists(bizId) &&
+            memberDoc(bizId).data.status == 'active' &&
+            hasSalesPurchaseOrRepair(memberDoc(bizId).data.permissions) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'stock', 'so', 'cost', '_rev', '_ts', '_by', 'updatedAt'
+            ])
+          )
+        )
+      );
+    }
+
+    function canDeleteBizCol(bizId, col) {
+      return isAdmin() || isTrueOwner(bizId) || (
+        col != 'reports' &&
+        memberExists(bizId) &&
+        memberDoc(bizId).data.status == 'active' &&
+        memberDoc(bizId).data.role == 'manager' &&
+        permMatchesCol(memberDoc(bizId).data.permissions, col, existing())
+      );
+    }
+
+    // ---------- Validation Helpers ----------
+    function validStr(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    function validOptionalStr(data, key, minLen, maxLen) {
+      return !(key in data) || data[key] == null || data[key] == '' || validStr(data[key], minLen, maxLen);
+    }
+
+    function validTimestampOpt(data, key) {
+      return !(key in data) || data[key] == null || data[key] is timestamp || data[key] == request.time;
+    }
+
+    function isValidConfigMap(data, maxKeys) {
+      return data is map && data.keys().size() <= maxKeys;
+    }
+
+    function validDataImageUri(v, maxLen) {
+      return v is string &&
+        v.size() <= maxLen && (
+          (v.size() >= 23 && v[0:22] in ['data:image/png;base64,', 'data:image/jpg;base64,', 'data:image/gif;base64,']) ||
+          (v.size() >= 24 && v[0:23] in ['data:image/jpeg;base64,', 'data:image/webp;base64,']) ||
+          (v.size() >= 27 && v[0:26] == 'data:image/svg+xml;base64,')
+        );
+    }
+
+    function validBizLogo(data) {
+      return !('logo' in data) ||
+        data.logo == null ||
+        data.logo == '' ||
+        validDataImageUri(data.logo, 700000);
+    }
+
+    function isValidBusiness(data) {
+      return data is map &&
+        data.keys().hasAll(['ownerUid', 'name', 'memberUids']) &&
+        (!('id' in data) || validStr(data.id, 1, 128)) &&
+        validStr(data.ownerUid, 1, 128) &&
+        validStr(data.name, 1, 120) &&
+        validOptionalStr(data, 'cat', 1, 120) &&
+        validOptionalStr(data, 'phone', 1, 40) &&
+        validOptionalStr(data, 'email', 1, 160) &&
+        validOptionalStr(data, 'ownerEmail', 0, 160) &&
+        validOptionalStr(data, 'addr', 1, 300) &&
+        validBizLogo(data) &&
+        data.memberUids is list &&
+        data.memberUids.size() >= 1 &&
+        data.memberUids.size() <= 50 &&
+        data.memberUids[0] is string;
+    }
+
+    function isValidBizRecord(data) {
+      return data is map &&
+        data.keys().size() <= 80 &&
+        (!('id' in data) || validStr(data.id, 1, 128));
+    }
+
+    function validPaymentMethod(method) {
+      return method in ['BKASH', 'INTLBANK'];
+    }
+
+    function validRefKeyFormat(refKey, method, txRef) {
+      return validStr(refKey, 7, 120) &&
+        validPaymentMethod(method) &&
+        validStr(txRef, 4, 100) &&
+        txRef.matches('^[A-Z0-9_-]{4,100}$') &&
+        refKey == (method + '_' + txRef);
+    }
+
+    function validManagerAssignableRole(r) {
+      return r in ['sales', 'technician', 'accountant', 'inventory_manager'];
+    }
+
+    function validOwnerAssignableRole(r) {
+      return r in ['manager', 'sales', 'technician', 'accountant', 'inventory_manager'];
+    }
+
+    function validAdminRole(r) {
+      return r in ['super_admin', 'admin', 'finance_admin', 'content_admin', 'support_admin', 'technical_admin'];
+    }
+
+    function validAdminPermMap(data) {
+      return !('permissions' in data) || (
+        data.permissions is map &&
+        data.permissions.keys().size() <= 50
+      );
+    }
+
+    function validSafeLinkOpt(data, key) {
+      return !(key in data) ||
+        data[key] == null ||
+        data[key] == '' ||
+        (
+          data[key] is string &&
+          data[key].size() <= 2000 &&
+          !data[key].matches('^([jJ][aA][vV][aA][sS][cC][rR][iI][pP][tT]|[vV][bB][sS][cC][rR][iI][pP][tT]|[dD][aA][tT][aA]|[fF][iI][lL][eE]|[bB][lL][oO][bB]):.*')
+        );
+    }
+
+    function validHttpsOpt(data, key) {
+      return !(key in data) ||
+        data[key] == null ||
+        data[key] == '' ||
+        (
+          data[key] is string &&
+          data[key].size() >= 9 &&
+          data[key].size() <= 2000 &&
+          data[key].matches('^[hH][tT][tT][pP][sS]://.*')
+        );
+    }
+
+    function validRasterDataImageUri(v, maxLen) {
+      return v is string &&
+        v.size() <= maxLen && (
+          (v.size() >= 23 && v[0:22] in ['data:image/png;base64,', 'data:image/jpg;base64,', 'data:image/gif;base64,']) ||
+          (v.size() >= 24 && v[0:23] in ['data:image/jpeg;base64,', 'data:image/webp;base64,'])
+        );
+    }
+
+    function validDataAudioUri(v, maxLen) {
+      return v is string &&
+        v.size() <= maxLen && (
+          (v.size() >= 23 && v[0:22] in ['data:audio/ogg;base64,', 'data:audio/mp4;base64,', 'data:audio/wav;base64,', 'data:audio/aac;base64,', 'data:audio/mp3;base64,']) ||
+          (v.size() >= 24 && v[0:23] in ['data:audio/webm;base64,', 'data:audio/mpeg;base64,'])
+        );
+    }
+
+    function validBchlPhotoOpt(data, key) {
+      return !(key in data) ||
+        data[key] == null ||
+        data[key] == '' || (
+          data[key] is string && (
+            (data[key].size() >= 9 && data[key].size() <= 2000 && data[key].matches('^[hH][tT][tT][pP][sS]://.*')) ||
+            validRasterDataImageUri(data[key], 180000)
+          )
+        );
+    }
+
+    function isValidAdminDoc(data) {
+      return data is map &&
+        validAdminRole(data.role) &&
+        data.active is bool &&
+        validAdminPermMap(data) &&
+        validOptionalStr(data, 'uid', 1, 128) &&
+        validOptionalStr(data, 'email', 0, 160) &&
+        validOptionalStr(data, 'displayName', 0, 120) &&
+        validBchlPhotoOpt(data, 'photoURL') &&
+        validOptionalStr(data, 'photoPath', 0, 300) &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidWelcomeConfig(data) {
+      return data is map &&
+        data.keys().size() <= 24 &&
+        data.keys().hasAll(['enabled', 'duration', 'content', 'visibility', 'effects', 'template']) &&
+        data.keys().hasOnly([
+          'enabled', 'publishedVersion', 'duration', 'performanceMode',
+          'content', 'visibility', 'effects', 'template',
+          'updatedBy', 'updatedByEmail', 'publishedBy', 'publishedByEmail',
+          'lastAction', 'publishedAt', 'publishedAtMs', 'updatedAt', 'updatedAtMs'
+        ]) &&
+        data.enabled is bool &&
+        (!('publishedVersion' in data) || (data.publishedVersion is int && data.publishedVersion >= 0 && data.publishedVersion <= 1000000)) &&
+        data.duration is int && data.duration >= 5000 && data.duration <= 8000 &&
+        (!('performanceMode' in data) || data.performanceMode in ['auto', 'lightweight', 'full']) &&
+        data.content is map &&
+        data.content.keys().hasAll(['mainHeading', 'finalHeading']) &&
+        data.content.keys().hasOnly([
+          'mainHeading', 'subtitle', 'finalHeading', 'finalMessage',
+          'businessIntro', 'continueText', 'skipButtonText'
+        ]) &&
+        validStr(data.content.mainHeading, 1, 140) &&
+        validOptionalStr(data.content, 'subtitle', 0, 260) &&
+        validStr(data.content.finalHeading, 1, 140) &&
+        validOptionalStr(data.content, 'finalMessage', 0, 260) &&
+        validOptionalStr(data.content, 'businessIntro', 0, 180) &&
+        validOptionalStr(data.content, 'continueText', 0, 120) &&
+        validOptionalStr(data.content, 'skipButtonText', 0, 40) &&
+        data.visibility is map &&
+        data.visibility.keys().hasOnly([
+          'businessLogo', 'businessName', 'profilePicture', 'userName',
+          'userEmail', 'welcomeSubtitle', 'finalMessage', 'skipButton'
+        ]) &&
+        (!('businessLogo' in data.visibility) || data.visibility.businessLogo is bool) &&
+        (!('businessName' in data.visibility) || data.visibility.businessName is bool) &&
+        (!('profilePicture' in data.visibility) || data.visibility.profilePicture is bool) &&
+        (!('userName' in data.visibility) || data.visibility.userName is bool) &&
+        (!('userEmail' in data.visibility) || data.visibility.userEmail is bool) &&
+        (!('welcomeSubtitle' in data.visibility) || data.visibility.welcomeSubtitle is bool) &&
+        (!('finalMessage' in data.visibility) || data.visibility.finalMessage is bool) &&
+        (!('skipButton' in data.visibility) || data.visibility.skipButton is bool) &&
+        data.effects is map &&
+        data.effects.keys().hasOnly(['particles', 'circularRing', 'lightSweep', 'glassEffect']) &&
+        (!('particles' in data.effects) || data.effects.particles is bool) &&
+        (!('circularRing' in data.effects) || data.effects.circularRing is bool) &&
+        (!('lightSweep' in data.effects) || data.effects.lightSweep is bool) &&
+        (!('glassEffect' in data.effects) || data.effects.glassEffect is bool) &&
+        data.template is map &&
+        data.template.keys().hasAll(['preset', 'background', 'textReveal']) &&
+        data.template.keys().hasOnly([
+          'preset', 'background', 'gradientIntensity',
+          'textReveal', 'logoReveal', 'profileReveal', 'finalTransition'
+        ]) &&
+        data.template.preset in ['premium_minimal', 'cinematic_elegant', 'modern_glass', 'clean_professional'] &&
+        data.template.background in ['dynamic_gradient', 'deep_aurora', 'midnight_silk', 'royal_blue_glow', 'clean_light'] &&
+        (!('gradientIntensity' in data.template) || data.template.gradientIntensity in ['subtle', 'balanced', 'vivid']) &&
+        data.template.textReveal in ['smooth_fade_up', 'word_reveal', 'soft_scale'] &&
+        (!('logoReveal' in data.template) || data.template.logoReveal in ['circular_scale', 'soft_zoom', 'ring_emerge']) &&
+        (!('profileReveal' in data.template) || data.template.profileReveal in ['circular_pop', 'fade_lift', 'halo_frame']) &&
+        (!('finalTransition' in data.template) || data.template.finalTransition in ['smooth_fade_out', 'scale_dissolve', 'curtain_lift']) &&
+        validOptionalStr(data, 'updatedBy', 0, 128) &&
+        validOptionalStr(data, 'updatedByEmail', 0, 160) &&
+        validOptionalStr(data, 'publishedBy', 0, 128) &&
+        validOptionalStr(data, 'publishedByEmail', 0, 160) &&
+        validOptionalStr(data, 'lastAction', 0, 60) &&
+        (!('publishedAtMs' in data) || data.publishedAtMs == null || data.publishedAtMs is number) &&
+        (!('updatedAtMs' in data) || data.updatedAtMs == null || data.updatedAtMs is number) &&
+        validTimestampOpt(data, 'publishedAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidUserCreate(data, userId) {
+      return data is map &&
+        (!('uid' in data) || data.uid == userId) &&
+        validOptionalStr(data, 'email', 0, 160) &&
+        validOptionalStr(data, 'displayName', 0, 120) &&
+        validBchlPhotoOpt(data, 'photoURL') &&
+        validOptionalStr(data, 'country', 0, 20) &&
+        (!('bizIds' in data) || (data.bizIds is list && data.bizIds.size() <= 100)) &&
+        (!('welcomeExperienceCompleted' in data) || data.welcomeExperienceCompleted is bool) &&
+        validTimestampOpt(data, 'welcomeExperienceCompletedAt') &&
+        (!('welcomeExperienceCompletedAtMs' in data) || data.welcomeExperienceCompletedAtMs == null || data.welcomeExperienceCompletedAtMs is number) &&
+        (!('welcomeExperienceVersion' in data) || data.welcomeExperienceVersion == null || (data.welcomeExperienceVersion is int && data.welcomeExperienceVersion >= 0 && data.welcomeExperienceVersion <= 1000000)) &&
+        (!('role' in data) || data.role == 'user') &&
+        (!('isAdmin' in data) || data.isAdmin == false) &&
+        (!('accountStatus' in data) || data.accountStatus == 'active') &&
+        (!('subscriptionTier' in data) || data.subscriptionTier == 'free') &&
+        (!('subscriptionStatus' in data) || data.subscriptionStatus == 'free');
+    }
+
+    function isValidUserUpdate(data) {
+      return data is map &&
+        validOptionalStr(data, 'email', 0, 160) &&
+        validOptionalStr(data, 'displayName', 0, 120) &&
+        validBchlPhotoOpt(data, 'photoURL') &&
+        validOptionalStr(data, 'country', 0, 20) &&
+        (!('bizIds' in data) || (data.bizIds is list && data.bizIds.size() <= 100)) &&
+        (!('accountStatus' in data) || data.accountStatus in ['active', 'suspended', 'deactivated', 'deleted']) &&
+        (!('deactivatedAtMs' in data) || data.deactivatedAtMs == null || (data.deactivatedAtMs is number && data.deactivatedAtMs >= 0)) &&
+        (!('deactivationDeadlineMs' in data) || data.deactivationDeadlineMs == null || (data.deactivationDeadlineMs is number && data.deactivationDeadlineMs >= 0)) &&
+        (!('deletedAtMs' in data) || data.deletedAtMs == null || (data.deletedAtMs is number && data.deletedAtMs >= 0)) &&
+        validOptionalStr(data, 'deletionType', 0, 40) &&
+        validTimestampOpt(data, 'deactivatedAt') &&
+        validTimestampOpt(data, 'reactivatedAt') &&
+        validTimestampOpt(data, 'deletedAt') &&
+        (!('welcomeExperienceCompleted' in data) || data.welcomeExperienceCompleted is bool) &&
+        validTimestampOpt(data, 'welcomeExperienceCompletedAt') &&
+        (!('welcomeExperienceCompletedAtMs' in data) || data.welcomeExperienceCompletedAtMs == null || data.welcomeExperienceCompletedAtMs is number) &&
+        (!('welcomeExperienceVersion' in data) || data.welcomeExperienceVersion == null || (data.welcomeExperienceVersion is int && data.welcomeExperienceVersion >= 0 && data.welcomeExperienceVersion <= 1000000));
+    }
+
+    function validPermMap(p) {
+      return p is map &&
+        p.keys().hasOnly([
+          'sales', 'purchases', 'inventory', 'repairs',
+          'accounting', 'reports', 'employees', 'employeeManagement',
+          'businessProfile'
+        ]) &&
+        (!('sales' in p) || p.sales is bool) &&
+        (!('purchases' in p) || p.purchases is bool) &&
+        (!('inventory' in p) || p.inventory is bool) &&
+        (!('repairs' in p) || p.repairs is bool) &&
+        (!('accounting' in p) || p.accounting is bool) &&
+        (!('reports' in p) || p.reports is bool) &&
+        (!('employees' in p) || p.employees is bool) &&
+        (!('employeeManagement' in p) || p.employeeManagement is bool) &&
+        (!('businessProfile' in p) || p.businessProfile is bool);
+    }
+
+    function isAllowedBizCol(col) {
+      return col in [
+        'products', 'customers', 'suppliers',
+        'sales', 'purchases', 'repairs', 'tlr',
+        'income', 'expenses', 'employees',
+        'pay', 'moves', 'reports'
+      ];
+    }
+
+    function validScreenshot(data) {
+      return !('screenshotDataUrl' in data) ||
+        data.screenshotDataUrl == null ||
+        data.screenshotDataUrl == '' ||
+        (
+          data.screenshotDataUrl is string &&
+          data.screenshotDataUrl.size() <= 350000 && (
+            (data.screenshotDataUrl.size() >= 23 && data.screenshotDataUrl[0:22] in ['data:image/png;base64,', 'data:image/jpg;base64,']) ||
+            (data.screenshotDataUrl.size() >= 24 && data.screenshotDataUrl[0:23] in ['data:image/jpeg;base64,', 'data:image/webp;base64,'])
+          )
+        );
+    }
+
+    function isPublishedAndActiveWindow(data) {
+      return data.status == 'published' &&
+        data.visibility == 'public' &&
+        ('publishAt' in data) && data.publishAt is timestamp && data.publishAt <= request.time &&
+        ('expiresAt' in data) && data.expiresAt is timestamp && data.expiresAt > request.time;
+    }
+
+    function validBannerImgData(data) {
+      return !('imageDataUrl' in data) ||
+        data.imageDataUrl == null ||
+        data.imageDataUrl == '' ||
+        validDataImageUri(data.imageDataUrl, 700000);
+    }
+
+    function validStringListOpt(data, key, maxItems) {
+      return !(key in data) ||
+        data[key] == null || (
+          data[key] is list &&
+          data[key].size() <= maxItems &&
+          (data[key].size() == 0 || data[key][0] is string)
+        );
+    }
+
+    function bannerCreatedImmutable() {
+      return (
+        !('createdBy' in existing()) ||
+        !(existing().createdBy is string) ||
+        existing().createdBy == '' ||
+        incoming().createdBy == existing().createdBy
+      ) && (
+        !('createdAt' in existing()) ||
+        !(existing().createdAt is timestamp) ||
+        incoming().createdAt == existing().createdAt
+      );
+    }
+
+    function isValidBanner(data) {
+      return data is map &&
+        data.keys().hasAll(['title', 'status', 'audienceType']) &&
+        data.keys().hasOnly([
+          'bannerId', 'title', 'subtitle', 'description',
+          'displayMode', 'imageUrl', 'imageDataUrl',
+          'bgColor', 'bgGradient', 'textColor', 'overlayOpacity', 'textAlign',
+          'showButton', 'buttonText',
+          'placements', 'placement', 'position', 'sectionPositions', 'sectionLayoutMeta',
+          'translations', 'priority', 'visibilityEnabled',
+          'clickActionType', 'clickActionUrl', 'appDeepLink', 'fallbackStoreUrl', 'internalTarget',
+          'actionType', 'actionValue',
+          'publishMode', 'status', 'publishAt', 'expiresAt',
+          'audienceType', 'isPublicAudience',
+          'targetUserIds', 'targetCountries', 'targetBusinessCategories', 'targetBusinessGroups',
+          'destination', 'category',
+          'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        validStr(data.title, 1, 200) &&
+        validOptionalStr(data, 'bannerId', 1, 120) &&
+        validOptionalStr(data, 'subtitle', 0, 400) &&
+        validOptionalStr(data, 'description', 0, 600) &&
+        validOptionalStr(data, 'buttonText', 0, 60) &&
+        validOptionalStr(data, 'bgColor', 0, 40) &&
+        validOptionalStr(data, 'bgGradient', 0, 300) &&
+        validOptionalStr(data, 'textColor', 0, 40) &&
+        validOptionalStr(data, 'placement', 0, 80) &&
+        validOptionalStr(data, 'internalTarget', 0, 80) &&
+        validOptionalStr(data, 'actionType', 0, 40) &&
+        validOptionalStr(data, 'destination', 0, 200) &&
+        validOptionalStr(data, 'category', 0, 80) &&
+        validOptionalStr(data, 'createdBy', 0, 128) &&
+        validOptionalStr(data, 'updatedBy', 0, 128) &&
+        validBannerImgData(data) &&
+        validHttpsOpt(data, 'imageUrl') &&
+        validHttpsOpt(data, 'fallbackStoreUrl') &&
+        validSafeLinkOpt(data, 'clickActionUrl') &&
+        validSafeLinkOpt(data, 'appDeepLink') &&
+        validSafeLinkOpt(data, 'actionValue') &&
+        (!('displayMode' in data) || data.displayMode == null || data.displayMode in ['image_only', 'image_with_content']) &&
+        (!('textAlign' in data) || data.textAlign == null || data.textAlign in ['left', 'center', 'right']) &&
+        (!('position' in data) || data.position == null || data.position in ['top', 'inline', 'bottom']) &&
+        (!('sectionPositions' in data) || data.sectionPositions == null || (data.sectionPositions is map && data.sectionPositions.keys().size() <= 35)) &&
+        (!('sectionLayoutMeta' in data) || data.sectionLayoutMeta == null || (data.sectionLayoutMeta is map && data.sectionLayoutMeta.keys().size() <= 35)) &&
+        (!('translations' in data) || data.translations == null || (data.translations is map && data.translations.keys().size() <= 10)) &&
+        (!('publishMode' in data) || data.publishMode == null || data.publishMode in ['now', 'later']) &&
+        (!('clickActionType' in data) || data.clickActionType == null || data.clickActionType in ['external_web', 'external_app', 'internal_nav', 'custom_url', 'none']) &&
+        (!('showButton' in data) || data.showButton == null || data.showButton is bool) &&
+        (!('visibilityEnabled' in data) || data.visibilityEnabled == null || data.visibilityEnabled is bool) &&
+        (!('isPublicAudience' in data) || data.isPublicAudience == null || data.isPublicAudience is bool) &&
+        (!('priority' in data) || data.priority == null || (data.priority is number && data.priority >= 0 && data.priority <= 999)) &&
+        (!('overlayOpacity' in data) || data.overlayOpacity == null || (data.overlayOpacity is number && data.overlayOpacity >= 0 && data.overlayOpacity <= 100)) &&
+        validStringListOpt(data, 'placements', 35) &&
+        validStringListOpt(data, 'targetUserIds', 50) &&
+        validStringListOpt(data, 'targetCountries', 50) &&
+        validStringListOpt(data, 'targetBusinessCategories', 50) &&
+        validStringListOpt(data, 'targetBusinessGroups', 50) &&
+        data.status in ['draft', 'scheduled', 'published', 'paused', 'expired', 'unpublished'] &&
+        data.audienceType in ['all', 'free', 'premium', 'specific_users', 'business_groups', 'countries'] &&
+        validTimestampOpt(data, 'publishAt') &&
+        validTimestampOpt(data, 'expiresAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidBannerQuickUpdate(data) {
+      return data is map &&
+        validStr(data.title, 1, 200) &&
+        data.status in ['draft', 'scheduled', 'published', 'paused', 'expired', 'unpublished'] &&
+        (!('audienceType' in data) || data.audienceType == null || data.audienceType in ['all', 'free', 'premium', 'specific_users', 'business_groups', 'countries']) &&
+        (!('visibilityEnabled' in data) || data.visibilityEnabled == null || data.visibilityEnabled is bool) &&
+        (!('isPublicAudience' in data) || data.isPublicAudience == null || data.isPublicAudience is bool) &&
+        (!('priority' in data) || data.priority == null || (data.priority is number && data.priority >= 0 && data.priority <= 999)) &&
+        (!('position' in data) || data.position == null || data.position in ['top', 'inline', 'bottom']) &&
+        validOptionalStr(data, 'placement', 0, 80) &&
+        validOptionalStr(data, 'createdBy', 0, 128) &&
+        validOptionalStr(data, 'updatedBy', 0, 128) &&
+        validStringListOpt(data, 'placements', 35) &&
+        validTimestampOpt(data, 'publishAt') &&
+        validTimestampOpt(data, 'expiresAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isPublishedBannerVisible(data) {
+      return data.status in ['published', 'scheduled'] &&
+        (!('visibilityEnabled' in data) || data.visibilityEnabled == true) &&
+        (
+          (data.status == 'published' && (!('publishAt' in data) || data.publishAt == null || (data.publishAt is timestamp && data.publishAt <= request.time))) ||
+          (data.status == 'scheduled' && ('publishAt' in data) && data.publishAt is timestamp && data.publishAt <= request.time)
+        ) &&
+        (!('expiresAt' in data) || data.expiresAt == null || (data.expiresAt is timestamp && data.expiresAt > request.time)) &&
+        (
+          ('isPublicAudience' in data && data.isPublicAudience == true) ||
+          (!('audienceType' in data) && !('isPublicAudience' in data)) ||
+          (('audienceType' in data) && data.audienceType in ['all', 'free', 'premium', 'business_groups', 'countries']) ||
+          (('targetUserIds' in data) && data.targetUserIds is list && uid() in data.targetUserIds)
+        );
+    }
+
+    function validPrivacyPolicyDoc(data) {
+      return data is map &&
+        data.keys().hasAll(['status', 'sections']) &&
+        data.status in ['draft', 'published'] &&
+        data.sections is list &&
+        data.sections.size() <= 80 &&
+        validOptionalStr(data, 'title', 0, 200) &&
+        validOptionalStr(data, 'titleBn', 0, 200) &&
+        validOptionalStr(data, 'subtitle', 0, 400) &&
+        validOptionalStr(data, 'subtitleBn', 0, 400) &&
+        validOptionalStr(data, 'effectiveDate', 0, 40);
+    }
+
+    function isValidBannerEvent(data) {
+      return data is map &&
+        data.keys().hasAll(['bannerId', 'userId', 'eventType']) &&
+        data.keys().hasOnly(['bannerId', 'userId', 'eventType', 'createdAt']) &&
+        data.userId == uid() &&
+        validStr(data.bannerId, 1, 128) &&
+        data.eventType in ['view', 'click', 'impression'] &&
+        (!('createdAt' in data) || data.createdAt == request.time);
+    }
+
+    // ---------- BC HeartLink (BCHL) Helpers & Validation ----------
+    function bchlMemberDoc(groupId) {
+      return get(/databases/$(database)/documents/bchlGroupMembers/$(groupId + '_' + uid()));
+    }
+
+    function bchlMemberExists(groupId) {
+      return exists(/databases/$(database)/documents/bchlGroupMembers/$(groupId + '_' + uid()));
+    }
+
+    function isActiveBchlMember(groupId) {
+      return isAdmin() &&
+        bchlMemberExists(groupId) &&
+        (!('status' in bchlMemberDoc(groupId).data) || bchlMemberDoc(groupId).data.status == 'active');
+    }
+
+    function hasBchlGroupPerm(groupId, permKey) {
+      return isSuperAdmin() || (
+        isActiveBchlMember(groupId) &&
+        bchlMemberDoc(groupId).data.groupRole == 'group_admin' &&
+        bchlMemberDoc(groupId).data.groupPermissions is map &&
+        (permKey in bchlMemberDoc(groupId).data.groupPermissions) &&
+        bchlMemberDoc(groupId).data.groupPermissions[permKey] == true
+      );
+    }
+
+    function validBchlMediaUrl(data) {
+      return !('mediaUrl' in data) ||
+        data.mediaUrl == null ||
+        data.mediaUrl == '' || (
+          data.mediaUrl is string && (
+            (data.mediaUrl.size() >= 9 && data.mediaUrl.size() <= 2000 && data.mediaUrl.matches('^[hH][tT][tT][pP][sS]://.*')) ||
+            (data.type == 'image' && validRasterDataImageUri(data.mediaUrl, 380000)) ||
+            (data.type == 'voice' && validDataAudioUri(data.mediaUrl, 480000))
+          )
+        );
+    }
+
+    function isValidBchlGroup(data, groupId) {
+      return data is map &&
+        data.keys().hasAll(['id', 'name', 'createdBy']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'description', 'pictureUrl', 'picturePath',
+          'createdBy', 'permissions', 'memberCount', 'adminCount',
+          'lastMessage', 'lastMessageAt', 'lastMessageBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == groupId &&
+        validStr(data.name, 1, 120) &&
+        validOptionalStr(data, 'description', 0, 3000) &&
+        validBchlPhotoOpt(data, 'pictureUrl') &&
+        validOptionalStr(data, 'picturePath', 0, 300) &&
+        validStr(data.createdBy, 1, 128) &&
+        (!('permissions' in data) || data.permissions == null || (data.permissions is map && data.permissions.keys().size() <= 20)) &&
+        (!('memberCount' in data) || (data.memberCount is int && data.memberCount >= 0 && data.memberCount <= 5000)) &&
+        (!('adminCount' in data) || (data.adminCount is int && data.adminCount >= 0 && data.adminCount <= 500)) &&
+        validOptionalStr(data, 'lastMessage', 0, 300) &&
+        validOptionalStr(data, 'lastMessageBy', 0, 128) &&
+        validTimestampOpt(data, 'lastMessageAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidBchlProfile(data, memberUid) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'email', 'displayName']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'adminRole',
+          'photoURL', 'photoPath', 'online', 'lastSeenAt', 'updatedAt'
+        ]) &&
+        data.uid == memberUid &&
+        validOptionalStr(data, 'email', 0, 160) &&
+        validStr(data.displayName, 1, 120) &&
+        validOptionalStr(data, 'adminRole', 0, 60) &&
+        validBchlPhotoOpt(data, 'photoURL') &&
+        validOptionalStr(data, 'photoPath', 0, 300) &&
+        (!('online' in data) || data.online is bool) &&
+        validTimestampOpt(data, 'lastSeenAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function validBchlMemberPermMap(p) {
+      return p is map &&
+        p.keys().hasOnly([
+          'viewMembers', 'moderateMessages', 'addMembers',
+          'removeMembers', 'viewActivity', 'requestSettingsChange'
+        ]);
+    }
+
+    function isValidBchlMemberDoc(data) {
+      return data is map &&
+        data.keys().hasAll(['groupId', 'uid', 'groupRole', 'status']) &&
+        data.keys().hasOnly([
+          'groupId', 'uid', 'email', 'displayName', 'adminRole', 'photoURL',
+          'groupRole', 'status', 'groupPermissions', 'addedBy',
+          'removedBy', 'removedAt', 'removalReason', 'joinedAt', 'lastSeenAt', 'updatedAt'
+        ]) &&
+        validStr(data.groupId, 1, 64) &&
+        validStr(data.uid, 1, 128) &&
+        validOptionalStr(data, 'email', 0, 160) &&
+        validOptionalStr(data, 'displayName', 0, 120) &&
+        validOptionalStr(data, 'adminRole', 0, 60) &&
+        validBchlPhotoOpt(data, 'photoURL') &&
+        data.groupRole in ['super_admin', 'group_admin', 'member'] &&
+        data.status in ['active', 'removed', 'left'] &&
+        (!('groupPermissions' in data) || data.groupPermissions == null || validBchlMemberPermMap(data.groupPermissions)) &&
+        validOptionalStr(data, 'addedBy', 0, 128) &&
+        validOptionalStr(data, 'removedBy', 0, 128) &&
+        validOptionalStr(data, 'removalReason', 0, 300) &&
+        validTimestampOpt(data, 'removedAt') &&
+        validTimestampOpt(data, 'joinedAt') &&
+        validTimestampOpt(data, 'lastSeenAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidBchlGroupMessage(data, msgId) {
+      return data is map &&
+        data.keys().hasAll(['id', 'groupId', 'senderUid', 'type']) &&
+        data.keys().hasOnly([
+          'id', 'groupId', 'senderUid', 'senderName', 'senderRole', 'senderPhoto',
+          'type', 'text', 'mediaUrl', 'mediaPath', 'mediaMime', 'mediaSize',
+          'voiceDuration', 'replyTo', 'mentions', 'reactions',
+          'edited', 'editedAt', 'deleted', 'deletedBy', 'deletedAt',
+          'moderationReason', 'createdAt', 'createdAtMs', 'updatedAt'
+        ]) &&
+        data.id == msgId &&
+        validStr(data.groupId, 1, 64) &&
+        validStr(data.senderUid, 1, 128) &&
+        validOptionalStr(data, 'senderName', 0, 120) &&
+        validOptionalStr(data, 'senderRole', 0, 60) &&
+        validBchlPhotoOpt(data, 'senderPhoto') &&
+        data.type in ['text', 'image', 'voice'] &&
+        validOptionalStr(data, 'text', 0, 4000) &&
+        validBchlMediaUrl(data) &&
+        validOptionalStr(data, 'mediaPath', 0, 350) &&
+        validOptionalStr(data, 'mediaMime', 0, 80) &&
+        (!('mediaSize' in data) || data.mediaSize == null || (data.mediaSize is number && data.mediaSize >= 0 && data.mediaSize <= 8000000)) &&
+        (!('voiceDuration' in data) || data.voiceDuration == null || (data.voiceDuration is number && data.voiceDuration >= 0 && data.voiceDuration <= 65)) &&
+        (!('replyTo' in data) || data.replyTo == null || (data.replyTo is map && data.replyTo.keys().size() <= 8)) &&
+        validStringListOpt(data, 'mentions', 50) &&
+        (!('reactions' in data) || data.reactions == null || (data.reactions is map && data.reactions.keys().size() <= 10)) &&
+        (!('edited' in data) || data.edited is bool) &&
+        (!('deleted' in data) || data.deleted is bool) &&
+        validOptionalStr(data, 'deletedBy', 0, 128) &&
+        validOptionalStr(data, 'moderationReason', 0, 300) &&
+        (!('createdAtMs' in data) || data.createdAtMs is number) &&
+        validTimestampOpt(data, 'editedAt') &&
+        validTimestampOpt(data, 'deletedAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidBchlActivity(data, actId) {
+      return data is map &&
+        data.keys().hasAll(['id', 'groupId', 'type', 'actorUid', 'summary']) &&
+        data.keys().hasOnly([
+          'id', 'groupId', 'type', 'actorUid', 'actorName', 'actorEmail',
+          'targetUids', 'targetNames', 'summary',
+          'previousValue', 'newValue', 'reason',
+          'dateLabel', 'timeLabel', 'createdAt', 'createdAtMs'
+        ]) &&
+        data.id == actId &&
+        validStr(data.groupId, 1, 64) &&
+        data.type in [
+          'member_joined', 'member_added', 'multiple_members_added',
+          'member_left', 'member_removed', 'multiple_members_removed',
+          'admin_promoted', 'admin_demoted',
+          'group_name_changed', 'group_picture_changed',
+          'group_description_changed', 'group_permission_changed'
+        ] &&
+        validStr(data.actorUid, 1, 128) &&
+        validOptionalStr(data, 'actorName', 0, 120) &&
+        validOptionalStr(data, 'actorEmail', 0, 160) &&
+        validStringListOpt(data, 'targetUids', 100) &&
+        validStringListOpt(data, 'targetNames', 100) &&
+        validStr(data.summary, 1, 500) &&
+        validOptionalStr(data, 'previousValue', 0, 3000) &&
+        validOptionalStr(data, 'newValue', 0, 3000) &&
+        validOptionalStr(data, 'reason', 0, 300) &&
+        validOptionalStr(data, 'dateLabel', 0, 60) &&
+        validOptionalStr(data, 'timeLabel', 0, 60) &&
+        (!('createdAtMs' in data) || data.createdAtMs is number) &&
+        validTimestampOpt(data, 'createdAt');
+    }
+
+    function expectedDirectThreadId(p) {
+      return p[0] < p[1] ? (p[0] + '__' + p[1]) : (p[1] + '__' + p[0]);
+    }
+
+    function isDirectParticipant(data, threadId) {
+      return isAdmin() &&
+        ('participants' in data) &&
+        data.participants is list &&
+        data.participants.size() == 2 &&
+        data.participants[0] is string &&
+        data.participants[1] is string &&
+        data.participants[0] != data.participants[1] &&
+        uid() in data.participants &&
+        threadId == expectedDirectThreadId(data.participants);
+    }
+
+    function isValidBchlDirectThread(data, threadId) {
+      return data is map &&
+        data.keys().hasAll(['threadId', 'participants']) &&
+        data.keys().hasOnly([
+          'threadId', 'participants', 'participantMeta',
+          'lastMessage', 'lastMessageType', 'lastSenderUid',
+          'lastMessageAt', 'lastMessageAtMs', 'unreadMap',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.threadId == threadId &&
+        (!('participantMeta' in data) || (data.participantMeta is map && data.participantMeta.keys().size() <= 4)) &&
+        validOptionalStr(data, 'lastMessage', 0, 400) &&
+        validOptionalStr(data, 'lastMessageType', 0, 20) &&
+        validOptionalStr(data, 'lastSenderUid', 0, 128) &&
+        (!('unreadMap' in data) || (data.unreadMap is map && data.unreadMap.keys().size() <= 4)) &&
+        (!('lastMessageAtMs' in data) || data.lastMessageAtMs is number) &&
+        validTimestampOpt(data, 'lastMessageAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidBchlDirectMessage(data, msgId) {
+      return data is map &&
+        data.keys().hasAll(['id', 'threadId', 'participants', 'senderUid', 'type']) &&
+        data.keys().hasOnly([
+          'id', 'threadId', 'participants', 'senderUid', 'senderName', 'senderPhoto',
+          'type', 'text', 'mediaUrl', 'mediaPath', 'mediaMime', 'mediaSize',
+          'voiceDuration', 'replyTo', 'reactions',
+          'edited', 'editedAt', 'deleted', 'deletedBy', 'deletedAt',
+          'createdAt', 'createdAtMs', 'updatedAt'
+        ]) &&
+        data.id == msgId &&
+        validStr(data.threadId, 3, 260) &&
+        validStr(data.senderUid, 1, 128) &&
+        validOptionalStr(data, 'senderName', 0, 120) &&
+        validBchlPhotoOpt(data, 'senderPhoto') &&
+        data.type in ['text', 'image', 'voice'] &&
+        validOptionalStr(data, 'text', 0, 4000) &&
+        validBchlMediaUrl(data) &&
+        validOptionalStr(data, 'mediaPath', 0, 350) &&
+        validOptionalStr(data, 'mediaMime', 0, 80) &&
+        (!('mediaSize' in data) || data.mediaSize == null || (data.mediaSize is number && data.mediaSize >= 0 && data.mediaSize <= 8000000)) &&
+        (!('voiceDuration' in data) || data.voiceDuration == null || (data.voiceDuration is number && data.voiceDuration >= 0 && data.voiceDuration <= 65)) &&
+        (!('replyTo' in data) || data.replyTo == null || (data.replyTo is map && data.replyTo.keys().size() <= 8)) &&
+        (!('reactions' in data) || data.reactions == null || (data.reactions is map && data.reactions.keys().size() <= 10)) &&
+        (!('edited' in data) || data.edited is bool) &&
+        (!('deleted' in data) || data.deleted is bool) &&
+        validOptionalStr(data, 'deletedBy', 0, 128) &&
+        (!('createdAtMs' in data) || data.createdAtMs is number) &&
+        validTimestampOpt(data, 'editedAt') &&
+        validTimestampOpt(data, 'deletedAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidBchlNotif(data, notifId) {
+      return data is map &&
+        data.keys().hasAll(['id', 'recipientUid', 'senderUid', 'type', 'title']) &&
+        data.keys().hasOnly([
+          'id', 'recipientUid', 'senderUid', 'senderName', 'type',
+          'title', 'body', 'targetType', 'targetId', 'read', 'readAt',
+          'createdAt', 'createdAtMs', 'updatedAt'
+        ]) &&
+        data.id == notifId &&
+        validStr(data.recipientUid, 1, 128) &&
+        validStr(data.senderUid, 1, 128) &&
+        validOptionalStr(data, 'senderName', 0, 120) &&
+        data.type in ['mention', 'direct_message', 'approval_request', 'approval_decision', 'group_event'] &&
+        validStr(data.title, 1, 200) &&
+        validOptionalStr(data, 'body', 0, 500) &&
+        validOptionalStr(data, 'targetType', 0, 40) &&
+        validOptionalStr(data, 'targetId', 0, 260) &&
+        (!('read' in data) || data.read is bool) &&
+        (!('createdAtMs' in data) || data.createdAtMs is number) &&
+        validTimestampOpt(data, 'readAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    function isValidBchlChangeRequest(data, reqId) {
+      return data is map &&
+        data.keys().hasAll(['id', 'groupId', 'requesterUid', 'actionType', 'proposedValue', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'groupId', 'requesterUid', 'requesterName', 'requesterEmail',
+          'actionType', 'currentValue', 'proposedValue', 'proposedPath',
+          'reason', 'status', 'reviewedBy', 'reviewedByEmail', 'reviewedAt',
+          'reviewNote', 'createdAt', 'createdAtMs', 'updatedAt'
+        ]) &&
+        data.id == reqId &&
+        validStr(data.groupId, 1, 64) &&
+        validStr(data.requesterUid, 1, 128) &&
+        validOptionalStr(data, 'requesterName', 0, 120) &&
+        validOptionalStr(data, 'requesterEmail', 0, 160) &&
+        data.actionType in ['group_name', 'group_description', 'group_picture', 'group_permission'] &&
+        (!('currentValue' in data) || data.currentValue == null || data.currentValue == '' || validStr(data.currentValue, 0, 3000) || (data.actionType == 'group_picture' && validRasterDataImageUri(data.currentValue, 180000))) &&
+        (
+          (data.actionType == 'group_picture' && ((validStr(data.proposedValue, 9, 2000) && data.proposedValue.matches('^[hH][tT][tT][pP][sS]://.*')) || validRasterDataImageUri(data.proposedValue, 180000))) ||
+          (data.actionType != 'group_picture' && validStr(data.proposedValue, 1, 3000))
+        ) &&
+        validOptionalStr(data, 'proposedPath', 0, 300) &&
+        validOptionalStr(data, 'reason', 0, 500) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        validOptionalStr(data, 'reviewedBy', 0, 128) &&
+        validOptionalStr(data, 'reviewedByEmail', 0, 160) &&
+        validOptionalStr(data, 'reviewNote', 0, 400) &&
+        (!('createdAtMs' in data) || data.createdAtMs is number) &&
+        validTimestampOpt(data, 'reviewedAt') &&
+        validTimestampOpt(data, 'createdAt') &&
+        validTimestampOpt(data, 'updatedAt');
+    }
+
+    // ---------- 0. Health / Connection Check ----------
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- 0b. Owner Settings (Strictly Owner-Only Modification) ----------
+    match /ownerSettings/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if docId == 'primary' &&
+        isOwnerAccount() &&
+        incoming() is map &&
+        validStr(incoming().ownerUid, 1, 128) &&
+        validStr(incoming().ownerEmail, 5, 160);
+      allow delete: if false;
+    }
+
+    // ---------- 1. Admins (Super Admin / Owner Managed RBAC + Self Profile Photo/Name) ----------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && signedIn() && (uid() == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isValidAdminDoc(incoming()) && (
+          isSuperAdmin() ||
+          (
+            uid() == adminUid &&
+            (isBootstrapSuperEmail() || isOwnerAccount()) &&
+            incoming().role == 'super_admin' &&
+            incoming().active == true
+          )
+        );
+      allow update: if isValidId(adminUid) &&
+        isValidAdminDoc(incoming()) && (
+          isSuperAdmin() || (
+            isAdmin() &&
+            uid() == adminUid &&
+            incoming().role == existing().role &&
+            incoming().active == existing().active &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'photoPath', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(adminUid) && isSuperAdmin() && adminUid != uid();
+    }
+
+    // ---------- 1b. Admin Invitations (2h SHA-256 Email-Bound) & Applications (24h Decision) ----------
+    match /adminInvitations/{codeHash} {
+      allow get: if isValidId(codeHash) && (
+        isSuperAdmin() || (
+          emailVerified() &&
+          authEmailLower() == existing().targetEmail.lower()
+        )
+      );
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(codeHash) &&
+        isSuperAdmin() &&
+        incoming() is map &&
+        incoming().codeHash == codeHash &&
+        validStr(incoming().targetEmail, 5, 160) &&
+        validAdminRole(incoming().proposedRole) &&
+        incoming().createdByUid == uid() &&
+        incoming().status == 'active' &&
+        incoming().expiresAt is timestamp &&
+        incoming().expiresAt > request.time;
+      allow update: if isValidId(codeHash) && (
+        isSuperAdmin() || (
+          emailVerified() &&
+          authEmailLower() == existing().targetEmail.lower() &&
+          existing().status == 'active' &&
+          existing().expiresAt is timestamp &&
+          existing().expiresAt > request.time &&
+          incoming().status == 'submitted' &&
+          incoming().submittedByUid == uid() &&
+          validStr(incoming().applicationId, 4, 128) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'submittedByUid', 'applicationId', 'submittedAt'
+          ]) &&
+          existsAfter(/databases/$(database)/documents/adminApplications/$(incoming().applicationId)) &&
+          getAfter(/databases/$(database)/documents/adminApplications/$(incoming().applicationId)).data.applicantUid == uid() &&
+          getAfter(/databases/$(database)/documents/adminApplications/$(incoming().applicationId)).data.codeHash == codeHash &&
+          getAfter(/databases/$(database)/documents/adminApplications/$(incoming().applicationId)).data.status == 'pending_approval'
+        )
+      );
+      allow delete: if isValidId(codeHash) && isSuperAdmin();
+    }
+
+    match /adminApplications/{appId} {
+      allow get: if isValidId(appId) && (isSuperAdmin() || (signedIn() && existing().applicantUid == uid()));
+      allow list: if isSuperAdmin() || (signedIn() && existing().applicantUid == uid());
+      allow create: if isValidId(appId) &&
+        emailVerified() &&
+        incoming() is map &&
+        incoming().appId == appId &&
+        incoming().applicantUid == uid() &&
+        incoming().status == 'pending_approval' &&
+        validStr(incoming().codeHash, 32, 128) &&
+        exists(/databases/$(database)/documents/adminInvitations/$(incoming().codeHash)) &&
+        get(/databases/$(database)/documents/adminInvitations/$(incoming().codeHash)).data.status == 'active' &&
+        get(/databases/$(database)/documents/adminInvitations/$(incoming().codeHash)).data.expiresAt > request.time &&
+        get(/databases/$(database)/documents/adminInvitations/$(incoming().codeHash)).data.targetEmail.lower() == authEmailLower() &&
+        getAfter(/databases/$(database)/documents/adminInvitations/$(incoming().codeHash)).data.status == 'submitted' &&
+        getAfter(/databases/$(database)/documents/adminInvitations/$(incoming().codeHash)).data.submittedByUid == uid() &&
+        getAfter(/databases/$(database)/documents/adminInvitations/$(incoming().codeHash)).data.applicationId == appId;
+      allow update: if isValidId(appId) &&
+        isSuperAdmin() &&
+        incoming() is map &&
+        incoming().status in ['pending_approval', 'approved', 'rejected'];
+      allow delete: if false;
+    }
+
+    // ---------- 2. Users ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && signedIn() && (uid() == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        signedIn() &&
+        uid() == userId &&
+        isValidUserCreate(incoming(), userId);
+      allow update: if isValidId(userId) &&
+        isValidUserUpdate(incoming()) && (
+          isAdmin() || (
+            activeUser() &&
+            uid() == userId &&
+            !incoming().diff(existing()).affectedKeys().hasAny([
+              'role', 'isAdmin', 'accountStatus', 'suspendedAt', 'suspendedBy',
+              'deactivatedAt', 'deactivatedAtMs', 'deactivationDeadlineMs', 'reactivatedAt',
+              'deletedAt', 'deletedAtMs', 'deletionType',
+              'subscriptionTier', 'subscriptionCycle', 'subscriptionExpiresAt', 'subscriptionStatus',
+              'subscribedBusinessCount', 'subscribedDeviceCount'
+            ])
+          ) || (
+            activeUser() &&
+            uid() == userId &&
+            (!('accountStatus' in existing()) || existing().accountStatus == 'active') &&
+            incoming().accountStatus == 'deactivated' &&
+            incoming().deactivatedAt == request.time &&
+            incoming().deactivatedAtMs is number &&
+            incoming().deactivatedAtMs >= request.time.toMillis() - 300000 &&
+            incoming().deactivatedAtMs <= request.time.toMillis() + 300000 &&
+            incoming().deactivationDeadlineMs is number &&
+            incoming().deactivationDeadlineMs >= incoming().deactivatedAtMs &&
+            incoming().deactivationDeadlineMs <= incoming().deactivatedAtMs + 2678400000 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'accountStatus', 'deactivatedAt', 'deactivatedAtMs', 'deactivationDeadlineMs', 'updatedAt'
+            ])
+          ) || (
+            signedIn() &&
+            uid() == userId &&
+            ('accountStatus' in existing()) &&
+            existing().accountStatus == 'deactivated' &&
+            ('deactivationDeadlineMs' in existing()) &&
+            existing().deactivationDeadlineMs is number &&
+            request.time.toMillis() <= existing().deactivationDeadlineMs &&
+            incoming().accountStatus == 'active' &&
+            incoming().reactivatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'accountStatus', 'reactivatedAt', 'updatedAt'
+            ])
+          ) || (
+            signedIn() &&
+            uid() == userId &&
+            (!('accountStatus' in existing()) || existing().accountStatus in ['active', 'deactivated']) &&
+            incoming().accountStatus == 'deleted' &&
+            incoming().deletedAt == request.time &&
+            incoming().deletedAtMs is number &&
+            incoming().deletedAtMs >= request.time.toMillis() - 300000 &&
+            incoming().deletedAtMs <= request.time.toMillis() + 300000 &&
+            validStr(incoming().deletionType, 3, 40) &&
+            incoming().deletionType in ['direct_delete', 'deactivation_expired'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'accountStatus', 'deletedAt', 'deletedAtMs', 'deletionType', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && (isSuperAdmin() || (isAdmin() && adminRole() == 'admin'));
+    }
+
+    // ---------- 3. Devices, Privacy Consents & Device/Country Intelligence ----------
+    match /devices/{deviceDocId} {
+      allow get: if isValidId(deviceDocId) && signedIn() && (existing().userId == uid() || hasDeviceRegistryAccess());
+      allow list: if hasDeviceRegistryAccess() || (signedIn() && existing().userId == uid());
+      allow create: if isValidId(deviceDocId) &&
+        activeUser() &&
+        incoming() is map &&
+        incoming().userId == uid() &&
+        validStr(incoming().deviceId, 4, 100) &&
+        incoming().status == 'active';
+      allow update: if isValidId(deviceDocId) && (
+        isSuperAdmin() ||
+        hasDeviceRegistryAccess() || (
+          activeUser() &&
+          existing().userId == uid() &&
+          incoming().userId == existing().userId &&
+          incoming().deviceId == existing().deviceId &&
+          (existing().status != 'revoked' || incoming().status == 'revoked') &&
+          incoming().status in ['active', 'revoked']
+        )
+      );
+      allow delete: if isValidId(deviceDocId) && signedIn() && (existing().userId == uid() || isSuperAdmin());
+    }
+
+    match /userPrivacyConsents/{userId} {
+      allow get: if isValidId(userId) && signedIn() && (uid() == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) &&
+        signedIn() &&
+        uid() == userId &&
+        incoming() is map &&
+        incoming().userId == uid() &&
+        incoming().mandatoryAccepted is bool &&
+        incoming().optionalSensitiveConsent is bool;
+      allow delete: if false;
+    }
+
+    match /userDeviceIntel/{deviceDocId} {
+      allow get: if isValidId(deviceDocId) && signedIn() && (existing().userId == uid() || hasDeviceIntelAccess());
+      allow list: if hasDeviceIntelAccess() || (signedIn() && existing().userId == uid());
+      allow create: if isValidId(deviceDocId) &&
+        activeUser() &&
+        incoming() is map &&
+        incoming().userId == uid() &&
+        validStr(incoming().deviceId, 4, 100);
+      allow update: if isValidId(deviceDocId) && (
+        hasDeviceIntelAccess() || (
+          activeUser() &&
+          existing().userId == uid() &&
+          incoming().userId == uid() &&
+          incoming().deviceId == existing().deviceId
+        )
+      );
+      allow delete: if isValidId(deviceDocId) && signedIn() && (existing().userId == uid() || isSuperAdmin());
+    }
+
+    match /userCountryIntel/{userId} {
+      allow get: if isValidId(userId) && signedIn() && (uid() == userId || hasCountryIntelAccess());
+      allow list: if hasCountryIntelAccess() || (signedIn() && existing().userId == uid());
+      allow create, update: if isValidId(userId) && (
+        isSuperAdmin() || (
+          activeUser() &&
+          uid() == userId &&
+          incoming() is map &&
+          incoming().userId == uid() &&
+          incoming().estimated == true
+        )
+      );
+      allow delete: if isValidId(userId) && (isSuperAdmin() || (signedIn() && uid() == userId));
+    }
+
+    // ---------- 4. Businesses, Print Counters & Subcollections ----------
+    match /businesses/{bizId} {
+      allow get: if isValidId(bizId) && (isAdmin() || isBizMember(bizId));
+      allow list: if isAdmin() || (activeUser() && existing().ownerUid == uid());
+
+      allow create: if isValidId(bizId) &&
+        activeUser() &&
+        isValidBusiness(incoming()) &&
+        incoming().ownerUid == uid() &&
+        uid() in incoming().memberUids &&
+        (!('subscriptionStatus' in incoming()) || incoming().subscriptionStatus == 'free') &&
+        (!('subscriptionPlan' in incoming()) || incoming().subscriptionPlan == 'free') &&
+        (!('verifiedPaymentId' in incoming())) &&
+        (!('joinCode' in incoming()));
+
+      allow update: if isValidId(bizId) &&
+        isValidBusiness(incoming()) && (
+          isAdmin() || (
+            isTrueOwner(bizId) &&
+            incoming().ownerUid == existing().ownerUid &&
+            (!('id' in incoming()) || incoming().id == bizId) &&
+            (!('ownerEmail' in existing()) || existing().ownerEmail == null || existing().ownerEmail == '' || incoming().ownerEmail == existing().ownerEmail) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'id', 'name', 'cat', 'phone', 'email', 'ownerEmail', 'addr', 'logo', 'seq', 'cm', 'caps',
+              'memberUids', '_rev', '_ts', '_by', '_mediaLocal', 'updatedAt'
+            ])
+          ) || (
+            canManagerUpdateBizProfile(bizId) &&
+            incoming().ownerUid == existing().ownerUid
+          )
+        );
+
+      allow delete: if isValidId(bizId) && (isAdmin() || isTrueOwner(bizId));
+
+      // Daily Sequential Print Counter (YYYY-MM-DD, transactional +1 monotonic increment)
+      match /printCounters/{dateKey} {
+        allow get: if isValidId(bizId) &&
+          dateKey.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') &&
+          (isAdmin() || isTrueOwner(bizId) || (
+            hasActiveEmp(bizId) && (
+              memberDoc(bizId).data.permissions.sales == true ||
+              memberDoc(bizId).data.permissions.repairs == true
+            )
+          ));
+        allow list: if isValidId(bizId) && (isAdmin() || isTrueOwner(bizId));
+        allow create: if isValidId(bizId) &&
+          dateKey.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') &&
+          (isAdmin() || isTrueOwner(bizId) || (
+            hasActiveEmp(bizId) && (
+              memberDoc(bizId).data.permissions.sales == true ||
+              memberDoc(bizId).data.permissions.repairs == true
+            )
+          )) &&
+          incoming() is map &&
+          incoming().keys().hasAll(['dateKey', 'count', 'updatedBy']) &&
+          incoming().keys().hasOnly(['dateKey', 'count', 'updatedBy', 'lastSaleId', 'updatedAt']) &&
+          incoming().dateKey == dateKey &&
+          incoming().count is int && incoming().count >= 1 && incoming().count <= 100000 &&
+          incoming().updatedBy == uid() &&
+          validOptionalStr(incoming(), 'lastSaleId', 1, 128) &&
+          validTimestampOpt(incoming(), 'updatedAt');
+        allow update: if isValidId(bizId) &&
+          dateKey.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') &&
+          (isAdmin() || isTrueOwner(bizId) || (
+            hasActiveEmp(bizId) && (
+              memberDoc(bizId).data.permissions.sales == true ||
+              memberDoc(bizId).data.permissions.repairs == true
+            )
+          )) &&
+          incoming() is map &&
+          incoming().keys().hasAll(['dateKey', 'count', 'updatedBy']) &&
+          incoming().keys().hasOnly(['dateKey', 'count', 'updatedBy', 'lastSaleId', 'updatedAt']) &&
+          incoming().dateKey == dateKey &&
+          existing().count is int &&
+          incoming().count is int &&
+          incoming().count == existing().count + 1 &&
+          incoming().updatedBy == uid() &&
+          validOptionalStr(incoming(), 'lastSaleId', 1, 128) &&
+          validTimestampOpt(incoming(), 'updatedAt');
+        allow delete: if false;
+      }
+
+      match /{col}/{docId} {
+        allow get: if isValidId(bizId) && isValidId(docId) && isAllowedBizCol(col) && canReadBizCol(bizId, col);
+        allow list: if isValidId(bizId) && isAllowedBizCol(col) && canReadBizCol(bizId, col);
+        allow create: if isValidId(bizId) && isValidId(docId) && isAllowedBizCol(col) && isValidBizRecord(incoming()) && canCreateBizCol(bizId, col);
+        allow update: if isValidId(bizId) && isValidId(docId) && isAllowedBizCol(col) && isValidBizRecord(incoming()) && canUpdateBizCol(bizId, col);
+        allow delete: if isValidId(bizId) && isValidId(docId) && isAllowedBizCol(col) && canDeleteBizCol(bizId, col);
+      }
+    }
+
+    // ---------- 5. Business Members ----------
+    match /businessMembers/{memberDocId} {
+      allow get: if isValidCompositeId(memberDocId) && (
+        isAdmin() || (
+          activeUser() && (
+            existing().userId == uid() ||
+            isTrueOwner(existing().bizId) ||
+            hasEmpMgmtPerm(existing().bizId)
+          )
+        )
+      );
+      allow list: if isAdmin() || (
+        activeUser() && (
+          existing().userId == uid() ||
+          isTrueOwner(existing().bizId) ||
+          hasEmpMgmtPerm(existing().bizId)
+        )
+      );
+
+      allow create: if isValidCompositeId(memberDocId) &&
+        incoming() is map && (
+          isAdmin() || (
+            activeUser() &&
+            validStr(incoming().bizId, 1, 100) &&
+            validStr(incoming().userId, 1, 128) &&
+            memberDocId == (incoming().bizId + '_' + incoming().userId) &&
+            bizExists(incoming().bizId) &&
+            incoming().userId != bizDoc(incoming().bizId).data.ownerUid && (
+              (
+                bizDoc(incoming().bizId).data.ownerUid == uid() &&
+                validOwnerAssignableRole(incoming().role) &&
+                validPermMap(incoming().permissions) &&
+                incoming().status in ['active', 'invited', 'suspended', 'revoked']
+              ) || (
+                hasEmpMgmtPerm(incoming().bizId) &&
+                validManagerAssignableRole(incoming().role) &&
+                validPermMap(incoming().permissions) &&
+                incoming().status in ['active', 'invited', 'suspended', 'revoked']
+              ) || (
+                incoming().userId == uid() &&
+                incoming().status == 'active' &&
+                incoming().role == 'sales' &&
+                incoming().permissions is map &&
+                incoming().permissions.keys().hasOnly(['sales']) &&
+                incoming().permissions.sales == true &&
+                validStr(incoming().inviteCode, 20, 64) &&
+                exists(/databases/$(database)/documents/invites/$(incoming().inviteCode)) &&
+                get(/databases/$(database)/documents/invites/$(incoming().inviteCode)).data.code == incoming().inviteCode &&
+                get(/databases/$(database)/documents/invites/$(incoming().inviteCode)).data.bizId == incoming().bizId &&
+                get(/databases/$(database)/documents/invites/$(incoming().inviteCode)).data.createdBy == bizDoc(incoming().bizId).data.ownerUid &&
+                get(/databases/$(database)/documents/invites/$(incoming().inviteCode)).data.status == 'active' &&
+                get(/databases/$(database)/documents/invites/$(incoming().inviteCode)).data.expiresAt > request.time
+              )
+            )
+          )
+        );
+
+      allow update: if isValidCompositeId(memberDocId) &&
+        incoming() is map && (
+          isAdmin() || (
+            activeUser() &&
+            incoming().bizId == existing().bizId &&
+            incoming().userId == existing().userId &&
+            bizExists(existing().bizId) &&
+            incoming().userId != bizDoc(existing().bizId).data.ownerUid &&
+            validPermMap(incoming().permissions) &&
+            incoming().status in ['active', 'invited', 'suspended', 'revoked'] && (
+              (
+                bizDoc(existing().bizId).data.ownerUid == uid() &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'role', 'permissions', 'status', 'updatedAt'
+                ]) &&
+                validOwnerAssignableRole(incoming().role)
+              ) || (
+                hasEmpMgmtPerm(existing().bizId) &&
+                existing().role != 'manager' &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'role', 'permissions', 'status', 'updatedAt'
+                ]) &&
+                validManagerAssignableRole(incoming().role)
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidCompositeId(memberDocId) && (isAdmin() || isTrueOwner(existing().bizId));
+    }
+
+    // ---------- 6. Invites ----------
+    match /invites/{code} {
+      allow list: if isAdmin() || (activeUser() && existing().createdBy == uid());
+      allow get: if isValidId(code) && (
+        isAdmin() || (
+          activeUser() &&
+          code.size() >= 20 &&
+          code.size() <= 64
+        )
+      );
+
+      allow create: if isValidId(code) &&
+        isTrueOwner(incoming().bizId) &&
+        validStr(incoming().code, 20, 64) &&
+        code == incoming().code &&
+        validStr(incoming().bizId, 1, 100) &&
+        incoming().createdBy == uid() &&
+        incoming().status == 'active' &&
+        incoming().expiresAt is timestamp &&
+        incoming().expiresAt > request.time;
+
+      allow update: if isValidId(code) && (
+        isAdmin() || (
+          activeUser() &&
+          existing().createdBy == uid() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'expiresAt']) &&
+          incoming().status in ['active', 'revoked', 'expired'] &&
+          incoming().expiresAt is timestamp
+        )
+      );
+
+      allow delete: if isValidId(code) && (isAdmin() || (activeUser() && existing().createdBy == uid()));
+    }
+
+    // ---------- 7. Subscriptions (Immutable History — never delete) ----------
+    match /subscriptions/{subId} {
+      allow get: if isValidId(subId) && (isAdmin() || (activeUser() && existing().userId == uid()));
+      allow list: if isAdmin() || (activeUser() && existing().userId == uid());
+      allow create, update: if isValidId(subId) &&
+        canManageFinance() &&
+        isValidConfigMap(incoming(), 40) &&
+        validStr(incoming().userId, 1, 128);
+      allow delete: if false;
+    }
+
+    // ---------- 8. Payments, Atomic Reference Guard & Refunds ----------
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isAdmin() || (signedIn() && existing().userId == uid()));
+      allow list: if isAdmin() || (signedIn() && existing().userId == uid());
+
+      allow create: if isValidId(paymentId) &&
+        activeUser() &&
+        incoming() is map &&
+        incoming().userId == uid() &&
+        incoming().paymentId == paymentId &&
+        validStr(incoming().bizId, 1, 100) &&
+        validRefKeyFormat(
+          incoming().refKey,
+          incoming().method,
+          incoming().transactionRef
+        ) &&
+        incoming().amount is number && incoming().amount > 0 &&
+        incoming().businessCount is int && incoming().businessCount >= 1 &&
+        incoming().billingCycle in ['monthly', 'yearly'] &&
+        incoming().currency in ['BDT', 'USD'] &&
+        incoming().status in ['payment_submitted', 'verification_pending', 'pending_verification'] &&
+        validScreenshot(incoming()) &&
+        existsAfter(/databases/$(database)/documents/paymentRefs/$(incoming().refKey)) &&
+        getAfter(/databases/$(database)/documents/paymentRefs/$(incoming().refKey)).data.userId == uid() &&
+        getAfter(/databases/$(database)/documents/paymentRefs/$(incoming().refKey)).data.paymentId == paymentId &&
+        getAfter(/databases/$(database)/documents/paymentRefs/$(incoming().refKey)).data.method == incoming().method &&
+        getAfter(/databases/$(database)/documents/paymentRefs/$(incoming().refKey)).data.transactionRef == incoming().transactionRef &&
+        getAfter(/databases/$(database)/documents/paymentRefs/$(incoming().refKey)).data.refKey == incoming().refKey &&
+        getAfter(/databases/$(database)/documents/paymentRefs/$(incoming().refKey)).data.bizId == incoming().bizId;
+
+      allow update: if isValidId(paymentId) &&
+        incoming() is map && (
+          canManageFinance() || (
+            activeUser() &&
+            existing().userId == uid() &&
+            existing().status in ['payment_submitted', 'verification_pending', 'pending_verification', 'additional_info_required'] &&
+            incoming().status in ['verification_pending', 'cancelled'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'additionalInfo', 'screenshotDataUrl', 'status', 'statusHistory', 'updatedAt'
+            ]) &&
+            validScreenshot(incoming())
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /paymentRefs/{refKey} {
+      allow get: if isValidId(refKey) && (isAdmin() || (signedIn() && existing().userId == uid()));
+      allow list: if isAdmin() || (signedIn() && existing().userId == uid());
+
+      allow create: if isValidId(refKey) &&
+        activeUser() &&
+        incoming() is map &&
+        !exists(/databases/$(database)/documents/paymentRefs/$(refKey)) &&
+        incoming().userId == uid() &&
+        incoming().refKey == refKey &&
+        validStr(incoming().paymentId, 1, 120) &&
+        validStr(incoming().bizId, 1, 100) &&
+        validRefKeyFormat(refKey, incoming().method, incoming().transactionRef) &&
+        existsAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)) &&
+        getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.userId == uid() &&
+        getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.paymentId == incoming().paymentId &&
+        getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.method == incoming().method &&
+        getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.transactionRef == incoming().transactionRef &&
+        getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.refKey == refKey &&
+        getAfter(/databases/$(database)/documents/payments/$(incoming().paymentId)).data.bizId == incoming().bizId;
+
+      allow update: if isValidId(refKey) && canManageFinance() && isValidConfigMap(incoming(), 30);
+      allow delete: if false;
+    }
+
+    match /refundRequests/{refundId} {
+      allow get: if isValidId(refundId) && (isAdmin() || (signedIn() && existing().userId == uid()));
+      allow list: if isAdmin() || (signedIn() && existing().userId == uid());
+      allow create: if isValidId(refundId) &&
+        incoming() is map && (
+          (
+            activeUser() &&
+            incoming().userId == uid() &&
+            incoming().refundId == refundId &&
+            incoming().status == 'requested' &&
+            validStr(incoming().paymentId, 1, 120) &&
+            validStr(incoming().reason, 4, 500)
+          ) || (
+            canManageFinance() &&
+            incoming().refundId == refundId &&
+            incoming().status in ['requested', 'under_review', 'approved', 'completed', 'rejected']
+          )
+        );
+      allow update: if isValidId(refundId) &&
+        canManageFinance() &&
+        incoming() is map &&
+        incoming().status in ['requested', 'under_review', 'approved', 'completed', 'rejected'];
+      allow delete: if false;
+    }
+
+    // ---------- 9. Pricing Settings & History ----------
+    match /pricingSettings/{docId} {
+      allow get: if isValidId(docId) && signedIn();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && canManageFinance() && isValidConfigMap(incoming(), 50);
+      allow delete: if isValidId(docId) && canManageFinance();
+    }
+
+    match /pricingHistory/{historyId} {
+      allow get: if isValidId(historyId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(historyId) && canManageFinance() && isValidConfigMap(incoming(), 50);
+      allow update, delete: if false;
+    }
+
+    // ---------- 10. Payment Settings vs Public Instructions ----------
+    match /paymentSettings/{docId} {
+      allow get: if isValidId(docId) && canManageFinance();
+      allow list: if canManageFinance();
+      allow create, update: if isValidId(docId) && canManageFinance() && isValidConfigMap(incoming(), 40);
+      allow delete: if isValidId(docId) && canManageFinance();
+    }
+
+    match /publicPaymentInstructions/{docId} {
+      allow get: if isValidId(docId) && signedIn();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && canManageFinance() && isValidConfigMap(incoming(), 40);
+      allow delete: if isValidId(docId) && canManageFinance();
+    }
+
+    // ---------- 11. System Status, App Config, Drafts, Versions, Trash, Privacy Policy, Localization ----------
+    match /publicSystemStatus/{docId} {
+      allow get: if isValidId(docId) && (docId == 'status' || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && (canManageTech() || canManageContent()) && isValidConfigMap(incoming(), 30);
+      allow delete: if isValidId(docId) && (canManageTech() || canManageContent());
+    }
+
+    match /privateSystemSettings/{docId} {
+      allow get: if isValidId(docId) && (canManageTech() || isSuperAdmin());
+      allow list: if canManageTech() || isSuperAdmin();
+      allow create, update: if isValidId(docId) && (canManageTech() || isSuperAdmin()) && isValidConfigMap(incoming(), 40);
+      allow delete: if isValidId(docId) && (canManageTech() || isSuperAdmin());
+    }
+
+    match /appConfigPublished/{docId} {
+      allow get: if isValidId(docId) && (docId in ['live', 'welcomeExperience'] || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && (
+        (docId == 'welcomeExperience' && canManageWelcome() && isValidWelcomeConfig(incoming())) ||
+        (docId != 'welcomeExperience' && (canManageContent() || canManageTech()) && isValidConfigMap(incoming(), 60))
+      );
+      allow delete: if isValidId(docId) && (
+        (docId == 'welcomeExperience' && canManageWelcome()) ||
+        (docId != 'welcomeExperience' && (canManageContent() || canManageTech()))
+      );
+    }
+
+    match /appConfigDrafts/{draftId} {
+      allow get: if isValidId(draftId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(draftId) && (
+        (draftId == 'welcomeExperience' && canManageWelcome() && isValidWelcomeConfig(incoming())) ||
+        (draftId != 'welcomeExperience' && isAdmin() && isValidConfigMap(incoming(), 60))
+      );
+      allow delete: if isValidId(draftId) && (
+        (draftId == 'welcomeExperience' && canManageWelcome()) ||
+        (draftId != 'welcomeExperience' && isAdmin())
+      );
+    }
+
+    match /appConfigVersions/{versionId} {
+      allow get: if isValidId(versionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(versionId) && isAdmin() && isValidConfigMap(incoming(), 40) &&
+        (!('scope' in incoming()) || incoming().scope != 'welcomeExperience' || canManageWelcome());
+      allow update, delete: if false;
+    }
+
+    match /appConfigScheduled/{schedId} {
+      allow get: if isValidId(schedId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(schedId) && isAdmin() && isValidConfigMap(incoming(), 40);
+      allow delete: if isValidId(schedId) && isAdmin();
+    }
+
+    match /appConfigTrash/{trashId} {
+      allow get: if isValidId(trashId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(trashId) && isAdmin() && isValidConfigMap(incoming(), 80);
+      allow delete: if isValidId(trashId) && isAdmin();
+    }
+
+    match /privacyPolicies/{docId} {
+      allow get: if isValidId(docId) && (docId == 'published' || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && canManagePrivacyPolicy() && validPrivacyPolicyDoc(incoming());
+      allow delete: if isValidId(docId) && isSuperAdmin();
+    }
+
+    match /privacyPolicyVersions/{versionId} {
+      allow get: if isValidId(versionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(versionId) && canManagePrivacyPolicy() && incoming() is map && incoming().sections is list;
+      allow update, delete: if false;
+    }
+
+    match /localizationConfig/{docId} {
+      allow get: if isValidId(docId) && (docId == 'published' || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && canManageLanguages() && isValidConfigMap(incoming(), 40);
+      allow delete: if isValidId(docId) && canManageLanguages();
+    }
+
+    // ---------- 12. Banners, Events & Coupons ----------
+    match /banners/{bannerId} {
+      allow get: if bannerId.matches('^[a-zA-Z0-9_-]+$') && (
+        (request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)) && ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true) ||
+        (request.auth != null && resource.data.status in ['published', 'scheduled'] && (!('visibilityEnabled' in resource.data) || resource.data.visibilityEnabled == true) &&
+          ((resource.data.status == 'published' && (!('publishAt' in resource.data) || resource.data.publishAt == null || (resource.data.publishAt is timestamp && resource.data.publishAt <= request.time))) ||
+           (resource.data.status == 'scheduled' && ('publishAt' in resource.data) && resource.data.publishAt is timestamp && resource.data.publishAt <= request.time)) &&
+          (!('expiresAt' in resource.data) || resource.data.expiresAt == null || (resource.data.expiresAt is timestamp && resource.data.expiresAt > request.time)) &&
+          (('isPublicAudience' in resource.data && resource.data.isPublicAudience == true) || ('targetUserIds' in resource.data && resource.data.targetUserIds is list && request.auth.uid in resource.data.targetUserIds)))
+      );
+      allow list: if (request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)) && ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true) ||
+        (request.auth != null && resource.data.status in ['published', 'scheduled'] && resource.data.visibilityEnabled == true && (resource.data.isPublicAudience == true || request.auth.uid in resource.data.targetUserIds));
+      allow create: if bannerId.matches('^[a-zA-Z0-9_-]+$') &&
+        request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        request.resource.data.keys().hasAll(['title', 'status', 'audienceType']) &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 200 &&
+        request.resource.data.status in ['draft', 'scheduled', 'published', 'paused', 'expired', 'unpublished'] &&
+        request.resource.data.audienceType in ['all', 'free', 'premium', 'specific_users', 'business_groups', 'countries'] &&
+        (!('visibilityEnabled' in request.resource.data) || request.resource.data.visibilityEnabled == null || request.resource.data.visibilityEnabled is bool) &&
+        (!('isPublicAudience' in request.resource.data) || request.resource.data.isPublicAudience == null || request.resource.data.isPublicAudience is bool) &&
+        (!('priority' in request.resource.data) || request.resource.data.priority == null || (request.resource.data.priority is number && request.resource.data.priority >= 0 && request.resource.data.priority <= 999)) &&
+        (!('publishAt' in request.resource.data) || request.resource.data.publishAt == null || request.resource.data.publishAt is timestamp || request.resource.data.publishAt == request.time) &&
+        (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp || request.resource.data.expiresAt == request.time) &&
+        (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == null || request.resource.data.updatedAt is timestamp || request.resource.data.updatedAt == request.time) && (
+          (('email_verified' in request.auth.token) && request.auth.token.email_verified == true && ('email' in request.auth.token) && request.auth.token.email is string && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() in ['d65b4c206b6a1c82e2e6ab5ad9da2487c1cfac691dbb3d62ef9b2e9d26fd5fd7', '9a31f0d1882324937108f9407c50278ae4c23402c876986aa96db3d1a05b5d8f']) ||
+          (('role' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'admin', 'content_admin']) ||
+          ('permissions' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data &&
+           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions is map && (
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('manageBanners', false) == true ||
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('publishBanners', false) == true ||
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('editBannerPlacement', false) == true
+           ))
+        );
+      allow update: if bannerId.matches('^[a-zA-Z0-9_-]+$') &&
+        request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 200 &&
+        request.resource.data.status in ['draft', 'scheduled', 'published', 'paused', 'expired', 'unpublished'] &&
+        (!('audienceType' in request.resource.data) || request.resource.data.audienceType == null || request.resource.data.audienceType in ['all', 'free', 'premium', 'specific_users', 'business_groups', 'countries']) &&
+        (!('visibilityEnabled' in request.resource.data) || request.resource.data.visibilityEnabled == null || request.resource.data.visibilityEnabled is bool) &&
+        (!('isPublicAudience' in request.resource.data) || request.resource.data.isPublicAudience == null || request.resource.data.isPublicAudience is bool) &&
+        (!('priority' in request.resource.data) || request.resource.data.priority == null || (request.resource.data.priority is number && request.resource.data.priority >= 0 && request.resource.data.priority <= 999)) &&
+        (!('position' in request.resource.data) || request.resource.data.position == null || request.resource.data.position in ['top', 'inline', 'bottom']) &&
+        (!('publishAt' in request.resource.data) || request.resource.data.publishAt == null || request.resource.data.publishAt is timestamp || request.resource.data.publishAt == request.time) &&
+        (!('expiresAt' in request.resource.data) || request.resource.data.expiresAt == null || request.resource.data.expiresAt is timestamp || request.resource.data.expiresAt == request.time) &&
+        (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == null || request.resource.data.updatedAt is timestamp || request.resource.data.updatedAt == request.time) &&
+        (!('createdBy' in resource.data) || !(resource.data.createdBy is string) || resource.data.createdBy == '' || request.resource.data.createdBy == resource.data.createdBy) &&
+        (!('createdAt' in resource.data) || !(resource.data.createdAt is timestamp) || request.resource.data.createdAt == resource.data.createdAt) &&
+        (
+          (
+            request.resource.data.keys().hasAll(['title', 'status', 'audienceType']) &&
+            request.resource.data.audienceType in ['all', 'free', 'premium', 'specific_users', 'business_groups', 'countries']
+          ) ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'visibilityEnabled', 'publishAt', 'expiresAt', 'audienceType', 'isPublicAudience', 'placements', 'placement', 'position', 'priority', 'updatedBy', 'updatedAt', 'createdBy', 'createdAt'])
+        ) && (
+          (('email_verified' in request.auth.token) && request.auth.token.email_verified == true && ('email' in request.auth.token) && request.auth.token.email is string && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() in ['d65b4c206b6a1c82e2e6ab5ad9da2487c1cfac691dbb3d62ef9b2e9d26fd5fd7', '9a31f0d1882324937108f9407c50278ae4c23402c876986aa96db3d1a05b5d8f']) ||
+          (('role' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'admin', 'content_admin']) ||
+          ('permissions' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data &&
+           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions is map && (
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('manageBanners', false) == true ||
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('publishBanners', false) == true ||
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('editBannerPlacement', false) == true
+           ))
+        );
+      allow delete: if bannerId.matches('^[a-zA-Z0-9_-]+$') &&
+        request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true && (
+          (('email_verified' in request.auth.token) && request.auth.token.email_verified == true && ('email' in request.auth.token) && request.auth.token.email is string && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() in ['d65b4c206b6a1c82e2e6ab5ad9da2487c1cfac691dbb3d62ef9b2e9d26fd5fd7', '9a31f0d1882324937108f9407c50278ae4c23402c876986aa96db3d1a05b5d8f']) ||
+          (('role' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'admin', 'content_admin']) ||
+          ('permissions' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data &&
+           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions is map && (
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('manageBanners', false) == true ||
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('publishBanners', false) == true ||
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.get('editBannerPlacement', false) == true
+           ))
+        );
+    }
+    match /bannerEvents/{eventId} {
+      allow get, list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+      allow create: if eventId.matches('^[a-zA-Z0-9_-]+$') &&
+        request.auth != null &&
+        request.resource.data.keys().hasAll(['bannerId', 'userId', 'eventType']) &&
+        request.resource.data.keys().hasOnly(['bannerId', 'userId', 'eventType', 'createdAt']) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.eventType in ['view', 'click', 'impression'] &&
+        (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time);
+      allow update, delete: if false;
+    }
+
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId) && (isAdmin() || (signedIn() && existing().active == true));
+      allow list: if isAdmin() || (signedIn() && existing().active == true);
+      allow create, update: if isValidId(couponId) &&
+        (canManageFinance() || canManageContent()) &&
+        isValidConfigMap(incoming(), 30) &&
+        incoming().active is bool;
+      allow delete: if isValidId(couponId) && (canManageFinance() || canManageContent());
+    }
+
+    // ---------- 13. Announcements & Release Notes ----------
+    match /announcements/{annId} {
+      allow get: if isValidId(annId) && (isAdmin() || isPublishedAndActiveWindow(existing()));
+      allow list: if isAdmin() || (existing().status == 'published' && existing().visibility == 'public');
+      allow create, update: if isValidId(annId) &&
+        canManageAnnouncements() &&
+        isValidConfigMap(incoming(), 30) &&
+        validStr(incoming().title, 1, 200);
+      allow delete: if isValidId(annId) && canManageAnnouncements();
+    }
+
+    match /releaseNotes/{relId} {
+      allow get: if isValidId(relId) && (isAdmin() || isPublishedAndActiveWindow(existing()));
+      allow list: if isAdmin() || (existing().status == 'published' && existing().visibility == 'public');
+      allow create, update: if isValidId(relId) &&
+        canManageReleases() &&
+        isValidConfigMap(incoming(), 30) &&
+        validStr(incoming().title, 1, 200);
+      allow delete: if isValidId(relId) && canManageReleases();
+    }
+
+    // ---------- 14. User Notifications ----------
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && signedIn() && (existing().userId == uid() || isAdmin());
+      allow list: if isAdmin() || (signedIn() && existing().userId == uid());
+      allow update: if isValidId(notifId) && (
+        (
+          (canManageFinance() || hasRoleOrPerm(['admin', 'support_admin', 'content_admin'], 'manageNotifications')) &&
+          isValidConfigMap(incoming(), 30)
+        ) || (
+          activeUser() &&
+          existing().userId == uid() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read', 'readAt', 'readAtMs', 'readByEmail']) &&
+          incoming().read is bool &&
+          (!('readAt' in incoming()) || incoming().readAt == request.time)
+        )
+      );
+      allow create: if isValidId(notifId) &&
+        (canManageFinance() || hasRoleOrPerm(['admin', 'support_admin', 'content_admin'], 'manageNotifications')) &&
+        isValidConfigMap(incoming(), 30) &&
+        validStr(incoming().userId, 1, 128) &&
+        validStr(incoming().title, 1, 200);
+      allow delete: if isValidId(notifId) &&
+        (canManageFinance() || hasRoleOrPerm(['admin', 'support_admin', 'content_admin'], 'manageNotifications'));
+    }
+
+    // ---------- 15. Support & Account Deletion Requests ----------
+    match /supportRequests/{reqId} {
+      allow get: if isValidId(reqId) && signedIn() && (existing().userId == uid() || isAdmin());
+      allow list: if isAdmin() || (signedIn() && existing().userId == uid());
+      allow create: if isValidId(reqId) &&
+        activeUser() &&
+        incoming() is map &&
+        incoming().userId == uid() &&
+        validStr(incoming().subject, 2, 160) &&
+        validStr(incoming().message, 2, 2000);
+      allow update: if isValidId(reqId) && canManageSupport() && isValidConfigMap(incoming(), 30);
+      allow delete: if isValidId(reqId) && canManageSupport();
+    }
+
+    match /deletionRequests/{reqId} {
+      allow get: if isValidId(reqId) && signedIn() && (existing().userId == uid() || isAdmin());
+      allow list: if isAdmin() || (signedIn() && existing().userId == uid());
+      allow create: if isValidId(reqId) &&
+        signedIn() &&
+        incoming() is map &&
+        incoming().userId == uid() &&
+        incoming().status == 'pending';
+      allow update: if isValidId(reqId) && canManageSupport() && isValidConfigMap(incoming(), 30);
+      allow delete: if isValidId(reqId) && canManageSupport();
+    }
+
+    // ---------- 16. Immutable Activity, Admin Audit & Law Enforcement Disclosure Logs ----------
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (signedIn() && existing().actorUid == uid()));
+      allow list: if isAdmin() || (signedIn() && existing().actorUid == uid());
+      allow create: if isValidId(logId) &&
+        activeUser() &&
+        incoming() is map &&
+        incoming().actorUid == uid() &&
+        validStr(incoming().action, 2, 100);
+      allow update, delete: if false;
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow get, list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+      allow create: if logId.matches('^[a-zA-Z0-9_-]+$') &&
+        request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        request.resource.data.adminUid == request.auth.uid &&
+        request.resource.data.action is string &&
+        request.resource.data.action.size() >= 2 &&
+        request.resource.data.action.size() <= 120;
+      allow update, delete: if false;
+    }
+
+    match /legalDisclosures/{disclosureId} {
+      allow get: if isValidId(disclosureId) && (isSuperAdmin() || isOwnerAccount());
+      allow list: if isSuperAdmin() || isOwnerAccount();
+      allow create: if isValidId(disclosureId) &&
+        (isSuperAdmin() || isOwnerAccount()) &&
+        incoming() is map &&
+        validStr(incoming().authorityName, 2, 200) &&
+        validStr(incoming().legalOrderRef, 2, 200) &&
+        validStr(incoming().reason, 4, 1000) &&
+        incoming().approvedByUid == uid();
+      allow update, delete: if false;
+    }
+
+    // ---------- 17. BC HeartLink (BCHL) Admin Community & Strict Private Messaging ----------
+    match /bchlSettings/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) &&
+        isSuperAdmin() &&
+        isValidConfigMap(incoming(), 25);
+      allow delete: if false;
+    }
+
+    match /bchlGroups/{groupId} {
+      allow get: if isValidId(groupId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(groupId) &&
+        isSuperAdmin() &&
+        isValidBchlGroup(incoming(), groupId) &&
+        incoming().createdBy == uid();
+      allow update: if isValidId(groupId) &&
+        isAdmin() &&
+        isValidBchlGroup(incoming(), groupId) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy && (
+          isSuperAdmin() || (
+            (isActiveBchlMember(groupId) || !bchlMemberExists(groupId)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'memberCount', 'adminCount', 'lastMessage', 'lastMessageAt', 'lastMessageBy', 'updatedAt'
+            ])
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'memberCount', 'adminCount', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(groupId) && isSuperAdmin();
+    }
+
+    match /bchlMemberProfiles/{memberUid} {
+      allow get: if isValidCompositeId(memberUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidCompositeId(memberUid) &&
+        isValidBchlProfile(incoming(), memberUid) &&
+        (isSuperAdmin() || (isAdmin() && uid() == memberUid));
+      allow delete: if isValidCompositeId(memberUid) && isSuperAdmin();
+    }
+
+    match /bchlGroupMembers/{memberDocId} {
+      allow get: if isValidCompositeId(memberDocId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidCompositeId(memberDocId) &&
+        isValidBchlMemberDoc(incoming()) &&
+        memberDocId == (incoming().groupId + '_' + incoming().uid) && (
+          isSuperAdmin() ||
+          hasBchlGroupPerm(incoming().groupId, 'addMembers') || (
+            isAdmin() &&
+            incoming().uid == uid() &&
+            incoming().groupRole == 'member' &&
+            incoming().status == 'active'
+          )
+        );
+      allow update: if isValidCompositeId(memberDocId) &&
+        isValidBchlMemberDoc(incoming()) &&
+        incoming().groupId == existing().groupId &&
+        incoming().uid == existing().uid && (
+          isSuperAdmin() || (
+            hasBchlGroupPerm(existing().groupId, 'addMembers') &&
+            incoming().groupRole == existing().groupRole &&
+            incoming().groupPermissions == existing().groupPermissions
+          ) || (
+            hasBchlGroupPerm(existing().groupId, 'removeMembers') &&
+            existing().groupRole == 'member' &&
+            incoming().groupRole == existing().groupRole &&
+            incoming().groupPermissions == existing().groupPermissions &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'removedBy', 'removedAt', 'removalReason', 'updatedAt'
+            ])
+          ) || (
+            isAdmin() &&
+            existing().uid == uid() &&
+            incoming().groupRole == existing().groupRole &&
+            incoming().groupPermissions == existing().groupPermissions &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'displayName', 'photoURL', 'adminRole', 'lastSeenAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidCompositeId(memberDocId) && isSuperAdmin();
+    }
+
+    match /bchlGroupMessages/{msgId} {
+      allow get: if isValidId(msgId) &&
+        isAdmin() &&
+        (isSuperAdmin() || !bchlMemberExists(existing().groupId) || isActiveBchlMember(existing().groupId));
+      allow list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+      allow create: if isValidId(msgId) &&
+        isAdmin() &&
+        isValidBchlGroupMessage(incoming(), msgId) &&
+        incoming().senderUid == uid() &&
+        (isSuperAdmin() || !bchlMemberExists(incoming().groupId) || isActiveBchlMember(incoming().groupId));
+      allow update: if isValidId(msgId) &&
+        isAdmin() &&
+        isValidBchlGroupMessage(incoming(), msgId) &&
+        incoming().id == existing().id &&
+        incoming().groupId == existing().groupId &&
+        incoming().senderUid == existing().senderUid && (
+          isSuperAdmin() || (
+            hasBchlGroupPerm(existing().groupId, 'moderateMessages') &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'deleted', 'deletedBy', 'deletedAt', 'moderationReason', 'updatedAt'
+            ])
+          ) || (
+            (isActiveBchlMember(existing().groupId) || !bchlMemberExists(existing().groupId)) &&
+            existing().senderUid == uid() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'text', 'edited', 'editedAt', 'deleted', 'deletedBy', 'deletedAt', 'reactions', 'updatedAt'
+            ])
+          ) || (
+            (isActiveBchlMember(existing().groupId) || !bchlMemberExists(existing().groupId)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(msgId) &&
+        isAdmin() && (
+          isSuperAdmin() || (
+            (isActiveBchlMember(existing().groupId) || !bchlMemberExists(existing().groupId)) &&
+            existing().senderUid == uid()
+          )
+        );
+    }
+
+    match /bchlGroupActivity/{actId} {
+      allow get: if isValidId(actId) &&
+        isAdmin() &&
+        (isSuperAdmin() || !bchlMemberExists(existing().groupId) || isActiveBchlMember(existing().groupId));
+      allow list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+      allow create: if isValidId(actId) &&
+        isAdmin() &&
+        isValidBchlActivity(incoming(), actId) &&
+        incoming().actorUid == uid() && (
+          isSuperAdmin() ||
+          bchlMemberExists(incoming().groupId) ||
+          existsAfter(/databases/$(database)/documents/bchlGroupMembers/$(incoming().groupId + '_' + uid()))
+        );
+      allow update, delete: if false;
+    }
+
+    // Strict Private 1-to-1 Threads & Messages (NO Super Admin Override)
+    match /bchlDirectThreads/{threadId} {
+      allow get: if isValidCompositeId(threadId) &&
+        request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true && (
+          (resource == null && threadId.split('__').size() == 2 && request.auth.uid in threadId.split('__')) || (
+            resource != null &&
+            ('participants' in resource.data) &&
+            resource.data.participants is list &&
+            resource.data.participants.size() == 2 &&
+            request.auth.uid in resource.data.participants
+          )
+        );
+      allow list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        request.auth.uid in resource.data.participants;
+      allow create: if isValidCompositeId(threadId) &&
+        isDirectParticipant(incoming(), threadId) &&
+        isValidBchlDirectThread(incoming(), threadId);
+      allow update: if isValidCompositeId(threadId) &&
+        isDirectParticipant(existing(), threadId) &&
+        isValidBchlDirectThread(incoming(), threadId) &&
+        incoming().threadId == existing().threadId &&
+        incoming().participants == existing().participants &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'participantMeta', 'lastMessage', 'lastMessageType', 'lastSenderUid',
+          'lastMessageAt', 'lastMessageAtMs', 'unreadMap', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /bchlDirectMessages/{msgId} {
+      allow get: if isValidId(msgId) &&
+        request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        ('participants' in resource.data) &&
+        resource.data.participants is list &&
+        resource.data.participants.size() == 2 &&
+        request.auth.uid in resource.data.participants;
+      allow list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        request.auth.uid in resource.data.participants;
+      allow create: if isValidId(msgId) &&
+        isValidBchlDirectMessage(incoming(), msgId) &&
+        isDirectParticipant(incoming(), incoming().threadId) &&
+        incoming().senderUid == uid();
+      allow update: if isValidId(msgId) &&
+        isValidBchlDirectMessage(incoming(), msgId) &&
+        isDirectParticipant(existing(), existing().threadId) &&
+        incoming().id == existing().id &&
+        incoming().threadId == existing().threadId &&
+        incoming().participants == existing().participants &&
+        incoming().senderUid == existing().senderUid && (
+          (
+            existing().senderUid == uid() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'text', 'edited', 'editedAt', 'deleted', 'deletedBy', 'deletedAt', 'reactions', 'updatedAt'
+            ])
+          ) || incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
+        );
+      allow delete: if isValidId(msgId) &&
+        isAdmin() &&
+        ('participants' in existing()) &&
+        existing().participants is list &&
+        existing().participants.size() == 2 &&
+        uid() in existing().participants &&
+        existing().senderUid == uid();
+    }
+
+    match /bchlNotifications/{notifId} {
+      allow get: if isValidId(notifId) && isAdmin() && resource.data.recipientUid == request.auth.uid;
+      allow list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true &&
+        resource.data.recipientUid == request.auth.uid;
+      allow create: if isValidId(notifId) &&
+        isAdmin() &&
+        isValidBchlNotif(incoming(), notifId) &&
+        incoming().senderUid == uid();
+      allow update: if isValidId(notifId) &&
+        isAdmin() &&
+        existing().recipientUid == uid() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read', 'readAt', 'updatedAt']) &&
+        incoming().read is bool;
+      allow delete: if isValidId(notifId) && isAdmin() && existing().recipientUid == uid();
+    }
+
+    match /bchlChangeRequests/{reqId} {
+      allow get: if isValidId(reqId) &&
+        isAdmin() &&
+        (isSuperAdmin() || resource.data.requesterUid == request.auth.uid);
+      allow list: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        ('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true && (
+          (('email_verified' in request.auth.token) && request.auth.token.email_verified == true && ('email' in request.auth.token) && request.auth.token.email is string && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() in ['d65b4c206b6a1c82e2e6ab5ad9da2487c1cfac691dbb3d62ef9b2e9d26fd5fd7', '9a31f0d1882324937108f9407c50278ae4c23402c876986aa96db3d1a05b5d8f']) ||
+          (('role' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data) && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin') ||
+          resource.data.requesterUid == request.auth.uid
+        );
+      allow create: if isValidId(reqId) &&
+        isValidBchlChangeRequest(incoming(), reqId) &&
+        incoming().requesterUid == uid() &&
+        incoming().status == 'pending' &&
+        hasBchlGroupPerm(incoming().groupId, 'requestSettingsChange');
+      allow update: if isValidId(reqId) &&
+        isSuperAdmin() &&
+        isValidBchlChangeRequest(incoming(), reqId) &&
+        incoming().id == existing().id &&
+        incoming().groupId == existing().groupId &&
+        incoming().requesterUid == existing().requesterUid &&
+        incoming().actionType == existing().actionType &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedByEmail', 'reviewedAt', 'reviewNote', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

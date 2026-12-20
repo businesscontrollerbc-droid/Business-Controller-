@@ -1,0 +1,118 @@
+/* Business Controller Service Worker for Rich Closed-App Push Notifications (ADYAN) */
+const DEFAULT_ICON = '/icons/bc-icon-512.png';
+const DEFAULT_BADGE = '/icons/bc-icon-192.png';
+const DEFAULT_URL = '/user-app#notif';
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    try {
+      payload = { title: 'Business Controller', body: event.data ? event.data.text() : '' };
+    } catch {
+      payload = {};
+    }
+  }
+
+  const title =
+    typeof payload.title === 'string' && payload.title.trim()
+      ? payload.title.trim().slice(0, 120)
+      : 'Business Controller';
+  const body =
+    typeof payload.body === 'string' && payload.body.trim()
+      ? payload.body.trim().slice(0, 500)
+      : 'You have a new update or alert in Business Controller.';
+  const kind = typeof payload.kind === 'string' ? payload.kind : 'notification';
+  const tag =
+    typeof payload.tag === 'string' && payload.tag.trim()
+      ? payload.tag.trim().slice(0, 80)
+      : 'bc-' + kind + '-' + (payload.ts || Date.now());
+  const rawUrl = typeof payload.url === 'string' ? payload.url.trim() : DEFAULT_URL;
+  const targetUrl = rawUrl.startsWith('/') && !rawUrl.startsWith('//') ? rawUrl : DEFAULT_URL;
+
+  const options = {
+    body,
+    icon: DEFAULT_ICON,
+    badge: DEFAULT_BADGE,
+    tag,
+    renotify: true,
+    requireInteraction: true,
+    silent: false,
+    vibrate: [250, 120, 250, 120, 350],
+    timestamp: Number(payload.ts) || Date.now(),
+    actions: [
+      { action: 'open', title: 'Open App' },
+      { action: 'dismiss', title: 'Dismiss' },
+    ],
+    data: {
+      url: targetUrl,
+      kind,
+    },
+  };
+
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      typeof self.navigator !== 'undefined' && typeof self.navigator.setAppBadge === 'function'
+        ? self.navigator.setAppBadge().catch(() => {})
+        : Promise.resolve(),
+    ]).then(async () => {
+      try {
+        const winClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const client of winClients) {
+          client.postMessage({ type: 'BC_PUSH_RECEIVED', title, body, kind, url: targetUrl });
+        }
+      } catch {
+        // ignore client broadcast errors
+      }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  if (event.action === 'dismiss') return;
+
+  const rawUrl =
+    event.notification && event.notification.data && typeof event.notification.data.url === 'string'
+      ? event.notification.data.url
+      : DEFAULT_URL;
+  const targetUrl = rawUrl.startsWith('/') && !rawUrl.startsWith('//') ? rawUrl : DEFAULT_URL;
+
+  event.waitUntil(
+    Promise.all([
+      typeof self.navigator !== 'undefined' && typeof self.navigator.clearAppBadge === 'function'
+        ? self.navigator.clearAppBadge().catch(() => {})
+        : Promise.resolve(),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+        for (const client of clientsList) {
+          try {
+            const cUrl = new URL(client.url);
+            if (
+              cUrl.origin === self.location.origin &&
+              (cUrl.pathname.startsWith('/user-app') || cUrl.pathname.includes('Business_Controller_User'))
+            ) {
+              client.postMessage({ type: 'BC_OPEN_NOTIF', url: targetUrl });
+              return client.focus();
+            }
+          } catch {
+            // ignore
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+        return undefined;
+      }),
+    ])
+  );
+});
