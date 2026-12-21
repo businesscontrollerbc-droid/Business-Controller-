@@ -4194,7 +4194,7 @@ async function runBannerRulesPreflight(force = false) {
 
 /* ---------- Admin Auth, Roles, Granular Permissions & Language ---------- */
 let adminUser = null, adminProfile = null, curSec = 'dashboard';
-const BC_HOSTED_PUSH_BASE = 'https://ais-pre-qynt3gdtxjkzmzxden7eee-636743193858.asia-east1.run.app';
+const BC_HOSTED_PUSH_BASE = 'https://business-controller-rlqt.onrender.com';
 function bcPushApiEndpoints() {
   const out = [];
   const add = u => { const s = String(u || '').trim().replace(/\/$/, ''); if (s && !out.includes(s)) out.push(s); };

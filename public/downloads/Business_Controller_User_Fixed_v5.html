@@ -3849,7 +3849,7 @@ bellUpd()}
 document.getElementById('bl').onclick=bellOpen;
 // ---------- v1.3: Audible Alert Chime + Notice/Stock/Due Watchers + Background Web Push + First-Launch Permission Manager
 (()=>{
-  const SOUND_KEY='bc_notif_sound',SEEN_KEY='bc_notif_seen_v1',HOSTED_PUSH_BASE='https://ais-pre-qynt3gdtxjkzmzxden7eee-636743193858.asia-east1.run.app';
+  const SOUND_KEY='bc_notif_sound',SEEN_KEY='bc_notif_seen_v1',HOSTED_PUSH_BASE='https://business-controller-rlqt.onrender.com';
   const PERM_DONE_KEY='bc_perm_onboarded_v1',PERM_STATE_KEY='bc_perm_state_v1';
   let _ctx=null,_pendingKind='',_lastChimeAt=0,_pushState={subscribed:false,busy:false,err:''};
   const isBn=()=>!!(typeof S!=='undefined'&&S&&S.set&&S.set.lang==='bn');
@@ -4948,7 +4948,7 @@ function bcAiNeedsOnline(raw,rep){
   }
   return false;
 }
-const BC_AI_HOSTED_BASES=['https://ais-pre-qynt3gdtxjkzmzxden7eee-636743193858.asia-east1.run.app'];
+const BC_AI_HOSTED_BASES=['https://business-controller-rlqt.onrender.com'];
 function bcAiApiEndpoints(){
   const out=[];
   const add=u=>{
@@ -4974,6 +4974,26 @@ function bcAiApiEndpoints(){
   BC_AI_HOSTED_BASES.forEach(add);
   return out;
 }
+let _bcAiWarmAt=0,_bcAiWarmBusy=false;
+function bcAiWarmupServer(force){
+  try{
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+    const now=Date.now();
+    if(!force&&(_bcAiWarmBusy||(now-_bcAiWarmAt)<240000))return;
+    const eps=bcAiApiEndpoints();
+    if(!eps.length)return;
+    const healthUrl=eps[0].replace(/\/api\/bc-ai\/chat$/i,'/api/health');
+    const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!healthUrl.startsWith(location.origin);
+    _bcAiWarmBusy=true;
+    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    const tm=ctrl?setTimeout(()=>ctrl.abort(),62000):null;
+    fetch(healthUrl,{method:'GET',mode:isCross?'cors':'same-origin',credentials:'omit',cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+      .then(r=>{if(r&&r.ok)_bcAiWarmAt=Date.now()})
+      .catch(()=>{})
+      .finally(()=>{_bcAiWarmBusy=false;if(tm)clearTimeout(tm)});
+  }catch{_bcAiWarmBusy=false}
+}
+if(typeof window!=='undefined'){setTimeout(()=>{try{bcAiWarmupServer()}catch{}},1800)}
 async function bcAiCallOnline(message,history,bn){
   if(typeof navigator!=='undefined'&&navigator.onLine===false){
     return{ok:false,reason:'offline'};
@@ -4990,7 +5010,7 @@ async function bcAiCallOnline(message,history,bn){
   let lastReason='network';
   for(const ep of eps){
     const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-    const timer=ctrl?setTimeout(()=>ctrl.abort(),22000):null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),65000):null;
     try{
       const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
       const res=await fetch(ep,{
@@ -5007,6 +5027,7 @@ async function bcAiCallOnline(message,history,bn){
       if(ctype&&!ctype.includes('json')){lastReason='access_restricted';continue}
       const data=await res.json().catch(()=>null);
       if(res.ok&&data&&data.ok&&data.text){
+        _bcAiWarmAt=Date.now();
         return{ok:true,text:String(data.text)};
       }
       lastReason=(data&&data.code)?String(data.code):'unavailable';
@@ -5106,21 +5127,27 @@ async function bcAiSend(overrideText){
   const localRep=bcAiReply(text);
   let aMsg;
   if(bcAiNeedsOnline(text,localRep)){
-    const online=await bcAiCallOnline(text,prevArr.slice(0,-1),bn);
+    const wakeTimer=setTimeout(()=>{
+      const span=document.querySelector('#'+typId+' .bc-ai-think span');
+      if(span)span.textContent=bn?'অনলাইন AI সার্ভার চালু হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড অপেক্ষা করুন…':'Waking up online AI server, please wait a moment…';
+    },5500);
+    let online;
+    try{online=await bcAiCallOnline(text,prevArr.slice(0,-1),bn)}
+    finally{clearTimeout(wakeTimer)}
     if(online.ok){
       aMsg={role:'a',mode:'online',text:online.text,stats:[],quote:'',acts:[],t:bcAiTime()};
     }else if(localRep&&!localRep.fallback){
       aMsg={role:'a',mode:'offline',text:localRep.text||'',stats:localRep.stats||[],quote:localRep.quote||'',acts:localRep.acts||[],t:bcAiTime()};
     }else{
       const offNote=online.reason==='offline'
-        ?(bn?'ডিভাইসটি বর্তমানে অফলাইনে থাকায় অনলাইন AI এখন বন্ধ আছে। ইন্টারনেট চালু করলে সব জটিল প্রশ্নের উত্তর পাবেন। নিচের শর্টকাট থেকে এখনই ব্যবসার লাইভ রিপোর্ট দেখতে পারবেন:':'Your device is currently offline. Reconnect for full online answers, or use the shortcuts below for instant local business reports:')
+        ?(bn?'ডিভাইসটি বর্তমানে অফলাইনে থাকায় অনলাইন AI এখন বন্ধ আছে। ইন্টারনেট চালু করলে সব সাধারণ ও জটিল প্রশ্নের উত্তর পাবেন। ততক্ষণ নিচের শর্টকাট থেকে ব্যবসার লাইভ হিসাবগুলো দেখতে পারবেন:':'Your device is currently offline. Reconnect for full online answers, or use the shortcuts below for instant local business reports:')
         :online.reason==='server_unpublished'
-          ?(bn?'হোস্ট করা অনলাইন AI সার্ভারটি এখনো Publish করা হয়নি (সার্ভার 404)। AI Studio থেকে অ্যাপটি Publish করলে APK ও ওয়েব সব জায়গা থেকে অনলাইন AI কাজ করবে। ততক্ষণ অফলাইন ব্যবসার হিসাবগুলো চালু আছে:':'The hosted AI server is not published yet (404). Publish the app in AI Studio so APK and web requests connect live — offline business reports remain active:')
+          ?(bn?'অনলাইন AI সার্ভারটি এই ঠিকানায় পাওয়া যাচ্ছে না (404)। ইন্টারনেট সংযোগ ও সার্ভার URL চালু আছে কিনা যাচাই করে আবার চেষ্টা করুন। ততক্ষণ অফলাইন ব্যবসার হিসাবগুলো চালু আছে:':'The online AI server endpoint could not be found (404). Please verify your server URL is live and try again — offline business reports remain active:')
           :online.reason==='access_restricted'
-            ?(bn?'অনলাইন AI সার্ভারটি এই মুহূর্তে প্রাইভেট বা লক করা আছে। AI Studio থেকে অ্যাপটি Public/Publish করলে Android APK-র ভেতর থেকেও সব অনলাইন AI কাজ করবে। ততক্ষণ অফলাইন হিসাব ও গণনা চালু আছে:':'The online AI server is currently private or requires sign-in. Publish your AI Studio app publicly so Android APK requests can connect — offline business reports and math remain active:')
+            ?(bn?'অনলাইন AI সার্ভারটিতে প্রবেশাধিকার সীমাবদ্ধ দেখাচ্ছে। অনুগ্রহ করে নিশ্চিত করুন লাইভ Render সার্ভার পাবলিক আছে। ততক্ষণ অফলাইন হিসাব ও গণনা চালু আছে:':'The online AI server access appears restricted. Please ensure the live hosted server is publicly reachable — offline business reports remain active:')
             :online.reason==='NOT_CONFIGURED'
               ?(bn?'সার্ভারে এখনও অনলাইন AI key সংযুক্ত হয়নি। অফলাইনে ব্যবসার সব হিসাব ও গণনা এখনই ব্যবহার করতে পারেন:':'Online AI keys are not active on the server yet. Offline business reports and math remain available:')
-              :(bn?'অনলাইন AI সার্ভারে সংযোগ করা যাচ্ছে না। হোস্ট করা অ্যাপটি Publish করা না থাকলে অথবা প্রোভাইডার ব্যস্ত থাকলে এমন হতে পারে। ততক্ষণ অফলাইন ব্যবসার হিসাবগুলো চালু আছে:':'Could not reach the online AI server (make sure the hosted app is published and check your internet). Offline business reports remain ready:');
+              :(bn?'অনলাইন AI সার্ভারে সংযোগ করা যাচ্ছে না বা ফ্রি সার্ভারটি চালু হতে সময় নিচ্ছে। ইন্টারনেট ঠিক আছে কিনা দেখে ১০–১৫ সেকেন্ড পর আবার পাঠান। ততক্ষণ অফলাইন হিসাবগুলো চালু আছে:':'Could not reach the online AI server (the free server may still be waking up). Please check your internet and try again in a few seconds — offline business reports remain ready:');
       aMsg={role:'a',mode:'offline',text:offNote,stats:[],quote:'',acts:localRep.acts||[],t:bcAiTime()};
     }
   }else{
@@ -5137,6 +5164,7 @@ async function bcAiSend(overrideText){
   if(sendBtn)sendBtn.disabled=false;
 }
 function bcAiMountEvents(){
+  try{bcAiWarmupServer()}catch{}
   const root=document.getElementById('bc-ai-root');if(!root)return;
   const inp=document.getElementById('bc-ai-inp'),sendBtn=document.getElementById('bc-ai-send');
   if(sendBtn)sendBtn.onclick=()=>bcAiSend();
