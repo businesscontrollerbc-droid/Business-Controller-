@@ -425,15 +425,37 @@ async function callGemini(
     (err as { code?: string }).code = 'NOT_CONFIGURED';
     throw err;
   }
-  const interaction = await ai.interactions.create({
-    model,
-    input: buildGeminiInput(history, message),
-    system_instruction: systemInstruction,
-    store: false,
+  const generation_config =
+    model === 'gemini-helium'
+      ? { thinking_level: 'minimal' as const }
+      : model === 'gemini-4-hydrogen'
+        ? { thinking_level: 'low' as const }
+        : undefined;
+  let tm: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    tm = setTimeout(() => {
+      const e = new Error('GEMINI_TIMEOUT') as Error & { status?: number };
+      e.status = 504;
+      reject(e);
+    }, 18000);
   });
-  const text = (interaction.output_text || '').trim();
-  if (!text) throw new Error('EMPTY_OUTPUT');
-  return { text, provider: model };
+  try {
+    const interaction = await Promise.race([
+      ai.interactions.create({
+        model,
+        input: buildGeminiInput(history, message),
+        system_instruction: systemInstruction,
+        ...(generation_config ? { generation_config } : {}),
+        store: false,
+      }),
+      timeoutPromise,
+    ]);
+    const text = (interaction.output_text || '').trim();
+    if (!text) throw new Error('EMPTY_OUTPUT');
+    return { text, provider: model };
+  } finally {
+    if (tm) clearTimeout(tm);
+  }
 }
 
 async function callAnthropic(
@@ -933,20 +955,12 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
 
   const chain: Array<{ name: ProviderName; run: () => Promise<ProviderResult> }> = [
     {
-      name: 'gemini-helium',
-      run: () => callGemini('gemini-helium', systemInstruction, history, rawMessage),
-    },
-    {
-      name: 'gemini-4-hydrogen',
-      run: () => callGemini('gemini-4-hydrogen', systemInstruction, history, rawMessage),
-    },
-    {
       name: 'gemini-3.5-flash-lite',
       run: () => callGemini('gemini-3.5-flash-lite', systemInstruction, history, rawMessage),
     },
     {
-      name: 'anthropic',
-      run: () => callAnthropic(systemInstruction, history, rawMessage),
+      name: 'gemini-helium',
+      run: () => callGemini('gemini-helium', systemInstruction, history, rawMessage),
     },
     {
       name: 'groq',
@@ -960,6 +974,14 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
           history,
           rawMessage
         ),
+    },
+    {
+      name: 'anthropic',
+      run: () => callAnthropic(systemInstruction, history, rawMessage),
+    },
+    {
+      name: 'gemini-4-hydrogen',
+      run: () => callGemini('gemini-4-hydrogen', systemInstruction, history, rawMessage),
     },
     {
       name: 'openrouter',

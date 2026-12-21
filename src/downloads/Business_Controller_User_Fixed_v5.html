@@ -4979,21 +4979,27 @@ function bcAiWarmupServer(force){
   try{
     if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
     const now=Date.now();
-    if(!force&&(_bcAiWarmBusy||(now-_bcAiWarmAt)<240000))return;
+    if(!force&&(_bcAiWarmBusy||(now-_bcAiWarmAt)<180000))return;
     const eps=bcAiApiEndpoints();
     if(!eps.length)return;
     const healthUrl=eps[0].replace(/\/api\/bc-ai\/chat$/i,'/api/health');
     const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!healthUrl.startsWith(location.origin);
     _bcAiWarmBusy=true;
     const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-    const tm=ctrl?setTimeout(()=>ctrl.abort(),62000):null;
+    const tm=ctrl?setTimeout(()=>ctrl.abort(),75000):null;
     fetch(healthUrl,{method:'GET',mode:isCross?'cors':'same-origin',credentials:'omit',cache:'no-store',signal:ctrl?ctrl.signal:undefined})
       .then(r=>{if(r&&r.ok)_bcAiWarmAt=Date.now()})
       .catch(()=>{})
       .finally(()=>{_bcAiWarmBusy=false;if(tm)clearTimeout(tm)});
   }catch{_bcAiWarmBusy=false}
 }
-if(typeof window!=='undefined'){setTimeout(()=>{try{bcAiWarmupServer()}catch{}},1800)}
+if(typeof window!=='undefined'){
+  setTimeout(()=>{try{bcAiWarmupServer()}catch{}},1500);
+  try{
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')bcAiWarmupServer()});
+    window.addEventListener('online',()=>bcAiWarmupServer(true));
+  }catch{}
+}
 async function bcAiCallOnline(message,history,bn){
   if(typeof navigator!=='undefined'&&navigator.onLine===false){
     return{ok:false,reason:'offline'};
@@ -5009,32 +5015,46 @@ async function bcAiCallOnline(message,history,bn){
   });
   let lastReason='network';
   for(const ep of eps){
-    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-    const timer=ctrl?setTimeout(()=>ctrl.abort(),65000):null;
-    try{
-      const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
-      const res=await fetch(ep,{
-        method:'POST',
-        mode:isCross?'cors':'same-origin',
-        credentials:isCross?'omit':'same-origin',
-        headers:{'Content-Type':'application/json'},
-        body:payload,
-        signal:ctrl?ctrl.signal:undefined
-      });
-      if(res.status===404){lastReason='server_unpublished';continue}
-      if(res.status===401||res.status===403){lastReason='access_restricted';continue}
-      const ctype=(res.headers&&res.headers.get?res.headers.get('content-type'):'')||'';
-      if(ctype&&!ctype.includes('json')){lastReason='access_restricted';continue}
-      const data=await res.json().catch(()=>null);
-      if(res.ok&&data&&data.ok&&data.text){
-        _bcAiWarmAt=Date.now();
-        return{ok:true,text:String(data.text)};
+    for(let attempt=0;attempt<2;attempt++){
+      const tStart=Date.now();
+      const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+      const timer=ctrl?setTimeout(()=>ctrl.abort(),95000):null;
+      try{
+        const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
+        const res=await fetch(ep,{
+          method:'POST',
+          mode:isCross?'cors':'same-origin',
+          credentials:isCross?'omit':'same-origin',
+          headers:{'Content-Type':'application/json'},
+          body:payload,
+          signal:ctrl?ctrl.signal:undefined
+        });
+        if(res.status===404){lastReason='server_unpublished';break}
+        if(res.status===401||res.status===403){lastReason='access_restricted';break}
+        if((res.status===502||res.status===503||res.status===504)&&attempt===0){
+          lastReason='unavailable';
+          await new Promise(r=>setTimeout(r,2200));
+          continue;
+        }
+        const ctype=(res.headers&&res.headers.get?res.headers.get('content-type'):'')||'';
+        if(ctype&&!ctype.includes('json')){lastReason='access_restricted';break}
+        const data=await res.json().catch(()=>null);
+        if(res.ok&&data&&data.ok&&data.text){
+          _bcAiWarmAt=Date.now();
+          return{ok:true,text:String(data.text)};
+        }
+        lastReason=(data&&data.code)?String(data.code):'unavailable';
+        break;
+      }catch{
+        lastReason='network';
+        if(attempt===0&&(Date.now()-tStart)<35000){
+          await new Promise(r=>setTimeout(r,2000));
+          continue;
+        }
+        break;
+      }finally{
+        if(timer)clearTimeout(timer);
       }
-      lastReason=(data&&data.code)?String(data.code):'unavailable';
-    }catch{
-      lastReason='network';
-    }finally{
-      if(timer)clearTimeout(timer);
     }
   }
   return{ok:false,reason:lastReason};
@@ -5169,7 +5189,8 @@ function bcAiMountEvents(){
   const inp=document.getElementById('bc-ai-inp'),sendBtn=document.getElementById('bc-ai-send');
   if(sendBtn)sendBtn.onclick=()=>bcAiSend();
   if(inp){
-    inp.oninput=()=>{inp.style.height='36px';inp.style.height=Math.min(124,inp.scrollHeight)+'px'};
+    inp.onfocus=()=>{try{bcAiWarmupServer()}catch{}};
+    inp.oninput=()=>{try{bcAiWarmupServer()}catch{}inp.style.height='36px';inp.style.height=Math.min(124,inp.scrollHeight)+'px'};
     inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();bcAiSend()}};
   }
   const tb=document.getElementById('bc-ai-theme');
