@@ -4210,40 +4210,91 @@ function bcPushApiEndpoints() {
   add(BC_HOSTED_PUSH_BASE);
   return out;
 }
+let __bcPushWarmAt = 0;
+function bcWarmupPushServer() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (Date.now() - __bcPushWarmAt < 180000) return;
+    const base = bcPushApiEndpoints()[0];
+    if (!base) return;
+    __bcPushWarmAt = Date.now();
+    fetch(base + '/api/health', { method: 'GET', cache: 'no-store' }).catch(() => { __bcPushWarmAt = 0; });
+  } catch {}
+}
+if (typeof window !== 'undefined') {
+  setTimeout(() => bcWarmupPushServer(), 1500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bcWarmupPushServer(); });
+}
 async function bcDispatchPushNotice({ title, body, kind = 'notification', targetUids = [] } = {}) {
   const cleanTitle = String(title || '').trim().slice(0, 120);
   const cleanBody = String(body || '').trim().slice(0, 500);
   if (!cleanTitle || !cleanBody || !adminUser || typeof adminUser.getIdToken !== 'function') return { ok: false };
   const tok = await adminUser.getIdToken().catch(() => '');
   if (!tok) return { ok: false };
+  const cleanTargets = Array.isArray(targetUids) ? targetUids.filter(Boolean).slice(0, 1000) : [];
+  const tSet = cleanTargets.length ? new Set(cleanTargets) : null;
+  const fallbackSubscriptions = [];
+  const seenEndpoints = new Set();
+  for (const d of (A.devices || [])) {
+    if (!d || d.status === 'revoked' || !d.webPushSub) continue;
+    if (tSet && (!d.userId || !tSet.has(d.userId))) continue;
+    try {
+      const subObj = typeof d.webPushSub === 'string' ? JSON.parse(d.webPushSub) : d.webPushSub;
+      const ep = subObj && typeof subObj.endpoint === 'string' ? subObj.endpoint.trim() : '';
+      if (!ep || seenEndpoints.has(ep)) continue;
+      seenEndpoints.add(ep);
+      fallbackSubscriptions.push({
+        uid: d.userId || null,
+        subscription: subObj,
+        vapidKey: d.webPushKey || '',
+        lang: d.webPushLang === 'bn' ? 'bn' : 'en'
+      });
+      if (fallbackSubscriptions.length >= 400) break;
+    } catch {}
+  }
   const payload = JSON.stringify({
     title: cleanTitle,
     body: cleanBody,
     kind,
-    targetUids: Array.isArray(targetUids) ? targetUids.filter(Boolean).slice(0, 1000) : [],
+    targetUids: cleanTargets,
+    fallbackSubscriptions,
     url: '/user-app#notif'
   });
   for (const base of bcPushApiEndpoints()) {
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
-    try {
-      const res = await fetch(base + '/api/push/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
-        body: payload,
-        ...(ctrl ? { signal: ctrl.signal } : {})
-      });
-      if (timer) clearTimeout(timer);
-      const data = await res.json().catch(() => null);
-      if (res.ok && data && data.ok) {
-        if (data.sent > 0 && typeof toast === 'function') {
-          toast(T(`🔔 Background push delivered to ${data.sent} device(s)`, `🔔 ${data.sent}টি ডিভাইসে ব্যাকগ্রাউন্ড পুশ পাঠানো হয়েছে`));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 65000) : null;
+      try {
+        const res = await fetch(base + '/api/push/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+          body: payload,
+          ...(ctrl ? { signal: ctrl.signal } : {})
+        });
+        if (timer) clearTimeout(timer);
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt === 0) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
         }
-        return data;
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok) {
+          __bcPushWarmAt = Date.now();
+          if (data.sent > 0 && typeof toast === 'function') {
+            toast(T(`🔔 Background push delivered to ${data.sent} device(s)`, `🔔 ${data.sent}টি ডিভাইসে ব্যাকগ্রাউন্ড পুশ পাঠানো হয়েছে`));
+          } else if (data.targeted === 0 && typeof toast === 'function') {
+            toast(T('ℹ️ Saved in Firestore (no background push devices subscribed yet)', 'ℹ️ সেভ হয়েছে (এখনো কোনো ফোনে ব্যাকগ্রাউন্ড পুশ চালু নেই)'));
+          }
+          return data;
+        }
+        if (res.status === 401 || res.status === 403 || res.status === 400) return data || { ok: false };
+        break;
+      } catch {
+        if (timer) clearTimeout(timer);
+        if (attempt === 0) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
       }
-      if (res.status === 401 || res.status === 403 || res.status === 400) return data || { ok: false };
-    } catch {
-      if (timer) clearTimeout(timer);
     }
   }
   return { ok: false };
@@ -10391,7 +10442,7 @@ function wireSectionEvents() {
           userId: p.userId, read: false, createdAtMs: Date.now(), createdAt: F.serverTimestamp(),
           title: nfTitle, body: nfBody
         });
-        bcDispatchPushNotice({ title: nfTitle, body: nfBody, kind: 'notification', targetUids: [p.userId] }).catch(() => {});
+        await bcDispatchPushNotice({ title: nfTitle, body: nfBody, kind: 'notification', targetUids: [p.userId] }).catch(() => {});
       });
     });
     ov.querySelector('#pv-ur').onclick = decide('under_review', false);
@@ -10437,7 +10488,7 @@ function wireSectionEvents() {
           userId: r.userId, read: false, createdAtMs: Date.now(), createdAt: F.serverTimestamp(),
           title: rfTitle, body: rfBody
         });
-        bcDispatchPushNotice({ title: rfTitle, body: rfBody, kind: 'notification', targetUids: [r.userId] }).catch(() => {});
+        await bcDispatchPushNotice({ title: rfTitle, body: rfBody, kind: 'notification', targetUids: [r.userId] }).catch(() => {});
       });
       if (okRf) { render(); }
     });
@@ -10516,7 +10567,7 @@ function wireSectionEvents() {
         userId: uid, userEmail: s.userEmail || '', read: false, createdAtMs: Date.now(), createdAt: F.serverTimestamp(),
         title: subTitle, body: subBody
       });
-      bcDispatchPushNotice({ title: subTitle, body: subBody, kind: 'notification', targetUids: [uid] }).catch(() => {});
+      await bcDispatchPushNotice({ title: subTitle, body: subBody, kind: 'notification', targetUids: [uid] }).catch(() => {});
     });
   }));
   m.querySelectorAll('.sub-st').forEach(b => b.onclick = safe(async () => {
@@ -10535,7 +10586,7 @@ function wireSectionEvents() {
         userId: uid, read: false, createdAtMs: Date.now(), createdAt: F.serverTimestamp(),
         title: stTitle, body: stBody
       });
-      bcDispatchPushNotice({ title: stTitle, body: stBody, kind: 'notification', targetUids: [uid] }).catch(() => {});
+      await bcDispatchPushNotice({ title: stTitle, body: stBody, kind: 'notification', targetUids: [uid] }).catch(() => {});
     });
   }));
 
@@ -10603,7 +10654,7 @@ function wireSectionEvents() {
         await F.setDoc(fbdoc('announcements', 'ann_' + Date.now().toString(36)), {
           title, body, status: 'published', visibility: 'public', publishAt: F.Timestamp.fromMillis(Date.now()-60000), expiresAt: F.Timestamp.fromMillis(Date.now()+14*864e5), createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp()
         });
-        bcDispatchPushNotice({ title: '📢 ' + title, body, kind: 'announcement', targetUids: [] }).catch(() => {});
+        await bcDispatchPushNotice({ title: '📢 ' + title, body, kind: 'announcement', targetUids: [] }).catch(() => {});
       });
     });
   });
@@ -10646,7 +10697,7 @@ function wireSectionEvents() {
         const nid = 'nf_' + Date.now().toString(36) + '_' + uid.slice(0, 4) + '_' + (idx++) + '_' + Math.random().toString(36).slice(2, 5);
         await F.setDoc(fbdoc('notifications', nid), { userId: uid, userEmail: u.email || '', title, body, read: false, createdAtMs: Date.now(), createdAt: F.serverTimestamp() });
       }
-      bcDispatchPushNotice({ title: '📩 ' + title, body, kind: 'notification', targetUids: targets }).catch(() => {});
+      await bcDispatchPushNotice({ title: '📩 ' + title, body, kind: 'notification', targetUids: targets }).catch(() => {});
     });
   }));
   const canReleaseOps = () => hasAdminPerm('manageNotifications', ['admin', 'content_admin', 'technical_admin']) || canSuper();
@@ -10683,7 +10734,7 @@ function wireSectionEvents() {
       });
       if (syncVc && st === 'published') await syncLiveBannerVersion(version, title, uUrl);
       if (st === 'published') {
-        bcDispatchPushNotice({ title: `🚀 Update v${version}: ${title}`, body: notes || title, kind: 'update', targetUids: [] }).catch(() => {});
+        await bcDispatchPushNotice({ title: `🚀 Update v${version}: ${title}`, body: notes || title, kind: 'update', targetUids: [] }).catch(() => {});
       }
     });
   }));
@@ -10731,7 +10782,7 @@ function wireSectionEvents() {
         await syncLiveBannerVersion(r.version, r.title, r.updateUrl || '');
       }
       if (nextSt === 'published') {
-        bcDispatchPushNotice({ title: `🚀 Update v${r.version || ''}: ${r.title || 'New Update'}`, body: r.notes || r.title || 'A new app update is available.', kind: 'update', targetUids: [] }).catch(() => {});
+        await bcDispatchPushNotice({ title: `🚀 Update v${r.version || ''}: ${r.title || 'New Update'}`, body: r.notes || r.title || 'A new app update is available.', kind: 'update', targetUids: [] }).catch(() => {});
       }
     });
   }));
@@ -11184,7 +11235,7 @@ function wireSectionEvents() {
       await Promise.all(tasks);
       A.live = { ...DEFAULT_CFG(), ...JSON.parse(JSON.stringify(A.draft)), splashScreen: normalizeSplashScreenCfg(A.draft.splashScreen) };
       if (bcCmpSemver(vc.latestVersion, vc.currentVersion) > 0 || vc.updateUrl) {
-        bcDispatchPushNotice({
+        await bcDispatchPushNotice({
           title: `🚀 App Update v${vc.latestVersion}`,
           body: vc.updateMessage || `New version v${vc.latestVersion} is now available!`,
           kind: 'update',

@@ -299,6 +299,86 @@ const verifyActiveAdminViaOwnToken = async (token: string, uid: string): Promise
   }
 };
 
+const fetchDevicePushSubsViaOwnToken = async (
+  token: string,
+  targetSet: Set<string> | null
+): Promise<number> => {
+  if (!FB_CONFIG || !token) return 0;
+  const dbId = FB_CONFIG.firestoreDatabaseId || '(default)';
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FB_CONFIG.projectId)}` +
+    `/databases/${encodeURIComponent(dbId)}/documents/devices?pageSize=300` +
+    (FB_CONFIG.apiKey ? `&key=${encodeURIComponent(FB_CONFIG.apiKey)}` : '');
+  try {
+    const res = await fetchWithTimeout(url, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    }, 10000);
+    if (!res.ok) return 0;
+    const data = (await res.json()) as {
+      documents?: Array<{
+        fields?: {
+          userId?: { stringValue?: string };
+          status?: { stringValue?: string };
+          webPushSub?: { stringValue?: string };
+          webPushKey?: { stringValue?: string };
+          webPushLang?: { stringValue?: string };
+        };
+      }>;
+    };
+    const docs = Array.isArray(data.documents) ? data.documents : [];
+    const expectedKey = vapidPublicKey.replace(/=+$/, '');
+    let added = 0;
+    const now = Date.now();
+    for (const doc of docs) {
+      const f = doc.fields || {};
+      const status = String(f.status?.stringValue || 'active');
+      if (status === 'revoked') continue;
+      const uid = typeof f.userId?.stringValue === 'string' ? f.userId.stringValue.trim() : '';
+      if (targetSet && (!uid || !targetSet.has(uid))) continue;
+      const rawSub = typeof f.webPushSub?.stringValue === 'string' ? f.webPushSub.stringValue.trim() : '';
+      if (!rawSub) continue;
+      const devKey = typeof f.webPushKey?.stringValue === 'string' ? f.webPushKey.stringValue.trim().replace(/=+$/, '') : '';
+      if (devKey && expectedKey && devKey !== expectedKey) continue;
+      try {
+        const sub = JSON.parse(rawSub) as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+        const endpoint = typeof sub?.endpoint === 'string' ? sub.endpoint.trim() : '';
+        const p256dh = typeof sub?.keys?.p256dh === 'string' ? sub.keys.p256dh.trim() : '';
+        const auth = typeof sub?.keys?.auth === 'string' ? sub.keys.auth.trim() : '';
+        if (
+          !endpoint ||
+          endpoint.length > 1500 ||
+          !isTrustedPushEndpoint(endpoint) ||
+          !/^[A-Za-z0-9\-_=]{16,512}$/.test(p256dh) ||
+          !/^[A-Za-z0-9\-_=]{8,256}$/.test(auth)
+        ) {
+          continue;
+        }
+        const id = 'wp_' + subKeyHash(endpoint);
+        const prev = pushSubs.get(id);
+        const lang: 'bn' | 'en' = f.webPushLang?.stringValue === 'bn' ? 'bn' : prev?.lang || 'en';
+        pushSubs.set(id, {
+          id,
+          kind: 'webpush',
+          endpoint,
+          keys: { p256dh, auth },
+          uid: uid || prev?.uid || null,
+          lang,
+          createdAt: prev?.createdAt || now,
+          updatedAt: now,
+        });
+        added += 1;
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+    if (added > 0) savePushSubs();
+    return added;
+  } catch {
+    return 0;
+  }
+};
+
 // Shared Gemini SDK client (server-side only)
 const getGeminiClient = () => {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -601,7 +681,7 @@ const isAllowedCorsOrigin = (origin: string): boolean => {
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '64kb' }));
+app.use(express.json({ limit: '256kb' }));
 
 app.use('/api', (req: Request, res: Response, next) => {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
@@ -871,9 +951,62 @@ app.post('/api/push/send', async (req: Request, res: Response) => {
     ? body.targetUids.filter((u: unknown): u is string => typeof u === 'string' && u.length > 0).slice(0, 1000)
     : [];
   const targetSet = rawTargets.length ? new Set<string>(rawTargets) : null;
-  const targets = Array.from(pushSubs.values()).filter((rec) =>
+
+  const expectedKey = vapidPublicKey.replace(/=+$/, '');
+  if (Array.isArray(body.fallbackSubscriptions)) {
+    let hydrated = 0;
+    const now = Date.now();
+    for (const item of body.fallbackSubscriptions.slice(0, 500)) {
+      if (!item || typeof item !== 'object') continue;
+      const itemUid = typeof item.uid === 'string' && item.uid.trim() ? item.uid.trim() : null;
+      if (targetSet && (!itemUid || !targetSet.has(itemUid))) continue;
+      const itemKey = typeof item.vapidKey === 'string' ? item.vapidKey.trim().replace(/=+$/, '') : '';
+      if (itemKey && expectedKey && itemKey !== expectedKey) continue;
+      const sub = item.subscription && typeof item.subscription === 'object' ? item.subscription : item;
+      const endpoint = typeof sub?.endpoint === 'string' ? sub.endpoint.trim() : '';
+      const p256dh = typeof sub?.keys?.p256dh === 'string' ? sub.keys.p256dh.trim() : '';
+      const auth = typeof sub?.keys?.auth === 'string' ? sub.keys.auth.trim() : '';
+      if (
+        !endpoint ||
+        endpoint.length > 1500 ||
+        !isTrustedPushEndpoint(endpoint) ||
+        !/^[A-Za-z0-9\-_=]{16,512}$/.test(p256dh) ||
+        !/^[A-Za-z0-9\-_=]{8,256}$/.test(auth)
+      ) {
+        continue;
+      }
+      const id = 'wp_' + subKeyHash(endpoint);
+      const prev = pushSubs.get(id);
+      const lang: 'bn' | 'en' = item.lang === 'bn' ? 'bn' : prev?.lang || 'en';
+      pushSubs.set(id, {
+        id,
+        kind: 'webpush',
+        endpoint,
+        keys: { p256dh, auth },
+        uid: itemUid ?? prev?.uid ?? null,
+        lang,
+        createdAt: prev?.createdAt || now,
+        updatedAt: now,
+      });
+      hydrated += 1;
+    }
+    if (hydrated > 0) savePushSubs();
+  }
+
+  let targets = Array.from(pushSubs.values()).filter((rec) =>
     targetSet ? Boolean(rec.uid && targetSet.has(rec.uid)) : true
   );
+  const missingTarget = targetSet
+    ? Array.from(targetSet).some((u) => !targets.some((rec) => rec.uid === u))
+    : targets.length === 0;
+  if (missingTarget) {
+    const recovered = await fetchDevicePushSubsViaOwnToken(token, targetSet);
+    if (recovered > 0) {
+      targets = Array.from(pushSubs.values()).filter((rec) =>
+        targetSet ? Boolean(rec.uid && targetSet.has(rec.uid)) : true
+      );
+    }
+  }
 
   const stats = await dispatchPushToRecords(targets, { title, body: msgBody, kind, url, tag });
   res.json({ ok: true, ...stats, vapidConfigured });

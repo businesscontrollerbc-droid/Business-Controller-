@@ -41,18 +41,18 @@ const PACKAGE_FILES: PackageFile[] = [
     label: 'Admin Panel HTML (Fixed)',
     filename: 'Business_Controller_Admin_Fixed.html',
     mime: 'text/html;charset=utf-8',
-    role: 'Primary console · Auto Push Dispatch + PWABuilder APK Ready + Hardware Back + Navy BC Shield Logo · Firebase untouched',
+    role: 'Primary console · Closed-App Push Dispatch (65s + Device Fallback + Retry) + PWABuilder APK Ready · Matches live hosted app',
     statusLabel: 'Updated',
-    sizeLabel: '1.23 MB',
+    sizeLabel: '1.21 MB',
   },
   {
     id: 'user',
     label: 'User App HTML (Updated)',
     filename: 'Business_Controller_User_Fixed_v5.html',
     mime: 'text/html;charset=utf-8',
-    role: 'Client application · First-Launch Permissions (Notif & Camera) + Audible Alerts & Web Push + PWABuilder APK Ready · Firebase untouched',
+    role: 'Client application · 2.7s Pure White Still Splash + Custom BC Ai Logo + Instant Closed-App Push Sync + Fast Online BC AI',
     statusLabel: 'Updated',
-    sizeLabel: '1.09 MB',
+    sizeLabel: '990 KB',
   },
   {
     id: 'rules',
@@ -104,7 +104,7 @@ async function loadPackageContent(id: FileId): Promise<string> {
 }
 
 export default function App() {
-  const [view, setView] = useState<ViewMode>('morph');
+  const [view, setView] = useState<ViewMode>('overview');
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget>('user');
   const [previewHtml, setPreviewHtml] = useState<string>('');
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
