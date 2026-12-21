@@ -3935,9 +3935,9 @@ document.getElementById('bl').onclick=bellOpen;
     if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
     const isHttp=typeof location!=='undefined'&&/^https?:/i.test(location.protocol||'');
     const iconUrl=isHttp?'/icons/bc-icon-512.png':(typeof LOGO!=='undefined'?LOGO:(typeof LOGO_FALLBACK!=='undefined'?LOGO_FALLBACK:''));
-    const badgeUrl=isHttp?'/icons/bc-icon-192.png':iconUrl;
-    const opts={
-      body:String(body||'').slice(0,300),
+    const badgeUrl=isHttp?'/icons/bc-badge-96.png':iconUrl;
+    const baseOpts={
+      body:String(body||'').slice(0,480),
       icon:iconUrl,
       badge:badgeUrl,
       tag:tag||('bc-'+kind+'-'+Date.now()),
@@ -3945,15 +3945,18 @@ document.getElementById('bl').onclick=bellOpen;
       silent:false,
       renotify:true,
       requireInteraction:kind==='admin'||kind==='stock',
-      vibrate:[250,110,250,110,320],
-      data:{url:isHttp?'/user-app#notif':'#notif'}
+      vibrate:[250,120,250,120,350],
+      data:{url:isHttp?'/user-app#notif':'#notif',kind,tag:tag||('bc-'+kind+'-'+Date.now())}
     };
     try{
       if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
         const reg=await navigator.serviceWorker.getRegistration('/');
-        if(reg&&reg.showNotification){await reg.showNotification(title,opts);return}
+        if(reg&&reg.showNotification){
+          await reg.showNotification(title,{...baseOpts,actions:[{action:'mark_read',title:'MARK AS READ'},{action:'open',title:'OPEN APP'}]});
+          return;
+        }
       }
-      new Notification(title,opts);
+      new Notification(title,baseOpts);
     }catch{}
   }
   function pushEndpoints(){
@@ -4275,8 +4278,10 @@ document.getElementById('bl').onclick=bellOpen;
         fresh.forEach(a=>{seen.stock[a.sig]=Date.now()});
         changed=true;
         const first=fresh[0],cnt=fresh.length;
-        const ttl=bn?(first.k==='out'?'🔴 স্টক শেষ!':'⚠️ লো স্টক অ্যালার্ট!'):(first.k==='out'?'🔴 Out of Stock!':'⚠️ Low Stock Alert!');
-        const msg=cnt===1?`${first.p.name} (${bn?'স্টক':'Stock'}: ${first.st})`:`${first.p.name} +${cnt-1} ${bn?'টি পণ্য':'more items'}`;
+        const ttl=bn?(first.k==='out'?'🔴 স্টক শেষ! (Low Stock)':'⚠️ লো স্টক অ্যালার্ট!'):(first.k==='out'?'🔴 Out of Stock Alert!':'⚠️ Low Stock Alert!');
+        const bullets=fresh.slice(0,3).map(a=>bn?`🔵 ${a.p.name} — স্টক: ${a.st}টি`:`🔵 ${a.p.name} — Stock: ${a.st}`);
+        if(cnt>3)bullets.push(bn?`🔵 আরও ${cnt-3}টি পণ্যের স্টক কম আছে`:`🔵 +${cnt-3} more items low in stock`);
+        const msg=bullets.join('\n');
         announceUi(ttl,msg,'stock','bc-stock-'+S.cur);
       }
     }
@@ -4286,8 +4291,8 @@ document.getElementById('bl').onclick=bellOpen;
         const dk=today()+'|'+S.cur+'|o'+ds.overdue.length+'|t'+ds.today.length;
         if(!seen.due[dk]){
           seen.due[dk]=Date.now();changed=true;
-          const ttl=bn?'💳 বকেয়া আদায়ের সতর্কতা':'💳 Due Payment Alert';
-          const msg=bn?`মেয়াদোত্তীর্ণ: ${ds.overdue.length}টি · আজ আদায়যোগ্য: ${ds.today.length}টি`:`Overdue: ${ds.overdue.length} · Due Today: ${ds.today.length}`;
+          const ttl=bn?'💳 বকেয়া আদায়ের সতর্কতা':'💳 Due Payment Alert';
+          const msg=bn?`🔵 মেয়াদোত্তীর্ণ বাকি: ${ds.overdue.length}টি\n🔵 আজ আদায়যোগ্য: ${ds.today.length}টি`:`🔵 Overdue Dues: ${ds.overdue.length}\n🔵 Due Today: ${ds.today.length}`;
           announceUi(ttl,msg,'due','bc-due-'+today());
         }
       }
@@ -4376,6 +4381,12 @@ document.getElementById('bl').onclick=bellOpen;
       if(ev.data&&ev.data.type==='BC_PUSH_RECEIVED'&&getPermStatus('notif')!=='denied'){
         playChime(ev.data.kind==='alert'?'stock':'admin');
         if(typeof bellUpd==='function')bellUpd();
+      }else if(ev.data&&ev.data.type==='BC_MARK_AS_READ'){
+        try{if(typeof window.__BC_MARK_ADMIN_NOTIFS_READ==='function')window.__BC_MARK_ADMIN_NOTIFS_READ()}catch{}
+        try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch{}
+        if(typeof bellUpd==='function')bellUpd();
+      }else if(ev.data&&ev.data.type==='BC_OPEN_NOTIF'){
+        try{if(typeof go==='function')go('notif')}catch{}
       }
     });
   }

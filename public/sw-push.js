@@ -1,6 +1,6 @@
-/* Business Controller Service Worker for Rich Closed-App Push Notifications (ADYAN) */
+/* Business Controller Service Worker for Telegram-Style Closed-App Push Notifications (ADYAN) */
 const DEFAULT_ICON = '/icons/bc-icon-512.png';
-const DEFAULT_BADGE = '/icons/bc-icon-192.png';
+const DEFAULT_BADGE = '/icons/bc-badge-96.png';
 const DEFAULT_URL = '/user-app#notif';
 
 self.addEventListener('install', (event) => {
@@ -27,7 +27,7 @@ self.addEventListener('push', (event) => {
     typeof payload.title === 'string' && payload.title.trim()
       ? payload.title.trim().slice(0, 120)
       : 'Business Controller';
-  const body =
+  const rawBody =
     typeof payload.body === 'string' && payload.body.trim()
       ? payload.body.trim().slice(0, 500)
       : 'You have a new update or alert in Business Controller.';
@@ -40,7 +40,7 @@ self.addEventListener('push', (event) => {
   const targetUrl = rawUrl.startsWith('/') && !rawUrl.startsWith('//') ? rawUrl : DEFAULT_URL;
 
   const options = {
-    body,
+    body: rawBody,
     icon: DEFAULT_ICON,
     badge: DEFAULT_BADGE,
     tag,
@@ -50,12 +50,13 @@ self.addEventListener('push', (event) => {
     vibrate: [250, 120, 250, 120, 350],
     timestamp: Number(payload.ts) || Date.now(),
     actions: [
-      { action: 'open', title: 'Open App' },
-      { action: 'dismiss', title: 'Dismiss' },
+      { action: 'mark_read', title: 'MARK AS READ' },
+      { action: 'open', title: 'OPEN APP' },
     ],
     data: {
       url: targetUrl,
       kind,
+      tag,
     },
   };
 
@@ -69,7 +70,7 @@ self.addEventListener('push', (event) => {
       try {
         const winClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         for (const client of winClients) {
-          client.postMessage({ type: 'BC_PUSH_RECEIVED', title, body, kind, url: targetUrl });
+          client.postMessage({ type: 'BC_PUSH_RECEIVED', title, body: rawBody, kind, url: targetUrl });
         }
       } catch {
         // ignore client broadcast errors
@@ -80,12 +81,29 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  if (event.action === 'dismiss') return;
+  const notifData = (event.notification && event.notification.data) || {};
 
-  const rawUrl =
-    event.notification && event.notification.data && typeof event.notification.data.url === 'string'
-      ? event.notification.data.url
-      : DEFAULT_URL;
+  if (event.action === 'mark_read') {
+    event.waitUntil(
+      Promise.all([
+        typeof self.navigator !== 'undefined' && typeof self.navigator.clearAppBadge === 'function'
+          ? self.navigator.clearAppBadge().catch(() => {})
+          : Promise.resolve(),
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+          for (const client of clientsList) {
+            try {
+              client.postMessage({ type: 'BC_MARK_AS_READ', kind: notifData.kind || '', tag: notifData.tag || '' });
+            } catch {
+              // ignore
+            }
+          }
+        }),
+      ])
+    );
+    return;
+  }
+
+  const rawUrl = typeof notifData.url === 'string' ? notifData.url : DEFAULT_URL;
   const targetUrl = rawUrl.startsWith('/') && !rawUrl.startsWith('//') ? rawUrl : DEFAULT_URL;
 
   event.waitUntil(

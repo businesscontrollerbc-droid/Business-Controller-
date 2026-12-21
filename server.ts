@@ -776,7 +776,7 @@ const dispatchPushToRecords = async (records: PushSubRecord[], payload: PushDisp
         data: { kind: payload.kind, url: payload.url, tag: payload.tag },
         android: {
           priority: 'high',
-          notification: { sound: 'default', channelId: 'bc_alerts' },
+          notification: { sound: 'default', channelId: 'bc_alerts', color: '#002764' },
         },
           webpush: {
             headers: { Urgency: 'high', TTL: '86400' },
@@ -784,7 +784,7 @@ const dispatchPushToRecords = async (records: PushSubRecord[], payload: PushDisp
               title: payload.title,
               body: payload.body,
               icon: '/icons/bc-icon-512.png',
-              badge: '/icons/bc-icon-192.png',
+              badge: '/icons/bc-badge-96.png',
               silent: false,
               renotify: true,
               requireInteraction: true,

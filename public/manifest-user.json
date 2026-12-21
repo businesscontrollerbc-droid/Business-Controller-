@@ -1,7 +1,7 @@
 {
   "id": "/user-app",
-  "name": "Business Controller (BC) — ADYAN",
-  "short_name": "BC App",
+  "name": "Business Controller",
+  "short_name": "Business Controller",
   "description": "Smart offline-first business management & billing app by ADYAN.",
   "start_url": "/user-app",
   "scope": "/",
@@ -21,6 +21,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/bc-badge-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "monochrome"
     }
   ]
 }
