@@ -50,9 +50,9 @@ const PACKAGE_FILES: PackageFile[] = [
     label: 'User App HTML (Updated)',
     filename: 'Business_Controller_User_Fixed_v5.html',
     mime: 'text/html;charset=utf-8',
-    role: 'Client application · 2.7s Pure White Still Splash + Custom BC Ai Logo + Instant Closed-App Push Sync + Fast Online BC AI',
+    role: 'Client application · Capacitor Native FCM Push + White BC PNG Badge + 2.7s Pure White Still Splash + Online BC AI',
     statusLabel: 'Updated',
-    sizeLabel: '990 KB',
+    sizeLabel: '998 KB',
   },
   {
     id: 'rules',

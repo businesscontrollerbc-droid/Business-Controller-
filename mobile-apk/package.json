@@ -1,0 +1,16 @@
+{
+  "name": "business-controller-android",
+  "version": "2.27.22",
+  "private": true,
+  "description": "Capacitor native Android wrapper with Firebase Cloud Messaging (FCM) for Business Controller by ADYAN",
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/app": "^7.0.1",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/local-notifications": "^7.0.1",
+    "@capacitor/push-notifications": "^7.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0"
+  }
+}

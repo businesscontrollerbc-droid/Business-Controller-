@@ -323,6 +323,8 @@ const fetchDevicePushSubsViaOwnToken = async (
           webPushSub?: { stringValue?: string };
           webPushKey?: { stringValue?: string };
           webPushLang?: { stringValue?: string };
+          fcmToken?: { stringValue?: string };
+          fcmLang?: { stringValue?: string };
         };
       }>;
     };
@@ -336,6 +338,24 @@ const fetchDevicePushSubsViaOwnToken = async (
       if (status === 'revoked') continue;
       const uid = typeof f.userId?.stringValue === 'string' ? f.userId.stringValue.trim() : '';
       if (targetSet && (!uid || !targetSet.has(uid))) continue;
+
+      const rawFcm = typeof f.fcmToken?.stringValue === 'string' ? f.fcmToken.stringValue.trim() : '';
+      if (rawFcm && /^[a-zA-Z0-9_.:-]{20,512}$/.test(rawFcm)) {
+        const fid = 'fcm_' + subKeyHash(rawFcm);
+        const fPrev = pushSubs.get(fid);
+        const fLang: 'bn' | 'en' = f.fcmLang?.stringValue === 'bn' ? 'bn' : fPrev?.lang || 'en';
+        pushSubs.set(fid, {
+          id: fid,
+          kind: 'fcm',
+          fcmToken: rawFcm,
+          uid: uid || fPrev?.uid || null,
+          lang: fLang,
+          createdAt: fPrev?.createdAt || now,
+          updatedAt: now,
+        });
+        added += 1;
+      }
+
       const rawSub = typeof f.webPushSub?.stringValue === 'string' ? f.webPushSub.stringValue.trim() : '';
       if (!rawSub) continue;
       const devKey = typeof f.webPushKey?.stringValue === 'string' ? f.webPushKey.stringValue.trim().replace(/=+$/, '') : '';
@@ -878,7 +898,7 @@ const dispatchPushToRecords = async (records: PushSubRecord[], payload: PushDisp
         data: { kind: payload.kind, url: payload.url, tag: payload.tag },
         android: {
           priority: 'high',
-          notification: { sound: 'default', channelId: 'bc_alerts', color: '#002764' },
+          notification: { sound: 'default', channelId: 'bc_alerts', color: '#002764', icon: 'ic_stat_bc' },
         },
           webpush: {
             headers: { Urgency: 'high', TTL: '86400' },
@@ -960,6 +980,23 @@ app.post('/api/push/send', async (req: Request, res: Response) => {
       if (!item || typeof item !== 'object') continue;
       const itemUid = typeof item.uid === 'string' && item.uid.trim() ? item.uid.trim() : null;
       if (targetSet && (!itemUid || !targetSet.has(itemUid))) continue;
+      const itemFcm = typeof item.fcmToken === 'string' ? item.fcmToken.trim() : '';
+      if (itemFcm && /^[a-zA-Z0-9_.:-]{20,512}$/.test(itemFcm)) {
+        const fid = 'fcm_' + subKeyHash(itemFcm);
+        const fPrev = pushSubs.get(fid);
+        const fLang: 'bn' | 'en' = item.lang === 'bn' ? 'bn' : fPrev?.lang || 'en';
+        pushSubs.set(fid, {
+          id: fid,
+          kind: 'fcm',
+          fcmToken: itemFcm,
+          uid: itemUid ?? fPrev?.uid ?? null,
+          lang: fLang,
+          createdAt: fPrev?.createdAt || now,
+          updatedAt: now,
+        });
+        hydrated += 1;
+        continue;
+      }
       const itemKey = typeof item.vapidKey === 'string' ? item.vapidKey.trim().replace(/=+$/, '') : '';
       if (itemKey && expectedKey && itemKey !== expectedKey) continue;
       const sub = item.subscription && typeof item.subscription === 'object' ? item.subscription : item;

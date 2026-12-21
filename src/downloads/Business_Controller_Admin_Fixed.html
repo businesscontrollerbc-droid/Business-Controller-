@@ -4235,9 +4235,22 @@ async function bcDispatchPushNotice({ title, body, kind = 'notification', target
   const tSet = cleanTargets.length ? new Set(cleanTargets) : null;
   const fallbackSubscriptions = [];
   const seenEndpoints = new Set();
+  const seenFcm = new Set();
   for (const d of (A.devices || [])) {
-    if (!d || d.status === 'revoked' || !d.webPushSub) continue;
+    if (!d || d.status === 'revoked') continue;
     if (tSet && (!d.userId || !tSet.has(d.userId))) continue;
+    if (d.fcmToken && typeof d.fcmToken === 'string') {
+      const fTok = d.fcmToken.trim();
+      if (fTok && !seenFcm.has(fTok) && fallbackSubscriptions.length < 400) {
+        seenFcm.add(fTok);
+        fallbackSubscriptions.push({
+          uid: d.userId || null,
+          fcmToken: fTok,
+          lang: d.fcmLang === 'bn' ? 'bn' : (d.webPushLang === 'bn' ? 'bn' : 'en')
+        });
+      }
+    }
+    if (!d.webPushSub) continue;
     try {
       const subObj = typeof d.webPushSub === 'string' ? JSON.parse(d.webPushSub) : d.webPushSub;
       const ep = subObj && typeof subObj.endpoint === 'string' ? subObj.endpoint.trim() : '';

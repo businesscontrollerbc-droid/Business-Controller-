@@ -1,0 +1,29 @@
+{
+  "appId": "com.adyan.businesscontroller",
+  "appName": "Business Controller",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "business-controller-rlqt.onrender.com",
+      "business-controller-8f286.firebaseapp.com",
+      "*.googleapis.com",
+      "*.gstatic.com"
+    ]
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_bc",
+      "iconColor": "#002764",
+      "sound": "default"
+    }
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

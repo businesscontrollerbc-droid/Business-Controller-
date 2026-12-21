@@ -3854,6 +3854,11 @@ document.getElementById('bl').onclick=bellOpen;
   const isBn=()=>!!(typeof S!=='undefined'&&S&&S.set&&S.set.lang==='bn');
   const isSoundOn=()=>{try{return localStorage.getItem(SOUND_KEY)!=='0'}catch{return true}};
   const setSoundOn=v=>{try{localStorage.setItem(SOUND_KEY,v?'1':'0')}catch{}};
+  const getCap=()=>typeof window!=='undefined'&&window.Capacitor?window.Capacitor:null;
+  const isCapNative=()=>!!(getCap()&&typeof getCap().isNativePlatform==='function'&&getCap().isNativePlatform());
+  const getCapPush=()=>{const c=getCap();return c&&c.Plugins&&c.Plugins.PushNotifications?c.Plugins.PushNotifications:null};
+  const getCapLocal=()=>{const c=getCap();return c&&c.Plugins&&c.Plugins.LocalNotifications?c.Plugins.LocalNotifications:null};
+  const getCapApp=()=>{const c=getCap();return c&&c.Plugins&&c.Plugins.App?c.Plugins.App:null};
   const readPermState=()=>{try{const p=JSON.parse(localStorage.getItem(PERM_STATE_KEY)||'{}');return{notif:p.notif||'prompt',camera:p.camera||'prompt'}}catch{return{notif:'prompt',camera:'prompt'}}};
   const writePermState=st=>{try{localStorage.setItem(PERM_STATE_KEY,JSON.stringify({notif:st.notif||'prompt',camera:st.camera||'prompt'}))}catch{}};
   const setPermState=(k,v)=>{const st=readPermState();st[k]=v;writePermState(st);refreshPushUi();refreshPermUi()};
@@ -3862,6 +3867,9 @@ document.getElementById('bl').onclick=bellOpen;
   const getPermStatus=k=>{
     const st=readPermState();
     if(k==='notif'){
+      if(isCapNative()){
+        return st.notif==='granted'?'granted':st.notif==='denied'?'denied':'prompt';
+      }
       if(typeof Notification!=='undefined'){
         if(Notification.permission==='denied')return'denied';
         if(st.notif==='denied')return'denied';
@@ -3931,6 +3939,24 @@ document.getElementById('bl').onclick=bellOpen;
   }
   async function showSystemNotif(title,body,kind='notification',tag=''){
     if(getPermStatus('notif')==='denied')return;
+    const capLocal=isCapNative()?getCapLocal():null;
+    if(capLocal&&typeof capLocal.schedule==='function'){
+      if(getPermStatus('notif')!=='granted')return;
+      try{
+        await capLocal.schedule({
+          notifications:[{
+            id:Math.floor((Date.now()%2000000000)+Math.floor(Math.random()*99)),
+            title:String(title||'Business Controller').slice(0,120),
+            body:String(body||'').slice(0,480),
+            channelId:'bc_alerts',
+            smallIcon:'ic_stat_bc',
+            iconColor:'#002764',
+            extra:{url:'#notif',kind,tag:tag||('bc-'+kind+'-'+Date.now())}
+          }]
+        });
+        return;
+      }catch{}
+    }
     if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
     const isHttp=typeof location!=='undefined'&&/^https?:/i.test(location.protocol||'');
     const iconUrl=isHttp?'/icons/bc-icon-512.png':(typeof LOGO!=='undefined'?LOGO:(typeof LOGO_FALLBACK!=='undefined'?LOGO_FALLBACK:''));
@@ -3974,7 +4000,8 @@ document.getElementById('bl').onclick=bellOpen;
     add(HOSTED_PUSH_BASE);
     return out;
   }
-  const canUseWebPush=()=>typeof navigator!=='undefined'&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1');
+  const canUseNativeFcm=()=>isCapNative()&&!!getCapPush();
+  const canUseWebPush=()=>canUseNativeFcm()||(typeof navigator!=='undefined'&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'));
   const b64UrlToU8=str=>{const pad='='.repeat((4-str.length%4)%4);const b64=(str+pad).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b64);const arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr};
   const u8ToB64Url=buf=>{if(!buf)return'';try{const arr=new Uint8Array(buf);let bin='';for(let i=0;i<arr.length;i++)bin+=String.fromCharCode(arr[i]);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch{return''}};
   async function pushFetchWithRetry(url,init,timeoutMs=45000){
@@ -3996,12 +4023,137 @@ document.getElementById('bl').onclick=bellOpen;
       }
     }
   }
-  let _lastPushSyncAt=0;
+  let _lastPushSyncAt=0,_capListenersBound=false;
+  async function persistFcmToken(fcmToken,idToken=''){
+    const tok=String(fcmToken||'').trim();
+    if(!tok||tok.length<20)return false;
+    try{localStorage.setItem('bc_fcm_token',tok)}catch{}
+    if(!idToken&&typeof window.__bcGetPushIdToken==='function'){
+      try{idToken=await window.__bcGetPushIdToken()}catch{}
+    }
+    const lang=isBn()?'bn':'en';
+    const meta={fcmToken:tok,fcmLang:lang,fcmUpdatedAtMs:Date.now()};
+    window.__bcLatestWebPushSub=Object.assign({},window.__bcLatestWebPushSub||{},meta);
+    if(typeof window.__bcSaveWebPushDevice==='function'){
+      window.__bcSaveWebPushDevice(meta).catch(()=>{});
+    }
+    const hdrs={'Content-Type':'application/json'};
+    if(idToken)hdrs['Authorization']='Bearer '+idToken;
+    for(const ep of pushEndpoints()){
+      try{
+        const sRes=await pushFetchWithRetry(ep+'/api/push/subscribe',{
+          method:'POST',
+          headers:hdrs,
+          body:JSON.stringify({fcmToken:tok,lang})
+        },35000);
+        if(sRes.ok){
+          _lastPushSyncAt=Date.now();
+          _pushState.subscribed=true;
+          setPermState('notif','granted');
+          return true;
+        }
+      }catch{}
+    }
+    return false;
+  }
+  function bindCapacitorPushListeners(){
+    const capPush=getCapPush();
+    if(!capPush||_capListenersBound)return;
+    _capListenersBound=true;
+    try{
+      capPush.addListener('registration',ev=>{
+        const tok=ev&&typeof ev.value==='string'?ev.value.trim():'';
+        if(tok)persistFcmToken(tok).catch(()=>{});
+      });
+      capPush.addListener('registrationError',err=>{
+        _pushState.err=(err&&err.error)||'FCM registration error';
+        refreshPushUi();
+      });
+      capPush.addListener('pushNotificationReceived',n=>{
+        if(getPermStatus('notif')==='denied')return;
+        const data=(n&&n.data)||{};
+        const kind=data.kind==='alert'?'stock':'admin';
+        playChime(kind);
+        if(typeof bellUpd==='function')bellUpd();
+        const ttl=(n&&n.title)||'Business Controller';
+        const bdy=(n&&n.body)||'';
+        toast(ttl+(bdy?' — '+String(bdy).slice(0,85):''));
+        showSystemNotif(ttl,bdy,kind,data.tag||('bc-fcm-'+Date.now()));
+      });
+      capPush.addListener('pushNotificationActionPerformed',()=>{
+        try{if(typeof go==='function')go('notif')}catch{}
+      });
+    }catch{}
+    const capLocal=getCapLocal();
+    if(capLocal&&typeof capLocal.addListener==='function'){
+      try{
+        capLocal.addListener('localNotificationActionPerformed',()=>{
+          try{if(typeof go==='function')go('notif')}catch{}
+        });
+      }catch{}
+    }
+  }
+  async function syncNativeFcm(interactive=false,idToken=''){
+    const capPush=getCapPush();
+    if(!capPush)return{ok:false,reason:'unsupported'};
+    bindCapacitorPushListeners();
+    if(typeof capPush.createChannel==='function'){
+      try{
+        await capPush.createChannel({
+          id:'bc_alerts',
+          name:'Business Controller Alerts',
+          description:'Important notices, updates, stock & due alerts',
+          importance:5,
+          visibility:1,
+          sound:'default',
+          vibration:true,
+          lights:true,
+          lightColor:'#002764'
+        });
+      }catch{}
+    }
+    let perm=await capPush.checkPermissions();
+    if((perm.receive==='prompt'||perm.receive==='prompt-with-rationale')&&interactive){
+      perm=await capPush.requestPermissions();
+    }
+    if(perm.receive!=='granted'){
+      _pushState.subscribed=false;
+      if(perm.receive==='denied')setPermState('notif','denied');
+      return{ok:false,reason:perm.receive||'denied'};
+    }
+    setPermState('notif','granted');
+    const capLocal=getCapLocal();
+    if(capLocal&&typeof capLocal.requestPermissions==='function'){
+      try{await capLocal.requestPermissions()}catch{}
+    }
+    await capPush.register();
+    try{
+      const cached=localStorage.getItem('bc_fcm_token')||'';
+      if(cached&&cached.length>=20)await persistFcmToken(cached,idToken);
+    }catch{}
+    _lastPushSyncAt=Date.now();
+    _pushState.subscribed=true;
+    refreshPushUi();
+    return{ok:true,nativeFcm:true};
+  }
   async function syncWebPush(opts={}){
     const interactive=!!opts.interactive;
     let idToken=typeof opts.idToken==='string'?opts.idToken:'';
     if(!idToken&&typeof window.__bcGetPushIdToken==='function'){
       try{idToken=await window.__bcGetPushIdToken()}catch{}
+    }
+    if(canUseNativeFcm()){
+      if(_pushState.busy)return{ok:false,reason:'busy'};
+      _pushState.busy=true;_pushState.err='';
+      try{
+        return await syncNativeFcm(interactive,idToken);
+      }catch(e){
+        _pushState.err=(e&&e.message)||'Native FCM setup failed';
+        return{ok:false,reason:_pushState.err};
+      }finally{
+        _pushState.busy=false;
+        refreshPushUi();
+      }
     }
     if(!canUseWebPush())return{ok:false,reason:'unsupported'};
     if(_pushState.busy)return{ok:false,reason:'busy'};
@@ -4084,6 +4236,19 @@ document.getElementById('bl').onclick=bellOpen;
   async function requestRealPermission(key){
     if(key==='notif'){
       unlockAudio();
+      if(canUseNativeFcm()){
+        const r=await syncWebPush({interactive:true});
+        if(!r.ok){
+          const denied=r.reason==='denied';
+          if(denied)setPermState('notif','denied');
+          setSoundOn(false);
+          return{ok:false,systemBlocked:denied,reason:r.reason};
+        }
+        setSoundOn(true);
+        setPermState('notif','granted');
+        playChime('admin',true);
+        return{ok:true};
+      }
       if(typeof Notification!=='undefined'){
         if(Notification.permission==='denied'){
           setPermState('notif','denied');
@@ -4309,8 +4474,14 @@ document.getElementById('bl').onclick=bellOpen;
       const bn=isBn();
       if(getPermStatus('notif')==='denied'){
         el.innerHTML=`<small style="color:#dc2626">✕ ${esc(bn?'নোটিফিকেশন ও শব্দ অনুমতি বন্ধ (Denied) করা আছে। চালু করতে "অনুমতি দিন" বাটনে ক্লিক করুন বা ফোনের App Settings থেকে Notifications Allow করুন।':'Notifications are denied. Tap Allow below or enable Notifications in device/browser settings.')}</small>`;
+      }else if(canUseNativeFcm()){
+        if(_pushState.subscribed||getPermStatus('notif')==='granted'){
+          el.innerHTML=`<small style="color:var(--ok)">✅ ${esc(bn?'নেটিভ Android FCM পুশ নোটিফিকেশন চালু আছে (অ্যাপ বন্ধ থাকলেও শব্দ ও BC লোগোসহ আসবে)।':'Native Android FCM push is active (delivers with sound & BC logo even when closed).')}</small>`;
+        }else{
+          el.innerHTML=`<small style="color:var(--mu)">${esc(bn?'অ্যাপ বন্ধ থাকলেও শব্দ ও BC লোগোসহ নেটিভ পুশ পেতে নিচের বাটনে অনুমতি দিন।':'Tap below to enable native FCM push notifications even when closed.')}</small>`;
+        }
       }else if(!canUseWebPush()){
-        el.innerHTML=`<small style="color:var(--mu)">📱 <b>${esc(bn?'অ্যাপ খোলা থাকলে শব্দ অ্যালার্ট সচল':'In-App Sound Alerts Active')}</b> — ${esc(bn?'লোকাল file:// APK মোডে অ্যাপ খোলা বা ব্যাকগ্রাউন্ড র‍্যামে থাকাকালে শব্দসহ নোটিফিকেশন বাজবে। অ্যাপ সম্পূর্ণ বন্ধ থাকলেও পুশ পেতে হোস্ট করা HTTPS লিংক (/user-app) বা PWABuilder TWA দিয়ে প্যাকেজ করুন।':'Local file:// APKs play sound alerts while active in memory. For closed-app sound push, package the hosted HTTPS URL (/user-app) via PWABuilder TWA.')}</small>`;
+        el.innerHTML=`<small style="color:var(--mu)">📱 <b>${esc(bn?'অ্যাপ খোলা থাকলে শব্দ অ্যালার্ট সচল':'In-App Sound Alerts Active')}</b> — ${esc(bn?'লোকাল file:// APK মোডে অ্যাপ খোলা বা ব্যাকগ্রাউন্ড র‍্যামে থাকাকালে শব্দসহ নোটিফিকেশন বাজবে। অ্যাপ সম্পূর্ণ বন্ধ থাকলেও পুশ পেতে Capacitor FCM APK বা হোস্ট করা HTTPS (/user-app) ব্যবহার করুন।':'Local file:// APKs play sound alerts while active in memory. For closed-app sound push, use the Capacitor FCM APK or hosted HTTPS (/user-app).')}</small>`;
       }else if(_pushState.subscribed||(typeof Notification!=='undefined'&&Notification.permission==='granted')){
         el.innerHTML=`<small style="color:var(--ok)">✅ ${esc(bn?'ব্যাকগ্রাউন্ড সাউন্ড পুশ নোটিফিকেশন চালু আছে (অ্যাপ বন্ধ থাকলেও কাজ করবে)।':'Closed-app background sound push notifications are active.')}</small>`;
       }else{
@@ -4318,7 +4489,8 @@ document.getElementById('bl').onclick=bellOpen;
       }
     }
     if(btn){
-      btn.style.display=(canUseWebPush()&&typeof Notification!=='undefined'&&Notification.permission!=='denied'&&!_pushState.subscribed&&getPermStatus('notif')!=='denied')?'inline-flex':'none';
+      const canShow=canUseNativeFcm()?(getPermStatus('notif')!=='denied'&&!_pushState.subscribed):(canUseWebPush()&&typeof Notification!=='undefined'&&Notification.permission!=='denied'&&!_pushState.subscribed&&getPermStatus('notif')!=='denied');
+      btn.style.display=canShow?'inline-flex':'none';
     }
   }
   function announceUi(title,body,kind,tag){
@@ -4423,7 +4595,7 @@ document.getElementById('bl').onclick=bellOpen;
       }
       unlockAudio();playChime('admin',true);
       toast(isBn()?'🔊 অ্যালার্ট সাউন্ড টেস্ট সফল হয়েছে!':'🔊 Alert sound test played!');
-      if(typeof Notification!=='undefined'&&Notification.permission==='granted'){showSystemNotif('Business Controller',isBn()?'নোটিফিকেশন সাউন্ড সঠিকভাবে কাজ করছে!':'Notification alerts are working properly!','notification','bc-test')}
+      if(getPermStatus('notif')==='granted'||(typeof Notification!=='undefined'&&Notification.permission==='granted')){showSystemNotif('Business Controller',isBn()?'নোটিফিকেশন সাউন্ড সঠিকভাবে কাজ করছে!':'Notification alerts are working properly!','notification','bc-test')}
     }else if(e.target&&e.target.closest('#bc-push-en')){
       const ok=await ensurePermission('notif');
       if(!ok)return;
@@ -4460,8 +4632,22 @@ document.getElementById('bl').onclick=bellOpen;
   if(window.bcReady&&typeof window.bcReady.then==='function'){
     window.bcReady.then(()=>setTimeout(()=>{checkBusinessAlerts();refreshPushUi();refreshPermUi();scheduleFirstLaunchPermModal()},700));
   }
-  window.addEventListener('load',()=>{setTimeout(()=>{checkBusinessAlerts();refreshPushUi();refreshPermUi();if(canUseWebPush()&&typeof Notification!=='undefined'&&Notification.permission==='granted'&&getPermStatus('notif')!=='denied')syncWebPush({interactive:false}).catch(()=>{})},1500)});
-  const bgPushRefresh=()=>{if(canUseWebPush()&&typeof Notification!=='undefined'&&Notification.permission==='granted'&&getPermStatus('notif')!=='denied'&&(Date.now()-_lastPushSyncAt)>120000)syncWebPush({interactive:false}).catch(()=>{})};
+  const initCapAppBridge=()=>{
+    const capApp=getCapApp();
+    if(capApp&&typeof capApp.addListener==='function'&&!window.__bcCapBackBound){
+      window.__bcCapBackBound=true;
+      try{
+        capApp.addListener('backButton',()=>{
+          if(typeof _bcHandleHardwareBack==='function'&&_bcHandleHardwareBack())return;
+          try{capApp.exitApp()}catch{}
+        });
+      }catch{}
+    }
+    if(canUseNativeFcm())bindCapacitorPushListeners();
+  };
+  const canAutoSyncPush=()=>canUseWebPush()&&getPermStatus('notif')!=='denied'&&(canUseNativeFcm()||(typeof Notification!=='undefined'&&Notification.permission==='granted'));
+  window.addEventListener('load',()=>{initCapAppBridge();setTimeout(()=>{checkBusinessAlerts();refreshPushUi();refreshPermUi();if(canAutoSyncPush())syncWebPush({interactive:false}).catch(()=>{})},1500)});
+  const bgPushRefresh=()=>{if(canAutoSyncPush()&&(Date.now()-_lastPushSyncAt)>120000)syncWebPush({interactive:false}).catch(()=>{})};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch{}checkBusinessAlerts();bgPushRefresh()}});
   window.addEventListener('online',bgPushRefresh);
   window.addEventListener('focus',bgPushRefresh);
@@ -7565,7 +7751,7 @@ async function _bindUserCloudImpl(user, seq) {
       const tok = currentUser ? await currentUser.getIdToken().catch(() => '') : '';
       return window.__bcAlertEngine.syncWebPush({ interactive: !!interactive, idToken: tok });
     };
-    if (window.__bcAlertEngine && window.__bcAlertEngine.canUseWebPush() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    if (window.__bcAlertEngine && window.__bcAlertEngine.canUseWebPush() && ((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || (typeof Notification !== 'undefined' && Notification.permission === 'granted'))) {
       window.__bcSyncPushWithUser(false).catch(() => {});
     }
     reportInstalledVersionCompletion().catch(() => {});

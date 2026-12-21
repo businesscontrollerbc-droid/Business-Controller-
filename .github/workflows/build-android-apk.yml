@@ -1,0 +1,123 @@
+name: Build Business Controller Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'mobile-apk/**'
+      - 'public/downloads/Business_Controller_User_Fixed_v5.html'
+      - 'public/icons/**'
+      - '.github/workflows/build-android-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Firebase google-services.json configuration
+        id: check_fcm
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -f "mobile-apk/google-services.json" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "NOTICE: GOOGLE_SERVICES_JSON GitHub Secret is not added yet."
+            {
+              echo "### Almost Ready! One Secret Needed to Build Your FCM APK"
+              echo "1. Open **Firebase Console** -> project **business-controller-8f286** -> **Project settings**."
+              echo "2. Add an **Android app** with package name \`com.adyan.businesscontroller\` and download \`google-services.json\`."
+              echo "3. In GitHub repo **Settings -> Secrets and variables -> Actions**, create secret \`GOOGLE_SERVICES_JSON\` and paste that file's JSON."
+              echo "4. Click **Actions -> Build Business Controller Android APK -> Run workflow**."
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::Missing GOOGLE_SERVICES_JSON secret in GitHub Repository Secrets."
+              exit 1
+            fi
+          fi
+
+      - name: Setup Node.js 22
+        if: steps.check_fcm.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java JDK 21
+        if: steps.check_fcm.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Sync Web Bundle & Install Capacitor Android
+        if: steps.check_fcm.outputs.ready == 'true'
+        working-directory: mobile-apk
+        run: |
+          rm -rf www android
+          mkdir -p www/icons
+          cp ../public/downloads/Business_Controller_User_Fixed_v5.html www/index.html
+          cp ../public/icons/* www/icons/
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply Official BC Icons, Notification Channel & Firebase Config
+        if: steps.check_fcm.outputs.ready == 'true'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        working-directory: mobile-apk
+        run: |
+          cp -r assets/res/* android/app/src/main/res/
+          cp android-overlay/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/java/com/adyan/businesscontroller
+          cp android-overlay/MainActivity.java android/app/src/main/java/com/adyan/businesscontroller/MainActivity.java
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          else
+            cp google-services.json android/app/google-services.json
+          fi
+          npx cap sync android
+
+      - name: Build Android APK
+        if: steps.check_fcm.outputs.ready == 'true'
+        id: gradle_build
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: mobile-apk/android
+        run: |
+          chmod +x gradlew
+          mkdir -p ../dist
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore" \
+              -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../dist/Business-Controller-User.apk
+            echo "apk_mode=Signed Release APK" >> "$GITHUB_OUTPUT"
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../dist/Business-Controller-User.apk
+            echo "apk_mode=Direct-Install APK (Debug Signed)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload Business Controller APK Artifact
+        if: steps.check_fcm.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Business-Controller-User-APK
+          path: mobile-apk/dist/Business-Controller-User.apk
+          retention-days: 30
