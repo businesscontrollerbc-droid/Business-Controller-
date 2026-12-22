@@ -56,7 +56,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-          cache: 'gradle'
 
       - name: Sync Web Bundle & Install Capacitor Android
         if: steps.check_fcm.outputs.ready == 'true'
@@ -76,15 +75,39 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         working-directory: mobile-apk
         run: |
+          rm -f android/app/src/main/res/drawable/ic_launcher_background.xml
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
           cp -r assets/res/* android/app/src/main/res/
           cp android-overlay/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/java/com/adyan/businesscontroller
           cp android-overlay/MainActivity.java android/app/src/main/java/com/adyan/businesscontroller/MainActivity.java
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          else
-            cp google-services.json android/app/google-services.json
-          fi
+          node -e '
+            const fs = require("fs");
+            const raw = (process.env.GOOGLE_SERVICES_JSON || "").trim();
+            let text = raw;
+            if (!text && fs.existsSync("google-services.json")) {
+              text = fs.readFileSync("google-services.json", "utf8").trim();
+            }
+            if (!text) {
+              console.error("::error::GOOGLE_SERVICES_JSON secret is empty.");
+              process.exit(1);
+            }
+            let parsed;
+            try {
+              parsed = JSON.parse(text);
+            } catch (err) {
+              console.error("::error::GOOGLE_SERVICES_JSON is not valid JSON. Re-copy the entire google-services.json file from Firebase.");
+              process.exit(1);
+            }
+            const clients = Array.isArray(parsed.client) ? parsed.client : [];
+            const pkgs = clients.map(c => c?.client_info?.android_client_info?.package_name).filter(Boolean);
+            if (!pkgs.includes("com.adyan.businesscontroller")) {
+              console.error("::error::google-services.json package_name mismatch! Found: [" + pkgs.join(", ") + "], expected: com.adyan.businesscontroller");
+              process.exit(1);
+            }
+            fs.writeFileSync("android/app/google-services.json", JSON.stringify(parsed, null, 2));
+            console.log("Verified google-services.json for package com.adyan.businesscontroller");
+          '
           npx cap sync android
 
       - name: Build Android APK
@@ -101,7 +124,7 @@ jobs:
           mkdir -p ../dist
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore
-            ./gradlew assembleRelease \
+            ./gradlew assembleRelease --no-daemon --stacktrace \
               -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore" \
               -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
               -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
@@ -109,7 +132,7 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk ../dist/Business-Controller-User.apk
             echo "apk_mode=Signed Release APK" >> "$GITHUB_OUTPUT"
           else
-            ./gradlew assembleDebug
+            ./gradlew assembleDebug --no-daemon --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk ../dist/Business-Controller-User.apk
             echo "apk_mode=Direct-Install APK (Debug Signed)" >> "$GITHUB_OUTPUT"
           fi

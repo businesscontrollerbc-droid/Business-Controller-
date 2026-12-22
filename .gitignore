@@ -7,3 +7,7 @@ coverage/
 .env*
 !.env.example
 .data/
+mobile-apk/android/
+mobile-apk/node_modules/
+mobile-apk/dist/
+mobile-apk/google-services.json
