@@ -840,13 +840,57 @@ app.post('/api/push/unsubscribe', async (req: Request, res: Response) => {
   res.json({ ok: true, removed: true });
 });
 
+interface PushLearnMoreMeta {
+  learnMoreEnabled: true;
+  learnMoreLabel: string;
+  clickActionType: 'external_web' | 'external_app' | 'internal_nav' | 'custom_url';
+  clickActionUrl?: string;
+  appDeepLink?: string;
+  fallbackStoreUrl?: string;
+  internalTarget?: string;
+  notifId?: string;
+}
+
 interface PushDispatchInput {
   title: string;
   body: string;
   kind: 'announcement' | 'notification' | 'update' | 'alert';
   url: string;
   tag: string;
+  learnMore?: PushLearnMoreMeta;
 }
+
+const sanitizePushLearnMore = (raw: unknown): PushLearnMoreMeta | undefined => {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const t = typeof r.clickActionType === 'string' ? r.clickActionType.trim() : '';
+  if (t !== 'external_web' && t !== 'external_app' && t !== 'internal_nav' && t !== 'custom_url') return undefined;
+  const cleanStr = (v: unknown, maxLen: number) => (typeof v === 'string' ? v.trim().slice(0, maxLen) : '');
+  const safeUri = (v: unknown) => {
+    const s = cleanStr(v, 2000);
+    if (!s || /^(javascript|vbscript|data|file|blob):/i.test(s)) return '';
+    return s;
+  };
+  const learnMoreLabel = cleanStr(r.learnMoreLabel, 60) || 'Learn more';
+  const clickActionUrl = safeUri(r.clickActionUrl);
+  const appDeepLink = safeUri(r.appDeepLink);
+  const fallbackStoreUrl = safeUri(r.fallbackStoreUrl);
+  const internalTarget = cleanStr(r.internalTarget, 60).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  const notifId = cleanStr(r.notifId, 140).replace(/[^a-zA-Z0-9_-]/g, '');
+  if (t === 'external_web' && !clickActionUrl) return undefined;
+  if (t === 'custom_url' && !clickActionUrl) return undefined;
+  if (t === 'external_app' && !appDeepLink && !fallbackStoreUrl) return undefined;
+  return {
+    learnMoreEnabled: true,
+    learnMoreLabel,
+    clickActionType: t,
+    ...(clickActionUrl ? { clickActionUrl } : {}),
+    ...(appDeepLink ? { appDeepLink } : {}),
+    ...(fallbackStoreUrl ? { fallbackStoreUrl } : {}),
+    ...(internalTarget ? { internalTarget } : {}),
+    ...(notifId ? { notifId } : {}),
+  };
+};
 
 const dispatchPushToRecords = async (records: PushSubRecord[], payload: PushDispatchInput) => {
   const jsonPayload = JSON.stringify({
@@ -856,6 +900,7 @@ const dispatchPushToRecords = async (records: PushSubRecord[], payload: PushDisp
     url: payload.url,
     tag: payload.tag,
     ts: Date.now(),
+    ...(payload.learnMore ? { learnMore: payload.learnMore } : {}),
   });
   let sent = 0;
   let failed = 0;
@@ -895,7 +940,12 @@ const dispatchPushToRecords = async (records: PushSubRecord[], payload: PushDisp
       const resp = await fcmMessagingInstance.sendEachForMulticast({
         tokens: fcmTokens.map((t) => t.token),
         notification: { title: payload.title, body: payload.body },
-        data: { kind: payload.kind, url: payload.url, tag: payload.tag },
+        data: {
+          kind: payload.kind,
+          url: payload.url,
+          tag: payload.tag,
+          ...(payload.learnMore ? { learnMoreJson: JSON.stringify(payload.learnMore) } : {}),
+        },
         android: {
           priority: 'high',
           notification: { sound: 'default', channelId: 'bc_alerts', color: '#002764', icon: 'ic_stat_bc' },
@@ -1045,7 +1095,8 @@ app.post('/api/push/send', async (req: Request, res: Response) => {
     }
   }
 
-  const stats = await dispatchPushToRecords(targets, { title, body: msgBody, kind, url, tag });
+  const learnMore = sanitizePushLearnMore(body.learnMore);
+  const stats = await dispatchPushToRecords(targets, { title, body: msgBody, kind, url, tag, learnMore });
   res.json({ ok: true, ...stats, vapidConfigured });
 });
 

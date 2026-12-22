@@ -13,12 +13,23 @@ on:
         required: false
         default: ''
         type: string
+      app_name:
+        description: 'Admin App Name shown on launcher (default: BC Admin)'
+        required: false
+        default: 'BC Admin'
+        type: string
+      custom_icon_url:
+        description: 'Optional direct HTTPS image URL (PNG/JPG) to customize the Admin APK launcher icon'
+        required: false
+        default: ''
+        type: string
   push:
     branches:
       - main
     paths:
-      - 'mobile-apk/assets/**'
+      - 'mobile-apk/assets-admin/**'
       - 'public/downloads/Business_Controller_Admin_Fixed.html'
+      - 'public/manifest-admin.json'
       - 'public/icons/**'
       - '.github/workflows/build-admin-apk.yml'
 
@@ -44,6 +55,8 @@ jobs:
           java-version: '21'
 
       - name: Prepare Admin Capacitor Workspace & Web Bundle
+        env:
+          INPUT_APP_NAME: ${{ inputs.app_name }}
         run: |
           rm -rf mobile-apk-admin
           mkdir -p mobile-apk-admin/www/icons
@@ -51,6 +64,7 @@ jobs:
           cp public/icons/* mobile-apk-admin/www/icons/
           node -e '
             const fs = require("fs");
+            const appName = String(process.env.INPUT_APP_NAME || "BC Admin").trim() || "BC Admin";
             fs.writeFileSync("mobile-apk-admin/package.json", JSON.stringify({
               name: "business-controller-admin-android",
               version: "2.27.21",
@@ -67,7 +81,7 @@ jobs:
             }, null, 2));
             fs.writeFileSync("mobile-apk-admin/capacitor.config.json", JSON.stringify({
               appId: "com.adyan.businesscontroller.admin",
-              appName: "BC Admin",
+              appName,
               webDir: "www",
               server: {
                 androidScheme: "https",
@@ -91,20 +105,83 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Apply Official BC Icons, Pure White Launch & Admin Version
+      - name: Apply Dedicated BC Admin Icons (or Custom Icon), Launch Theme & Version
         env:
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_APP_NAME: ${{ inputs.app_name }}
+          INPUT_CUSTOM_ICON_URL: ${{ inputs.custom_icon_url }}
         working-directory: mobile-apk-admin
         run: |
           rm -f android/app/src/main/res/drawable/ic_launcher_background.xml
           rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
           rm -f android/app/src/main/res/drawable*/splash.png
-          cp -r ../mobile-apk/assets/res/* android/app/src/main/res/
+          cp -r ../mobile-apk/assets-admin/res/* android/app/src/main/res/
+
+          CUSTOM_ICON=""
+          if [ -n "$INPUT_CUSTOM_ICON_URL" ]; then
+            if echo "$INPUT_CUSTOM_ICON_URL" | grep -qiE '^https://[^[:space:]"<>]+$'; then
+              if curl -fsSL --max-time 30 --max-filesize 8388608 "$INPUT_CUSTOM_ICON_URL" -o /tmp/custom_admin_icon.img; then
+                CUSTOM_ICON="/tmp/custom_admin_icon.img"
+                echo "Downloaded custom Admin icon from custom_icon_url"
+              else
+                echo "::warning::Failed to download custom_icon_url; using default BC Admin Shield icon."
+              fi
+            else
+              echo "::warning::custom_icon_url must start with https://; using default BC Admin Shield icon."
+            fi
+          elif [ -f "../public/icons/bc-admin-custom.png" ]; then
+            CUSTOM_ICON="../public/icons/bc-admin-custom.png"
+            echo "Found repo override ../public/icons/bc-admin-custom.png"
+          elif [ -f "../public/icons/bc-admin-custom.jpg" ]; then
+            CUSTOM_ICON="../public/icons/bc-admin-custom.jpg"
+            echo "Found repo override ../public/icons/bc-admin-custom.jpg"
+          fi
+
+          if [ -n "$CUSTOM_ICON" ]; then
+            if ! command -v convert >/dev/null 2>&1; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null
+            fi
+            if identify "$CUSTOM_ICON" >/dev/null 2>&1; then
+              BG_HEX=$(convert "$CUSTOM_ICON" -format "%[hex:u.p{2,2}]" info: | tr -cd '0-9A-Fa-f' | head -c 6)
+              [ ${#BG_HEX} -eq 6 ] || BG_HEX="091731"
+              cat > android/app/src/main/res/values/ic_launcher_background.xml <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#${BG_HEX}</color>
+          </resources>
+          EOF
+              gen_custom_mip() {
+                dir="$1"; sz="$2"; fg="$3"
+                mkdir -p "android/app/src/main/res/$dir"
+                convert "$CUSTOM_ICON" -auto-orient -gravity center -resize "${sz}x${sz}^" -extent "${sz}x${sz}" \
+                  \( -size "${sz}x${sz}" xc:none -fill white -draw "roundrectangle 0,0 $((sz-1)),$((sz-1)) $((sz/5)),$((sz/5))" \) \
+                  -alpha set -compose DstIn -composite -strip "PNG32:android/app/src/main/res/$dir/ic_launcher.png"
+                convert "$CUSTOM_ICON" -auto-orient -gravity center -resize "${sz}x${sz}^" -extent "${sz}x${sz}" \
+                  \( -size "${sz}x${sz}" xc:none -fill white -draw "circle $((sz/2)),$((sz/2)) $((sz/2)),0" \) \
+                  -alpha set -compose DstIn -composite -strip "PNG32:android/app/src/main/res/$dir/ic_launcher_round.png"
+                inner=$((fg * 72 / 100))
+                convert -size "${fg}x${fg}" "xc:#${BG_HEX}" \
+                  \( "$CUSTOM_ICON" -auto-orient -gravity center -resize "${inner}x${inner}^" -extent "${inner}x${inner}" \) \
+                  -gravity center -compose Over -composite -strip "PNG32:android/app/src/main/res/$dir/ic_launcher_foreground.png"
+              }
+              gen_custom_mip mipmap-mdpi 48 108
+              gen_custom_mip mipmap-hdpi 72 162
+              gen_custom_mip mipmap-xhdpi 96 216
+              gen_custom_mip mipmap-xxhdpi 144 324
+              gen_custom_mip mipmap-xxxhdpi 192 432
+              echo "Applied custom Admin launcher icons successfully (bg=#${BG_HEX})."
+            else
+              echo "::warning::Custom icon file was not a valid image; kept default BC Admin Shield icon."
+            fi
+          fi
+
           node -e '
             const fs = require("fs");
+            const appName = String(process.env.INPUT_APP_NAME || "BC Admin").trim() || "BC Admin";
+            const escXml = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
             const stringsPath = "android/app/src/main/res/values/strings.xml";
-            fs.writeFileSync(stringsPath, `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">BC Admin</string>\n    <string name="title_activity_main">BC Admin</string>\n    <string name="package_name">com.adyan.businesscontroller.admin</string>\n    <string name="custom_url_scheme">com.adyan.businesscontroller.admin</string>\n</resources>\n`);
+            fs.writeFileSync(stringsPath, `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">${escXml(appName)}</string>\n    <string name="title_activity_main">${escXml(appName)}</string>\n    <string name="package_name">com.adyan.businesscontroller.admin</string>\n    <string name="custom_url_scheme">com.adyan.businesscontroller.admin</string>\n</resources>\n`);
 
             const verName = String(process.env.INPUT_VERSION_NAME || "2.27.21").trim();
             let verCode = parseInt(String(process.env.INPUT_VERSION_CODE || "").trim(), 10);
@@ -128,7 +205,7 @@ jobs:
               mf = mf.replace("<application", "<application\n        android:usesCleartextTraffic=\"false\"");
             }
             fs.writeFileSync(mfPath, mf);
-            console.log("Configured BC Admin APK: versionName=" + verName + ", versionCode=" + verCode);
+            console.log("Configured BC Admin APK: appName=" + appName + ", versionName=" + verName + ", versionCode=" + verCode);
           '
           npx cap sync android
 

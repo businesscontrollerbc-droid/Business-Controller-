@@ -3837,9 +3837,9 @@ setInterval(clockTick,1000);
 function stockAlerts(){if(!D||!D.products)return[];return D.products.filter(p=>!p.a&&isFinite(+p.min)&&+p.min>0&&isFinite(+p.stock)).map(p=>{const st=+p.stock,mn=+p.min,k=st<=0?'out':st<=mn?'low':'';return k&&{p,k,st,mn,sig:p.id+'|'+k+'|'+st+'|'+mn}}).filter(Boolean).sort((a,b)=>(a.k=='out'?0:1)-(b.k=='out'?0:1))}
 const unreadAlerts=()=>{const r=((S.nr||{})[S.cur])||[];return stockAlerts().filter(a=>!r.includes(a.sig))};
 function bellUpd(){const b=document.getElementById('bb'),l=document.getElementById('bl');if(!b||!l)return;const sp=staffPerms(),stf=isStaffMember(),hideBell=stf&&!(sp&&sp.notifications);l.style.display=hideBell?'none':'';if(hideBell){b.hidden=true;return}let c=0;try{const stockCnt=S&&S.cur&&D&&(!stf||(sp&&(sp.inventory||sp.products)))?unreadAlerts().length:0;const admList=typeof window.__BC_GET_ADMIN_NOTIFS==='function'?window.__BC_GET_ADMIN_NOTIFS():[];const admCnt=Array.isArray(admList)?admList.filter(n=>n&&!n.read).length:0;c=stockCnt+admCnt}catch(e){}b.hidden=!c;b.textContent=String(c);l.title=l.ariaLabel=T('Notifications')+(c?' ('+c+')':'')}
-function bcHasNotifLearnMore(n){if(!n||!n.learnMoreEnabled)return false;const act=typeof resolveClickAction==='function'?resolveClickAction(n):{type:'none'};return !!(act&&act.type&&act.type!=='none')}
+function bcHasNotifLearnMore(n){if(!n||n.learnMoreEnabled===false)return false;const fn=window.resolveClickAction||(typeof resolveClickAction==='function'?resolveClickAction:null);if(fn){const act=fn(n);if(act&&act.type&&act.type!=='none')return true}const rawUrl=String(n.clickActionUrl||n.learnMoreUrl||n.url||n.link||n.actionUrl||n.actionValue||n.customUrl||n.fallbackStoreUrl||'').trim();if(n.learnMoreEnabled===true||n.learnMoreEnabled==='true'||(n.clickActionType&&n.clickActionType!=='none')){if(n.clickActionType==='internal_nav')return true;if(rawUrl&&!/^(javascript|vbscript|data|file|blob):/i.test(rawUrl)&&!/\s/.test(rawUrl))return true;if(n.appDeepLink&&!/^(javascript|vbscript|data|file|blob):/i.test(String(n.appDeepLink).trim()))return true}return false}
 function bcRenderNotifCardHtml(n,idx){const dt=n.createdAtMs?new Date(n.createdAtMs):(n.createdAt&&n.createdAt.toDate?n.createdAt.toDate():null);const ts=dt&&!isNaN(dt)?dt.toLocaleString():'';const lmOn=bcHasNotifLearnMore(n);const lmLbl=String(n.learnMoreLabel||'').trim()||T('Learn more');return`<div class="nf" style="border-left-color:${n.read?'#64748b':'var(--ac)'};${n.read?'opacity:.86':''}"><div class="nf-ttl"><span>${esc(n.title||'Notification')}</span>${!n.read?'<em class="nw">NEW</em>':''}</div>${n.body?`<div class="nf-bdy">${esc(n.body)}</div>`:''}${ts?`<div class="nf-ts">${esc(ts)}</div>`:''}${lmOn?`<button type="button" class="nf-lm" data-nf-lm="${idx}"><span>${esc(lmLbl)}</span><span class="nf-lm-arr" aria-hidden="true">›</span></button>`:''}</div>`}
-function bcBindNotifLearnMore(container,list,onBeforeNav){if(!container||!Array.isArray(list))return;container.querySelectorAll('[data-nf-lm]').forEach(btn=>{btn.onclick=()=>{const item=list[+btn.dataset.nfLm];if(!item)return;if(typeof executeClickActionObj==='function')executeClickActionObj(item,{logBanner:false,onBeforeInternal:onBeforeNav})}})}
+function bcBindNotifLearnMore(container,list,onBeforeNav){if(!container||!Array.isArray(list))return;container.querySelectorAll('[data-nf-lm]').forEach(btn=>{btn.onclick=e=>{if(e){e.preventDefault();e.stopPropagation()}const item=list[+btn.dataset.nfLm];if(!item)return;const exec=window.executeClickActionObj||(typeof executeClickActionObj==='function'?executeClickActionObj:null);if(exec){exec(item,{logBanner:false,onBeforeInternal:onBeforeNav});return}let u=String(item.clickActionUrl||item.learnMoreUrl||item.url||item.link||item.actionUrl||item.fallbackStoreUrl||'').trim();if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u)&&/^[a-z0-9.-]+\.[a-z]{2,}/i.test(u))u='https://'+u;if(/^https?:\/\/[^\s<>"']+/i.test(u)){const w=window.open(u,'_blank','noopener,noreferrer');if(!w)location.href=u}else if(item.clickActionType==='internal_nav'&&typeof A!=='undefined'&&A&&typeof A.go==='function'){if(typeof onBeforeNav==='function')onBeforeNav();A.go(String(item.internalTarget||'notif').toLowerCase())}}})}
 async function bellOpen(){if(!S)return;const sp=staffPerms(),stf=isStaffMember();if(stf&&!(sp&&sp.notifications))return toast(T('You do not have permission to open this section'),1);const allowStock=!stf||(sp&&(sp.inventory||sp.products));const al=allowStock&&S.cur&&D?stockAlerts():[],rd=(S.nr||{})[S.cur]||[];
 const admList=(typeof window.__BC_GET_ADMIN_NOTIFS==='function'?window.__BC_GET_ADMIN_NOTIFS():[])||[];
 const admHtml=admList.length?admList.map((n,idx)=>bcRenderNotifCardHtml(n,idx)).join(''):`<div class="em" style="margin:6px 0">${esc(T('No admin notifications yet.'))}</div>`;
@@ -4086,15 +4086,23 @@ document.getElementById('bl').onclick=bellOpen;
         toast(ttl+(bdy?' — '+String(bdy).slice(0,85):''));
         showSystemNotif(ttl,bdy,kind,data.tag||('bc-fcm-'+Date.now()));
       });
-      capPush.addListener('pushNotificationActionPerformed',()=>{
-        try{if(typeof go==='function')go('notif')}catch{}
+      capPush.addListener('pushNotificationActionPerformed',ev=>{
+        try{
+          const d=(ev&&ev.notification&&ev.notification.data)||{};
+          if(ev&&ev.actionId==='learn_more'&&d.learnMoreJson){
+            const lm=JSON.parse(d.learnMoreJson);
+            const exec=window.executeClickActionObj||(typeof executeClickActionObj==='function'?executeClickActionObj:null);
+            if(exec&&lm){exec(lm,{logBanner:false});return}
+          }
+          if(typeof A!=='undefined'&&typeof A.go==='function')A.go('notif');
+        }catch{try{if(typeof A!=='undefined'&&typeof A.go==='function')A.go('notif')}catch{}}
       });
     }catch{}
     const capLocal=getCapLocal();
     if(capLocal&&typeof capLocal.addListener==='function'){
       try{
         capLocal.addListener('localNotificationActionPerformed',()=>{
-          try{if(typeof go==='function')go('notif')}catch{}
+          try{if(typeof A!=='undefined'&&typeof A.go==='function')A.go('notif')}catch{}
         });
       }catch{}
     }
@@ -4627,7 +4635,13 @@ document.getElementById('bl').onclick=bellOpen;
         try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch{}
         if(typeof bellUpd==='function')bellUpd();
       }else if(ev.data&&ev.data.type==='BC_OPEN_NOTIF'){
-        try{if(typeof go==='function')go('notif')}catch{}
+        try{
+          if(ev.data.action==='learn_more'&&ev.data.learnMore){
+            const exec=window.executeClickActionObj||(typeof executeClickActionObj==='function'?executeClickActionObj:null);
+            if(exec){exec(ev.data.learnMore,{logBanner:false});return}
+          }
+          if(typeof A!=='undefined'&&typeof A.go==='function')A.go('notif');
+        }catch{}
       }
     });
   }
@@ -8409,8 +8423,16 @@ function getBannerPlacements(b) {
 }
 
 function safeTriggerAnchor(url, newTab = true) {
+  const cleanUrl = String(url || '').trim();
+  if (!cleanUrl || /^(javascript|vbscript|data|file|blob):/i.test(cleanUrl)) return;
+  if (newTab && /^https?:\/\//i.test(cleanUrl)) {
+    try {
+      const opened = window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+      if (opened) return;
+    } catch {}
+  }
   const a = document.createElement('a');
-  a.href = url;
+  a.href = cleanUrl;
   if (newTab) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
   a.style.display = 'none';
   document.body.appendChild(a);
@@ -8419,41 +8441,53 @@ function safeTriggerAnchor(url, newTab = true) {
 }
 
 function resolveClickAction(b) {
+  if (!b || typeof b !== 'object') return { type: 'none' };
+  const safeDeep = u => typeof u === 'string' && /^([a-z][a-z0-9+.-]{1,20}:\/\/[^\s<>"']+|(tel|mailto):[^\s<>"']+|\?[a-zA-Z0-9_=&%-]+)$/i.test(u.trim());
+  const normWebUrl = u => {
+    const s = String(u || '').trim();
+    if (!s || /\s/.test(s) || /^(javascript|vbscript|data|file|blob):/i.test(s)) return '';
+    if (/^https?:\/\/[^\s<>"']{3,1992}$/i.test(s)) return s;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(s) && /^[a-z0-9.-]+\.[a-z]{2,}(?:[\/:?#][^\s<>"']*)?$/i.test(s)) return 'https://' + s;
+    return '';
+  };
+  const anyWeb = normWebUrl(b.clickActionUrl || b.learnMoreUrl || b.url || b.link || b.actionUrl || b.actionValue || b.customUrl || '');
   let type = b.clickActionType;
   if (!type) {
-    if (b.actionType === 'screen') type = 'internal_nav';
-    else if (b.actionType === 'url') type = 'external_web';
+    if (b.actionType === 'screen' || b.internalTarget) type = 'internal_nav';
+    else if (b.actionType === 'url' || anyWeb) type = 'external_web';
+    else if (b.appDeepLink || b.fallbackStoreUrl) type = 'external_app';
     else type = 'none';
   }
-  const safeDeep = u => typeof u === 'string' && /^([a-z][a-z0-9+.-]{1,20}:\/\/[^\s<>"']+|(tel|mailto):[^\s<>"']+|\?[a-zA-Z0-9_=&%-]+)$/i.test(u.trim());
-  const isHttps = u => typeof u === 'string' && /^https:\/\/[^\s<>"']{3,1992}$/i.test(u.trim());
   if (type === 'external_web') {
-    const u = String(b.clickActionUrl || b.actionValue || '').trim();
-    return isHttps(u) ? { type, url: u } : { type: 'none' };
+    return anyWeb ? { type, url: anyWeb } : { type: 'none' };
   }
   if (type === 'external_app') {
-    const appDeepLink = String(b.appDeepLink || b.clickActionUrl || '').trim();
-    const fallbackStoreUrl = String(b.fallbackStoreUrl || '').trim();
-    return {
-      type,
-      appDeepLink: safeDeep(appDeepLink) ? appDeepLink : '',
-      fallbackStoreUrl: isHttps(fallbackStoreUrl) ? fallbackStoreUrl : ''
-    };
+    const rawDeep = String(b.appDeepLink || b.clickActionUrl || '').trim();
+    const rawFb = String(b.fallbackStoreUrl || b.url || b.link || '').trim();
+    const appDeepLink = safeDeep(rawDeep) ? rawDeep : '';
+    const fallbackStoreUrl = normWebUrl(rawFb);
+    if (!appDeepLink && !fallbackStoreUrl) return { type: 'none' };
+    return { type, appDeepLink, fallbackStoreUrl };
   }
   if (type === 'internal_nav') {
     const tgt = String(b.internalTarget || b.actionValue || 'dash').trim().toLowerCase();
     return { type, target: tgt };
   }
   if (type === 'custom_url') {
-    const u = String(b.clickActionUrl || b.actionValue || '').trim();
-    return safeDeep(u) ? { type, url: u } : { type: 'none' };
+    const u = String(b.clickActionUrl || b.customUrl || b.url || b.link || b.actionValue || '').trim();
+    if (safeDeep(u)) return { type, url: u };
+    const wu = normWebUrl(u);
+    return wu ? { type: 'external_web', url: wu } : { type: 'none' };
   }
   return { type: 'none' };
 }
 
 function executeClickActionObj(b, opts = {}) {
   const act = resolveClickAction(b);
-  if (act.type === 'none') return;
+  if (act.type === 'none') {
+    toast(T('Destination screen unavailable'), 1);
+    return;
+  }
   if (opts.logBanner && b && b.id) logBannerEvent(b.id, 'click');
   if (act.type === 'external_web') {
     safeTriggerAnchor(act.url, true);
@@ -8518,6 +8552,9 @@ function executeClickActionObj(b, opts = {}) {
 function executeBannerClick(b) {
   return executeClickActionObj(b, { logBanner: true });
 }
+window.safeTriggerAnchor = safeTriggerAnchor;
+window.resolveClickAction = resolveClickAction;
+window.executeClickActionObj = executeClickActionObj;
 
 const openedGiftIds = new Set();
 window.__BC_SHOWCASE_TIMERS = window.__BC_SHOWCASE_TIMERS || [];

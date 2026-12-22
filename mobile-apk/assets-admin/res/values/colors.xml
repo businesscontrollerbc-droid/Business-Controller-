@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#002764</color>
+    <color name="colorPrimaryDark">#001A45</color>
+    <color name="colorAccent">#002764</color>
+    <color name="bc_notif_color">#002764</color>
+</resources>

@@ -38,6 +38,15 @@ self.addEventListener('push', (event) => {
       : 'bc-' + kind + '-' + (payload.ts || Date.now());
   const rawUrl = typeof payload.url === 'string' ? payload.url.trim() : DEFAULT_URL;
   const targetUrl = rawUrl.startsWith('/') && !rawUrl.startsWith('//') ? rawUrl : DEFAULT_URL;
+  let learnMore = null;
+  if (payload.learnMore && typeof payload.learnMore === 'object') {
+    learnMore = payload.learnMore;
+  } else if (typeof payload.learnMoreJson === 'string' && payload.learnMoreJson) {
+    try { learnMore = JSON.parse(payload.learnMoreJson); } catch {}
+  }
+  const lmLbl = learnMore && typeof learnMore.learnMoreLabel === 'string' && learnMore.learnMoreLabel.trim()
+    ? learnMore.learnMoreLabel.trim().slice(0, 32)
+    : '';
 
   const options = {
     body: rawBody,
@@ -49,14 +58,20 @@ self.addEventListener('push', (event) => {
     silent: false,
     vibrate: [250, 120, 250, 120, 350],
     timestamp: Number(payload.ts) || Date.now(),
-    actions: [
-      { action: 'mark_read', title: 'MARK AS READ' },
-      { action: 'open', title: 'OPEN APP' },
-    ],
+    actions: lmLbl
+      ? [
+          { action: 'learn_more', title: lmLbl },
+          { action: 'open', title: 'OPEN APP' },
+        ]
+      : [
+          { action: 'mark_read', title: 'MARK AS READ' },
+          { action: 'open', title: 'OPEN APP' },
+        ],
     data: {
       url: targetUrl,
       kind,
       tag,
+      learnMore,
     },
   };
 
@@ -70,7 +85,7 @@ self.addEventListener('push', (event) => {
       try {
         const winClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         for (const client of winClients) {
-          client.postMessage({ type: 'BC_PUSH_RECEIVED', title, body: rawBody, kind, url: targetUrl });
+          client.postMessage({ type: 'BC_PUSH_RECEIVED', title, body: rawBody, kind, url: targetUrl, learnMore });
         }
       } catch {
         // ignore client broadcast errors
@@ -105,6 +120,7 @@ self.addEventListener('notificationclick', (event) => {
 
   const rawUrl = typeof notifData.url === 'string' ? notifData.url : DEFAULT_URL;
   const targetUrl = rawUrl.startsWith('/') && !rawUrl.startsWith('//') ? rawUrl : DEFAULT_URL;
+  const learnMore = notifData.learnMore && typeof notifData.learnMore === 'object' ? notifData.learnMore : null;
 
   event.waitUntil(
     Promise.all([
@@ -119,7 +135,12 @@ self.addEventListener('notificationclick', (event) => {
               cUrl.origin === self.location.origin &&
               (cUrl.pathname.startsWith('/user-app') || cUrl.pathname.includes('Business_Controller_User'))
             ) {
-              client.postMessage({ type: 'BC_OPEN_NOTIF', url: targetUrl });
+              client.postMessage({
+                type: 'BC_OPEN_NOTIF',
+                url: targetUrl,
+                action: event.action || '',
+                learnMore,
+              });
               return client.focus();
             }
           } catch {
