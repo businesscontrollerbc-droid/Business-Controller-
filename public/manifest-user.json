@@ -2,7 +2,7 @@
   "id": "/user-app",
   "name": "Business Controller",
   "short_name": "Business Controller",
-  "description": "Smart offline-first business management & billing app by ADYAN.",
+  "description": "Smart offline-first business management & billing app by Adyan.",
   "start_url": "/user-app",
   "scope": "/",
   "display": "standalone",

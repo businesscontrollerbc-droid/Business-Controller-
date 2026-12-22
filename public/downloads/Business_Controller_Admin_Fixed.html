@@ -4461,9 +4461,144 @@ function broadcastSplashLive(sp, mode = 'preview', action = null) {
   } catch {}
 }
 
+const DEFAULT_WEBSITE_PORTAL_CFG = () => ({
+  brand: {
+    title: 'Business Controller',
+    logoUrl: '/icons/bc-icon-512.png',
+    companyEn: 'Adyan',
+    companyBn: 'আদ্যান',
+    primaryColor: '#002764',
+    accentColor: '#0284C7'
+  },
+  sections: {
+    showTicker: true,
+    showQuickActions: true,
+    showHeroSlider: true,
+    showCoverflow: true,
+    showBento: true,
+    showArticles: true,
+    showPhoneShowcase: true,
+    showTestimonials: true,
+    showFaq: true
+  },
+  sectionOrder: ['ticker', 'quick', 'hero', 'coverflow', 'bento', 'articles', 'phones', 'testimonials', 'faq'],
+  heroIntro: {
+    eyebrowEn: 'Business Controller by Adyan',
+    eyebrowBn: 'আদ্যান (Adyan)-এর বিজনেস কন্ট্রোলার',
+    headlineEn: 'Complete Control Over Your Daily Shop, Stock & Cash.',
+    headlineBn: 'দোকানের প্রতিদিনের বিক্রি, স্টক ও ক্যাশের সম্পূর্ণ নিয়ন্ত্রণ এক জায়গায়।',
+    subtitleEn: 'Engineered by Adyan for fast offline-first accounting, closed-app push notifications, and encrypted cloud sync.',
+    subtitleBn: 'আদ্যান (Adyan) নির্মিত দ্রুতগতির অফলাইন-ফার্স্ট হিসাবরক্ষণ, তাৎক্ষণিক পুশ অ্যালার্ট ও সুরক্ষিত ক্লাউড ব্যাকআপ।'
+  },
+  tickerItems: [
+    { id: 'tk-1', textEn: 'New Release v2.27.21: Instant closed-app notifications & Learn more action links are now live', textBn: 'নতুন ভার্সন ২.২৭.২১: অ্যাপ বন্ধ থাকলেও তাৎক্ষণিক পুশ অ্যালার্ট ও অ্যাকশন লিংক সুবিধা এখন লাইভ', actionType: 'article', target: 'webart_release_2_27_21' },
+    { id: 'tk-2', textEn: 'Five-Minute Daily Cash & Stock Closing Workflow for retail owners', textBn: 'মাত্র ৫ মিনিটে দিনশেষে দোকান ও গোডাউনের ক্যাশ এবং স্টক মেলানোর সহজ নিয়ম', actionType: 'article', target: 'webart_evening_closing' },
+    { id: 'tk-3', textEn: 'Download the official Business Controller Android App bundle v2.27.21', textBn: 'সর্বশেষ বিজনেস কন্ট্রোলার অ্যান্ড্রয়েড অ্যাপ (v2.27.21) ডাউনলোড করুন', actionType: 'apk', target: '' }
+  ],
+  quickActions: [
+    { id: 'qa-news', icon: 'newspaper', labelEn: 'News & Notices', labelBn: 'খবর ও নোটিশ', actionType: 'article', target: 'webart_release_2_27_21' },
+    { id: 'qa-sales', icon: 'chart', labelEn: 'Cash Closing', labelBn: 'ক্যাশ হিসাব', actionType: 'article', target: 'webart_evening_closing' },
+    { id: 'qa-video', icon: 'video', labelEn: 'Video Guides', labelBn: 'ভিডিও গাইড', actionType: 'article', target: 'webart_release_2_27_21' },
+    { id: 'qa-cloud', icon: 'cloud', labelEn: 'Cloud Sync', labelBn: 'ক্লাউড সিঙ্ক', actionType: 'article', target: 'webart_cloud_backup' },
+    { id: 'qa-apk', icon: 'download', labelEn: 'Get App', labelBn: 'অ্যাপ ডাউনলোড', actionType: 'apk', target: '' }
+  ],
+  heroSlides: [
+    { id: 'slide-1', imageUrl: 'preset:retail', kickerEn: 'RELEASE v2.27.21 · ANDROID & WEB', kickerBn: 'নতুন ভার্সন ২.২৭.২১ · অ্যান্ড্রয়েড ও ওয়েব', titleEn: 'Smart Business Control. Instant Push Alerts.', titleBn: 'স্মার্ট ব্যবসা পরিচালনা। তাৎক্ষণিক নোটিফিকেশন।', subtitleEn: 'Real-time sales tracking, due reminders, and closed-app owner alerts engineered by Adyan.', subtitleBn: 'আদ্যান (Adyan)-এর প্রযুক্তিতে প্রতিদিনের বিক্রি, বাকি আদায় এবং অ্যাপ বন্ধ থাকলেও লাইভ অ্যালার্ট।', ctaEn: 'Read Full Release', ctaBn: 'বিস্তারিত খবর পড়ুন', actionType: 'article', target: 'webart_release_2_27_21' },
+    { id: 'slide-2', imageUrl: 'preset:warehouse', kickerEn: 'INVENTORY & DAILY CLOSING', kickerBn: 'স্টক ও ক্যাশ ক্লোজিং', titleEn: 'Every Counter Balanced in Five Minutes.', titleBn: 'মাত্র ৫ মিনিটেই মিলিয়ে নিন সারাদিনের ক্যাশ।', subtitleEn: 'Track wholesale shelves, repair jobs, invoices, and customer dues without paper notebooks.', subtitleBn: 'খাতা-কলমের ঝামেলা ছাড়াই গোডাউনের স্টক ও ইনভয়েস পরিচালনা করুন নিখুঁতভাবে।', ctaEn: 'Open Closing Guide', ctaBn: 'গাইডটি দেখুন', actionType: 'article', target: 'webart_evening_closing' },
+    { id: 'slide-3', imageUrl: 'preset:team', kickerEn: 'Adyan Cloud Security', kickerBn: 'আদ্যান ক্লাউড নিরাপত্তা', titleEn: 'Switch Phones. Never Lose a Single Entry.', titleBn: 'ফোন বদলালেও হিসাব থাকবে শতভাগ সুরক্ষিত।', subtitleEn: 'Encrypted cloud continuity paired with local-only private My Notes for daily operations.', subtitleBn: 'স্বয়ংক্রিয় ক্লাউড ব্যাকআপের পাশাপাশি সম্পূর্ণ অফলাইন My Notes-এর আধুনিক সমন্বয়।', ctaEn: 'How Backup Works', ctaBn: 'নিরাপত্তা ব্যবস্থা দেখুন', actionType: 'article', target: 'webart_cloud_backup' }
+  ],
+  showcaseCards: [
+    { id: 'card-push', imageUrl: 'preset:retail', tagEn: 'NATIVE FCM', tagBn: 'নেটিভ অ্যালার্ট', metricEn: '26 Deep Links', metricBn: '২৬টি শর্টকাট', titleEn: 'Closed-App Alert Engine', titleBn: 'অ্যাপ বন্ধ থাকলেও নোটিফিকেশন', descEn: 'Receive urgent owner notices with optional Learn more buttons linking directly to target screens.', descBn: 'নোটিশের ভেতরেই থাকছে কাস্টম অ্যাকশন বাটন—ট্যাপ করলেই খুলবে প্রয়োজনীয় পেজ।', actionType: 'article', target: 'webart_release_2_27_21' },
+    { id: 'card-ledger', imageUrl: 'preset:warehouse', tagEn: 'OFFLINE READY', tagBn: 'অফলাইন সুবিধা', metricEn: 'SMS + WhatsApp', metricBn: 'হোয়াটসঅ্যাপ ও এসএমএস', titleEn: '4-Channel Due & Invoice Tools', titleBn: 'বাকি রিমাইন্ডার ও ইনভয়েস', descEn: 'Send itemized customer reminders over SMS, WhatsApp, or shareable cards in one tap.', descBn: 'এক ক্লিকেই ক্রেতার কাছে বকেয়া টাকার বিবরণ পাঠান হোয়াটসঅ্যাপ বা এসএমএসে।', actionType: 'article', target: 'webart_evening_closing' },
+    { id: 'card-backup', imageUrl: 'preset:team', tagEn: 'PRIVACY FIRST', tagBn: 'সম্পূর্ণ গোপন', metricEn: 'Dual Sync', metricBn: 'ক্লাউড + লোকাল', titleEn: 'Encrypted Backup & Local Notes', titleBn: 'নিরাপদ ব্যাকআপ ও প্রাইভেট নোট', descEn: 'Keep shop ledgers synced in Firestore while sensitive quick notes stay strictly on your device.', descBn: 'ব্যবসার মূল হিসাব ক্লাউডে আর আপনার ব্যক্তিগত নোট থাকবে শুধুমাত্র আপনার ফোনে।', actionType: 'article', target: 'webart_cloud_backup' },
+    { id: 'card-editorial', imageUrl: 'preset:retail', tagEn: 'NO-CODE ADMIN', tagBn: 'অ্যাডমিন কন্ট্রোল', metricEn: 'EN + বাংলা', metricBn: 'ইংরেজি ও বাংলা', titleEn: 'Live Newspaper & Video CMS', titleBn: 'নিউজপেপার আর্টিকেল ও ভিডিও', descEn: 'Publish long bilingual notices with bold highlights and branded mid-article videos from Admin.', descBn: 'অ্যাডমিন অ্যাপ থেকেই বোল্ড টেক্সট ও মাঝখানে ভিডিওসহ দীর্ঘ নিউজ আর্টিকেল প্রকাশ করুন।', actionType: 'article', target: 'webart_release_2_27_21' }
+  ],
+  bentoCards: [
+    { id: 'b1', num: '01', titleEn: 'Zero-Wait Offline POS, Inventory & Service Ledger', titleBn: 'ইন্টারনেট ছাড়াই বিরতিহীন বিক্রি, স্টক ও সার্ভিস হিসাব', descEn: 'Record retail invoices, wholesale purchases, tailoring orders, and mobile repair tickets instantly even when mobile data drops out.', descBn: 'দোকানে ইন্টারনেট না থাকলেও দ্রুত বেচাকেনা, গোডাউনের স্টক, টেইলরিং অর্ডার ও সার্ভিসিংয়ের সম্পূর্ণ হিসাব নির্বিঘ্নে লিখে রাখুন।', statEn: '26 Integrated Business Modules', statBn: '২৬টি পূর্ণাঙ্গ ব্যবসায়িক মডিউল', spanWide: true },
+    { id: 'b2', num: '02', titleEn: 'Multi-Counter Staff Isolation', titleBn: 'কর্মচারীদের আলাদা রোল ও নিরাপত্তা', descEn: 'Grant cashiers and managers strictly scoped permissions while owner accounts keep full financial control.', descBn: 'ক্যাশিয়ার বা ম্যানেজার শুধু নির্ধারিত কাজ করতে পারবেন; মালিকের মূল লাভ-ক্ষতি ও গোপন হিসাব থাকবে সুরক্ষিত।', statEn: 'Role-Verified Access', statBn: 'রোল-ভিত্তিক নিয়ন্ত্রণ', spanWide: false },
+    { id: 'b3', num: '03', titleEn: 'BC AI Business Assistant', titleBn: 'BC AI স্মার্ট বিজনেস সহায়ক', descEn: 'Ask profit summaries, top selling products, or customer due insights anytime in English or Bengali.', descBn: 'বাংলা বা ইংরেজিতে যেকোনো সময় জেনে নিন আজকের লাভ, সেরা পণ্য কিংবা বকেয়া তালিকার বিশ্লেষণ।', statEn: 'Hybrid Online & Offline', statBn: 'অনলাইন ও অফলাইন মোড', spanWide: false },
+    { id: 'b4', num: '04', titleEn: 'Direct No-Code Website & Push Synchronization', titleBn: 'অ্যাডমিন অ্যাপ থেকেই ওয়েবসাইট ও পুশ নোটিশ নিয়ন্ত্রণ', descEn: 'Publish app version links, news articles, and priority push notifications with deep-linked buttons from your Admin console.', descBn: 'কোডিং ছাড়াই অ্যাডমিন প্যানেল থেকে ওয়েবসাইটের সব লেখা, ভিডিও, নতুন ভার্সনের ডাউনলোড লিংক ও পুশ অ্যালার্ট পাঠান।', statEn: 'Real-Time Firestore Sync', statBn: 'তাৎক্ষণিক রিয়েল-টাইম সিঙ্ক', spanWide: true }
+  ],
+  phoneSection: {
+    titleEn: 'Experience the Power of Business Controller App',
+    titleBn: 'হাতের মুঠোয় বিজনেস কন্ট্রোলার মোবাইল অ্যাপ',
+    subtitleEn: 'Tap any device screen below to inspect live command modules, instant push cards, and private notes.',
+    subtitleBn: 'নিচের যেকোনো ফোনের স্ক্রিনে ট্যাপ করে ড্যাশবোর্ড, নোটিফিকেশন ও অফলাইন নোটস যাচাই করুন।',
+    screens: [
+      { id: 'dash', labelEn: 'Daily Command', labelBn: 'মূল ড্যাশবোর্ড', badge: 'v2.27.21', headlineEn: 'Today Cash & Sales', headlineBn: 'আজকের মোট বিক্রি', amount: '৳ 84,650', subMetricEn: '+18.4% vs yesterday · 42 invoices', subMetricBn: 'গতকালের চেয়ে +১৮.৪% · ৪২টি মেমো', rows: [{ titleEn: 'Cash Counter #1', titleBn: 'ক্যাশ কাউন্টার ১', value: '৳ 52,400' }, { titleEn: 'Mobile Banking / bKash', titleBn: 'বিকাশ ও নগদ', value: '৳ 21,950' }, { titleEn: 'Credit Cleared Today', titleBn: 'আজকের বাকি আদায়', value: '৳ 10,300' }] },
+      { id: 'notif', labelEn: 'Push Notice', labelBn: 'পুশ নোটিশ', badge: 'FCM', headlineEn: 'New Update Ready', headlineBn: 'জরুরি নির্দেশনা', amount: 'Admin → User', subMetricEn: 'Delivered even when app closed', subMetricBn: 'অ্যাপ বন্ধ অবস্থায়ও পৌঁছেছে', rows: [{ titleEn: 'Headline', titleBn: 'শিরোনাম', value: 'v2.27.21 Live' }, { titleEn: 'Learn more ›', titleBn: 'বিস্তারিত দেখুন ›', value: 'Opens Update URL' }, { titleEn: 'Priority Channel', titleBn: 'চ্যানেল স্ট্যাটাস', value: 'High Alert' }] },
+      { id: 'notes', labelEn: 'My Notes', labelBn: 'আমার নোটস', badge: 'LOCAL', headlineEn: 'Offline Quick Memos', headlineBn: 'অফলাইন শপ নোট', amount: '100% Private', subMetricEn: 'Stored locally · Zero cloud leak', subMetricBn: 'ফোনের ভেতরেই সুরক্ষিত · অফলাইন', rows: [{ titleEn: 'Supplier Call @ 5 PM', titleBn: 'বিকেল ৫টায় সাপ্লায়ার কল', value: 'Pinned' }, { titleEn: 'Packing Tape Restock', titleBn: 'প্যাকিং টেপ অর্ডার', value: 'Ready' }, { titleEn: 'Counter Shift Handover', titleBn: 'শিফট হিসাব নোট', value: 'Private' }] }
+    ]
+  },
+  appLinks: {
+    apkVersion: '2.27.21',
+    apkDownloadUrl: '',
+    apkReleaseNotesEn: 'Includes native closed-app push notifications, clean white launch transition, Learn more notification actions, and offline My Notes.',
+    apkReleaseNotesBn: 'রয়েছে অ্যাপ বন্ধ থাকলেও তাৎক্ষণিক পুশ অ্যালার্ট, শুদ্ধ সাদা ওপেনিং স্ক্রিন, অ্যাকশন লিংক ও অফলাইন নোটস।',
+    userAppUrl: '/user-app',
+    playStoreUrl: '',
+    websiteBaseUrl: ''
+  },
+  support: {
+    email: 'businesscontrolerbc@gmail.com',
+    phone: '',
+    whatsapp: '',
+    facebookUrl: '',
+    youtubeUrl: '',
+    addressEn: 'Dhaka, Bangladesh',
+    addressBn: 'ঢাকা, বাংলাদেশ',
+    footerBioEn: 'Business Controller is engineered by Adyan to simplify daily sales, inventory tracking, customer reminders, and real-time operational notices.',
+    footerBioBn: 'আদ্যান (Adyan) নির্মিত বিজনেস কন্ট্রোলার—প্রতিদিনের বিক্রি, স্টক, বাকি আদায় এবং তাৎক্ষণিক নোটিফিকেশনের সম্পূর্ণ ডিজিটাল সমাধান।',
+    privacyEn: 'Business Controller (by Adyan) stores operational shop ledgers inside verified user workspaces. Direct management messages stay isolated 1-to-1, and offline My Notes stay strictly on your personal device.',
+    privacyBn: 'আদ্যান (Adyan)-এর বিজনেস কন্ট্রোলার আপনার প্রতিটি দোকানের হিসাব ও তথ্য নির্ধারিত ক্লাউড ডেটাবেসে আলাদা নিরাপত্তা স্তরে সংরক্ষণ করে। প্রাইভেট মেসেজ এবং অফলাইন নোটস সম্পূর্ণ গোপন থাকে।',
+    termsEn: 'Subscriptions and account services are operated under transparent verification guidelines. Store owners are responsible for regular backup exports and staff permission management.',
+    termsBn: 'সাবস্ক্রিপশন ও অ্যাকাউন্ট সেবা স্বচ্ছ যাচাইকরণ নীতিমালার অধীনে পরিচালিত হয়। ব্যবসার নিয়মিত ব্যাকআপ ও কর্মচারী অনুমতি পরিচালনা মালিকের তত্ত্বাবধানে থাকে।',
+    securityEn: 'All records are protected via Firebase Authentication, TLS transport encryption, and role-enforced Firestore security rules on dedicated database clusters.',
+    securityBn: 'প্রতিটি তথ্য Firebase নিরাপত্তা ব্যবস্থা, TLS এনক্রিপশন এবং রোল-ভিত্তিক ফায়ারবেস সিকিউরিটি রুলসের মাধ্যমে সুরক্ষিত।'
+  },
+  testimonials: [
+    { id: 'tm-1', nameEn: 'Mahmudul Hasan', nameBn: 'মাহমুদুল হাসান', roleEn: 'Owner, Hasan Electronics & Accessories', roleBn: 'স্বত্বাধিকারী, হাসান ইলেকট্রনিক্স অ্যান্ড অ্যাক্সেসরিজ', quoteEn: 'Customer due tracking and WhatsApp reminders cut our end-of-month collection follow-ups in half.', quoteBn: 'ক্রেতাদের বাকি হিসাব ও হোয়াটসঅ্যাপ রিমাইন্ডারের কারণে এখন মাস শেষে পাওনা টাকা আদায় অনেক সহজ হয়ে গেছে।' },
+    { id: 'tm-2', nameEn: 'Nusrat Jahan', nameBn: 'নুসরাত জাহান', roleEn: 'Founder, Craft & Textile Studio', roleBn: 'প্রতিষ্ঠাতা, ক্র্যাফট অ্যান্ড টেক্সটাইল স্টুডিও', quoteEn: 'Having tailoring orders, inventory counts, and daily cash balance together inside one clean app changed everything.', quoteBn: 'টেইলরিং অর্ডার, স্টক এবং প্রতিদিনের ক্যাশ এক অ্যাপেই থাকায় আলাদা খাতা মেইনটেইন করার চাপ একদম কমে গেছে।' },
+    { id: 'tm-3', nameEn: 'Tariqul Islam', nameBn: 'তারিকুল ইসলাম', roleEn: 'Manager, Metro Wholesale Depot', roleBn: 'ম্যানেজার, মেট্রো হোলসেল ডিপো', quoteEn: 'Even when our godown loses Wi-Fi for hours, sales entries never pause and sync cleanly as soon as network returns.', quoteBn: 'গোডাউনে ঘণ্টার পর ঘণ্টা ইন্টারনেট না থাকলেও বিক্রি ও স্টক এন্ট্রি থামে না, নেট পেলেই সব আপডেট হয়ে যায়।' }
+  ],
+  faqs: [
+    { id: 'faq-1', questionEn: 'Does Business Controller work without an internet connection?', questionBn: 'ইন্টারনেট না থাকলেও কি বিজনেস কন্ট্রোলার ব্যবহার করা যাবে?', answerEn: 'Yes. Sales, purchases, customer dues, stock checks, and My Notes work completely offline and sync cleanly when you reconnect.', answerBn: 'হ্যাঁ, বিক্রি, ক্রয়, বাকি হিসাব, স্টক ও আমার নোটস সম্পূর্ণ অফলাইনে কাজ করে এবং ইন্টারনেট চালু হওয়ামাত্রই নিরাপদে সিঙ্ক হয়।' },
+    { id: 'faq-2', questionEn: 'Will notifications arrive even if the Android app is closed?', questionBn: 'অ্যান্ড্রয়েড অ্যাপ বন্ধ থাকলেও কি নোটিফিকেশন আসবে?', answerEn: 'Yes. Starting from v2.27.21, native Firebase Cloud Messaging delivers important owner updates directly to your phone notification shade even when the app is closed.', answerBn: 'হ্যাঁ, ২.২৭.২১ ভার্সন থেকে অ্যাপ সম্পূর্ণ বন্ধ থাকলেও ফোনের নোটিফিকেশন বারে সরাসরি গুরুত্বপূর্ণ অ্যালার্ট ও অ্যাকশন বাটন পৌঁছে যায়।' },
+    { id: 'faq-3', questionEn: 'How do users update when Adyan releases a new APK file?', questionBn: 'নতুন আপডেট এলে ইউজাররা কীভাবে সহজে নতুন ফাইল পাবে?', answerEn: 'Admins can upload the new APK release URL once inside the Admin Panel Updates & Website Management tabs—every User App dashboard and this Official Website update automatically.', answerBn: 'অ্যাডমিন প্যানেলের আপডেট ও ওয়েবসাইট ম্যানেজমেন্টে নতুন লিংক বসিয়ে পাবলিশ করলেই প্রতিটি ইউজারের অ্যাপে ও এই ওয়েবসাইটে নতুন ডাউনলোড বাটন চলে আসবে।' }
+  ]
+});
+
+function normalizeWebsitePortalCfg(raw) {
+  const def = DEFAULT_WEBSITE_PORTAL_CFG();
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    brand: { ...def.brand, ...(r.brand || {}) },
+    sections: { ...def.sections, ...(r.sections || {}) },
+    sectionOrder: Array.isArray(r.sectionOrder) && r.sectionOrder.length ? r.sectionOrder : def.sectionOrder,
+    heroIntro: { ...def.heroIntro, ...(r.heroIntro || {}) },
+    tickerItems: Array.isArray(r.tickerItems) && r.tickerItems.length ? JSON.parse(JSON.stringify(r.tickerItems)) : def.tickerItems,
+    quickActions: Array.isArray(r.quickActions) && r.quickActions.length ? JSON.parse(JSON.stringify(r.quickActions)) : def.quickActions,
+    heroSlides: Array.isArray(r.heroSlides) && r.heroSlides.length ? JSON.parse(JSON.stringify(r.heroSlides)) : def.heroSlides,
+    showcaseCards: Array.isArray(r.showcaseCards) && r.showcaseCards.length ? JSON.parse(JSON.stringify(r.showcaseCards)) : def.showcaseCards,
+    bentoCards: Array.isArray(r.bentoCards) && r.bentoCards.length ? JSON.parse(JSON.stringify(r.bentoCards)) : def.bentoCards,
+    phoneSection: {
+      titleEn: r.phoneSection?.titleEn || def.phoneSection.titleEn,
+      titleBn: r.phoneSection?.titleBn || def.phoneSection.titleBn,
+      subtitleEn: r.phoneSection?.subtitleEn || def.phoneSection.subtitleEn,
+      subtitleBn: r.phoneSection?.subtitleBn || def.phoneSection.subtitleBn,
+      screens: Array.isArray(r.phoneSection?.screens) && r.phoneSection.screens.length ? JSON.parse(JSON.stringify(r.phoneSection.screens)) : def.phoneSection.screens
+    },
+    appLinks: { ...def.appLinks, ...(r.appLinks || {}) },
+    support: { ...def.support, ...(r.support || {}) },
+    testimonials: Array.isArray(r.testimonials) && r.testimonials.length ? JSON.parse(JSON.stringify(r.testimonials)) : def.testimonials,
+    faqs: Array.isArray(r.faqs) && r.faqs.length ? JSON.parse(JSON.stringify(r.faqs)) : def.faqs
+  };
+}
+
 const DEFAULT_CFG = () => ({
   branding: { appName: 'Business Controller', tagline: 'Simplify Your Business.', logoUrl: '', footerNote: 'Many Business, One Controller' },
   splashScreen: normalizeSplashScreenCfg({}),
+  websitePortal: DEFAULT_WEBSITE_PORTAL_CFG(),
   theme: { accent: '#1f6feb', header: '#0a1f4f', sidebar: '#0a1f4f' },
   features: { sales: true, prod: true, inv: true, pur: true, rep: true, tlr: true, cus: true, sup: true, ie: true, pay: true, rpt: true, emp: true, sub: true, dev: true, sync: true, notif: true },
   menuOrder: ['dash','sales','prod','inv','pur','rep','tlr','cus','sup','ie','pay','rpt','emp','biz','notes','dev','sync','sub','notif','bak','set','msg','calc','con','priv','abt'],
@@ -4761,7 +4896,7 @@ A.welcomeLive = DEFAULT_WELCOME_CFG();
 
 const BN_SEC = {
   Dashboard:'ড্যাশবোর্ড','User Management':'ব্যবহারকারী ব্যবস্থাপনা','Business Management':'ব্যবসা ব্যবস্থাপনা',
-  'User App Control':'ইউজার অ্যাপ নিয়ন্ত্রণ','Visual App Builder':'ভিজ্যুয়াল অ্যাপ বিল্ডার','Welcome Message Settings':'ওয়েলকাম মেসেজ সেটিংস','Splash Screen Management':'স্প্ল্যাশ স্ক্রিন ম্যানেজমেন্ট','Banner Management':'ব্যানার ব্যবস্থাপনা',
+  'User App Control':'ইউজার অ্যাপ নিয়ন্ত্রণ','Visual App Builder':'ভিজ্যুয়াল অ্যাপ বিল্ডার','Website Management':'ওয়েবসাইট ম্যানেজমেন্ট','Welcome Message Settings':'ওয়েলকাম মেসেজ সেটিংস','Splash Screen Management':'স্প্ল্যাশ স্ক্রিন ম্যানেজমেন্ট','Banner Management':'ব্যানার ব্যবস্থাপনা',
   'Feature Management':'ফিচার ও উইজেট বিল্ডার','Menu and Navigation':'মেনু ও নেভিগেশন','Theme and Design':'থিম ও ডিজাইন',
   'Content Management':'কনটেন্ট ও অ্যাবাউট','Language Management':'ভাষা ব্যবস্থাপনা','Privacy Policy':'প্রাইভেসি পলিসি',
   'Subscription Management':'সাবস্ক্রিপশন ব্যবস্থাপনা','Pricing Management':'মূল্য নির্ধারণ',
@@ -4783,7 +4918,7 @@ const TL = s => (lang === 'bn' && BN_SEC[s]) ? BN_SEC[s] : s;
 
 const SECTIONS = [
   ['Core', [['dashboard','Dashboard','🏠'],['users','User Management','👥'],['businesses','Business Management','🏢'],['bchl','BC HeartLink (BCHL)','🤝']]],
-  ['No-Code & UI', [['app_control','User App Control','🎛️'],['builder','Visual App Builder','🧱'],['welcome_settings','Welcome Message Settings','✨'],['splash_mgmt','Splash Screen Management','🪄'],['banners','Banner Management','🖼️'],['features','Feature Management','🧩'],['menus','Menu and Navigation','📑'],['theme','Theme and Design','🎨'],['content','Content Management','📝'],['languages','Language Management','🌐'],['privacy_policy','Privacy Policy','🔒']]],
+  ['No-Code & UI', [['website_mgmt','Website Management','🌍'],['app_control','User App Control','🎛️'],['builder','Visual App Builder','🧱'],['welcome_settings','Welcome Message Settings','✨'],['splash_mgmt','Splash Screen Management','🪄'],['banners','Banner Management','🖼️'],['features','Feature Management','🧩'],['menus','Menu and Navigation','📑'],['theme','Theme and Design','🎨'],['content','Content Management','📝'],['languages','Language Management','🌐'],['privacy_policy','Privacy Policy','🔒']]],
   ['Finance & Billing', [['subscriptions','Subscription Management','💎'],['pricing','Pricing Management','💲'],['payments','Payment Management','💳'],['coupons','Coupon and Offers','🏷️']]],
   ['Operations & Staff', [['devices','Device Management','📱'],['employees','Employee Management','🧑‍💼'],['announcements','Announcement Management','📢'],['notifications','Notification Management','🔔'],['updates','Updates & Maintenance','🚀'],['support','Support Management','🎫'],['analytics','Analytics & Reports','📊']]],
   ['Governance & Security', [['admins','Admin Management','🛡️'],['roles','Roles & Permissions','🔐'],['logs','Activity Logs','📜'],['security','Security Center','🚨'],['backup','Backup & Recovery','💾'],['settings','System Settings','⚙️'],['change_pass','Change Password','🔑']]],
@@ -4914,36 +5049,36 @@ function startAdminListeners() {
   // Priority fast-load for App Config Draft & Live (never wait behind heavy collection scans!)
   Promise.allSettled([
     F.getDoc(fbdoc('appConfigDrafts', 'current')).then(s => {
-      if (s.exists() && !__spDirty) {
+      if (s.exists() && !__spDirty && !(curSec === 'website_mgmt' && window.__wmDirty)) {
         const d = s.data(); delete d.updatedAt;
-        A.draft = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen) };
-        renderIf(['builder','app_control','splash_mgmt','features','menus','theme','content','languages','draft_publish','compare']);
+        A.draft = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen), websitePortal: normalizeWebsitePortalCfg(d.websitePortal) };
+        renderIf(['builder','website_mgmt','app_control','splash_mgmt','features','menus','theme','content','languages','draft_publish','compare']);
       }
     }),
     F.getDoc(fbdoc('appConfigPublished', 'live')).then(s => {
       if (s.exists()) {
         const d = s.data(); delete d.updatedAt;
-        A.live = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen) };
+        A.live = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen), websitePortal: normalizeWebsitePortalCfg(d.websitePortal) };
         try { localStorage.setItem('bc_app_cfg', JSON.stringify(A.live)); } catch {}
-        renderIf(['splash_mgmt','draft_publish','compare']);
+        renderIf(['website_mgmt','splash_mgmt','draft_publish','compare']);
       }
     })
   ]).catch(() => {});
   unsubs.push(F.onSnapshot(fbdoc('appConfigDrafts', 'current'), s => {
     if (s.exists()) {
       const d = s.data(); delete d.updatedAt;
-      if (!(curSec === 'splash_mgmt' && __spDirty)) {
-        A.draft = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen) };
-        renderIf(['builder','app_control','splash_mgmt','features','menus','theme','content','languages','draft_publish','compare']);
+      if (!(curSec === 'splash_mgmt' && __spDirty) && !(curSec === 'website_mgmt' && window.__wmDirty)) {
+        A.draft = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen), websitePortal: normalizeWebsitePortalCfg(d.websitePortal) };
+        renderIf(['builder','website_mgmt','app_control','splash_mgmt','features','menus','theme','content','languages','draft_publish','compare']);
       }
     }
   }, () => {}));
   unsubs.push(F.onSnapshot(fbdoc('appConfigPublished', 'live'), s => {
     if (s.exists()) {
       const d = s.data(); delete d.updatedAt;
-      A.live = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen) };
+      A.live = { ...DEFAULT_CFG(), ...d, splashScreen: normalizeSplashScreenCfg(d.splashScreen), websitePortal: normalizeWebsitePortalCfg(d.websitePortal) };
       try { localStorage.setItem('bc_app_cfg', JSON.stringify(A.live)); } catch {}
-      if (!(curSec === 'splash_mgmt' && __spDirty)) renderIf(['splash_mgmt','draft_publish','compare']);
+      if (!(curSec === 'splash_mgmt' && __spDirty) && !(curSec === 'website_mgmt' && window.__wmDirty)) renderIf(['website_mgmt','splash_mgmt','draft_publish','compare']);
     }
   }, () => {}));
 
@@ -4970,7 +5105,7 @@ function startAdminListeners() {
     subColl('coupons', x => { A.coupons = x; renderIf(['coupons']); });
     subColl('banners', x => { A.banners = x.filter(d => d.id !== '_preflight_rule_check'); renderIf(['dashboard','banners']); reconcileBannerSchedules().catch(() => {}); });
     subColl('bannerEvents', x => { A.bannerEvents = x; renderIf(['banners','analytics','updates']); });
-    subColl('announcements', x => { A.announcements = x; renderIf(['announcements']); });
+    subColl('announcements', x => { A.announcements = x; renderIf(['announcements','website_mgmt']); });
     subColl('releaseNotes', x => { A.releases = x.sort((a,b)=>(bnrMs(b.createdAtMs||b.publishAt||b.createdAt)||0)-(bnrMs(a.createdAtMs||a.publishAt||a.createdAt)||0)); renderIf(['updates']); });
     subColl('notifications', x => { A.notifications = x.sort((a,b)=>(b.createdAtMs||0)-(a.createdAtMs||0)); renderIf(['notifications']); });
     subColl('supportRequests', x => { A.supportRequests = x.sort((a,b)=>(b.createdAtMs||0)-(a.createdAtMs||0)); renderIf(['dashboard','support']); });
@@ -6934,6 +7069,7 @@ PG.notifications = () => {
     }
     return true;
   }).slice(0, 60);
+  const lmSt = (window.__nfLmState = window.__nfLmState || { enabled: false, label: 'Learn more', actionType: 'external_web', url: '', appDeepLink: '', fallbackStoreUrl: '', internalTarget: 'notif', customUrl: '' });
   return `<div class="card"><b>${esc(T('Send Notification to Users','ব্যবহারকারীকে নোটিফিকেশন পাঠান'))}</b>
     <div class="grid2">
       <label>${esc(T('Target Audience','লক্ষ্য ব্যবহারকারী গোষ্ঠী'))}
@@ -6949,8 +7085,44 @@ PG.notifications = () => {
         : aud === 'country' ? `<label>${esc(T('Country Code (e.g. BD, US, IN)','দেশের কোড (যেমন BD, US)'))}<input id="nf-ctry" value="${esc(window.__nfCtry||'BD')}" placeholder="BD"></label>`
         : `<div class="strip ok" style="margin-top:20px">${esc(T('Targeted recipients:','প্রাপক সংখ্যা:'))} <b>${estCount}</b></div>`}
     </div>
-    <label>${esc(T('Notification Title *','নোটিফিকেশন শিরোনাম *'))}<input id="nf-tt" placeholder="e.g. Payment Verified"></label>
-    <label>${esc(T('Message Body *','মূল বার্তা *'))}<textarea id="nf-bd"></textarea></label>
+    <label>${esc(T('Notification Title *','নোটিফিকেশন শিরোনাম *'))}<input id="nf-tt" value="${esc(window.__nfTitle||'')}" placeholder="e.g. New Update Live / গুরুত্বপূর্ণ নোটিশ"></label>
+    <label>${esc(T('Short Summary / Topic *','সংক্ষিপ্ত বার্তা / টপিক *'))}<textarea id="nf-bd" placeholder="Write a crisp summary shown on the notification card...">${esc(window.__nfBody||'')}</textarea></label>
+    <div style="border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0 10px;background:var(--bg)">
+      <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer">
+        <input type="checkbox" id="nf-lm-on" ${lmSt.enabled?'checked':''} style="width:auto;margin:0">
+        <b>${esc(T('Add "Learn more ›" Action Button (Optional)','নোটিফিকেশনে "Learn more ›" বাটন যুক্ত করুন (ঐচ্ছিক)'))}</b>
+      </label>
+      <div id="nf-lm-box" ${lmSt.enabled?'':'hidden'} style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)">
+        <div class="grid2">
+          <label>${esc(T('Button Text (e.g. Learn more)','বাটনের লেখা (যেমন Learn more / আরও জানুন)'))}<input id="nf-lm-lbl" maxlength="60" value="${esc(lmSt.label||'Learn more')}" placeholder="Learn more"></label>
+          <label>${esc(T('Action Type (Same as Banner Actions)','অ্যাকশন টাইপ (ব্যানারের মতোই)'))}
+            <select id="nf-lm-ac">
+              <option value="external_web"${lmSt.actionType==='external_web'?' selected':''}>A. External Website (https://...)</option>
+              <option value="external_app"${lmSt.actionType==='external_app'?' selected':''}>B. External App (Deep Link + Play Store Fallback)</option>
+              <option value="internal_nav"${lmSt.actionType==='internal_nav'?' selected':''}>C. Internal App Screen (All 26 Screens)</option>
+              <option value="custom_url"${lmSt.actionType==='custom_url'?' selected':''}>D. Custom URL / Deep Link</option>
+            </select>
+          </label>
+        </div>
+        <div id="nf-lm-w-web" ${lmSt.actionType==='external_web'?'':'hidden'}>
+          <label>${esc(T('Website Article / Details URL (https://...)','ওয়েবসাইট লিংক (https://...)'))}<input id="nf-lm-url" value="${esc(lmSt.url||'')}" placeholder="https://example.com/notice-details"></label>
+        </div>
+        <div id="nf-lm-w-app" ${lmSt.actionType==='external_app'?'':'hidden'}>
+          <label>App URI / Deep Link<input id="nf-lm-app" value="${esc(lmSt.appDeepLink||'')}" placeholder="whatsapp://... or intent://..."></label>
+          <label>Fallback Play Store / Website URL (https://...)<input id="nf-lm-fb" value="${esc(lmSt.fallbackStoreUrl||'')}" placeholder="https://play.google.com/store/apps/details?id=..."></label>
+        </div>
+        <div id="nf-lm-w-int" ${lmSt.actionType==='internal_nav'?'':'hidden'}>
+          <label>${esc(T('Target User App Screen','ইউজার অ্যাপের স্ক্রিন বেছে নিন'))}
+            <select id="nf-lm-int">
+              ${BANNER_CANONICAL_SCREENS.map(([k, lbl]) => `<option value="${k}"${lmSt.internalTarget===k?' selected':''}>${esc(lbl)} (${k})</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div id="nf-lm-w-cst" ${lmSt.actionType==='custom_url'?'':'hidden'}>
+          <label>Custom URL / Deep Link<input id="nf-lm-cst" value="${esc(lmSt.customUrl||'')}" placeholder="myapp://promo or ?invite=..."></label>
+        </div>
+      </div>
+    </div>
     <button class="b1" id="nf-send">${esc(T('Send Notification','নোটিফিকেশন পাঠান'))}${estCount!==null?` (${estCount})`:''}</button>
   </div>
   <div class="card">
@@ -6961,7 +7133,7 @@ PG.notifications = () => {
       </div>
     </div>
     <div class="tbl-wrap"><table><tr><th>${esc(T('Recipient Email & UID','প্রাপকের ইমেইল ও UID'))}</th><th>${esc(T('Title & Message','শিরোনাম ও বার্তা'))}</th><th>${esc(T('Read Status','পড়ার অবস্থা'))}</th></tr>
-      ${rows.map(n => { const u = um.get(n.userId) || {}; const em = displayAdminEmail(u.email || n.userEmail || n.readByEmail || '', n.userId, n.userId); const isRd = n.read === true; const rdTs = (n.readAt || n.readAtMs) ? ft(n.readAt || n.readAtMs) : ''; return `<tr><td><b>${esc(em)}</b><br><small style="color:var(--mu)"><code>${esc(n.userId)}</code></small></td><td><b>${esc(n.title)}</b><br><small>${esc(n.body)}</small></td><td><span class="bdg ${isRd?'ok':'wn'}">${esc(isRd ? T('Read','পড়া হয়েছে') : T('Unread','অপঠিত'))}</span>${isRd && rdTs ? `<br><small style="color:var(--mu)">${esc(rdTs)}</small>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="3">${esc(T('No matching notifications found.','কোনো নোটিফিকেশন পাওয়া যায়নি।'))}</td></tr>`}
+      ${rows.map(n => { const u = um.get(n.userId) || {}; const em = displayAdminEmail(u.email || n.userEmail || n.readByEmail || '', n.userId, n.userId); const isRd = n.read === true; const rdTs = (n.readAt || n.readAtMs) ? ft(n.readAt || n.readAtMs) : ''; const lmTag = n.learnMoreEnabled && n.clickActionType && n.clickActionType !== 'none' ? `<br><span class="bdg" style="margin-top:4px">🔗 ${esc(n.learnMoreLabel || 'Learn more')} (${esc(n.clickActionType)})</span>` : ''; return `<tr><td><b>${esc(em)}</b><br><small style="color:var(--mu)"><code>${esc(n.userId)}</code></small></td><td><b>${esc(n.title)}</b><br><small>${esc(n.body)}</small>${lmTag}</td><td><span class="bdg ${isRd?'ok':'wn'}">${esc(isRd ? T('Read','পড়া হয়েছে') : T('Unread','অপঠিত'))}</span>${isRd && rdTs ? `<br><small style="color:var(--mu)">${esc(rdTs)}</small>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="3">${esc(T('No matching notifications found.','কোনো নোটিফিকেশন পাওয়া যায়নি।'))}</td></tr>`}
     </table></div>
   </div>`;
 };
@@ -7452,6 +7624,488 @@ PG.change_pass = () => `<div class="card" style="max-width:480px">
     <button type="submit" class="b1" style="margin-top:4px">💾 ${esc(T('Update App Lock Password','অ্যাপ লক পাসওয়ার্ড আপডেট করুন'))}</button>
   </form>
 </div>`;
+
+const WM_SECTION_NAMES = {
+  ticker: { en: 'Breaking News Ticker', bn: 'ব্রেকিং নিউজ টিকার' },
+  quick: { en: 'Quick Action Pills', bn: 'কুইক অ্যাকশন শর্টকাট' },
+  hero: { en: 'Featured Hero Slider', bn: 'মূল ফিচার্ড স্লাইডার' },
+  coverflow: { en: '3D Feature Showcase Carousel', bn: '৩ডি ফিচার ক্যারোসেল' },
+  bento: { en: 'Capabilities Bento Grid', bn: 'সক্ষমতা ও মডিউল বেন্টো গ্রিড' },
+  articles: { en: 'Newspaper Articles & Video', bn: 'নিউজপেপার আর্টিকেল ও ভিডিও' },
+  phones: { en: '3D Phone Screen Showcase', bn: '৩ডি মোবাইল স্ক্রিন প্রদর্শনী' },
+  testimonials: { en: 'User Testimonials', bn: 'ব্যবহারকারী মতামত' },
+  faq: { en: 'FAQ Accordion', bn: 'সচরাচর জিজ্ঞাসা (FAQ)' }
+};
+
+const WM_SECTION_FLAG = {
+  ticker: 'showTicker',
+  quick: 'showQuickActions',
+  hero: 'showHeroSlider',
+  coverflow: 'showCoverflow',
+  bento: 'showBento',
+  articles: 'showArticles',
+  phones: 'showPhoneShowcase',
+  testimonials: 'showTestimonials',
+  faq: 'showFaq'
+};
+
+function wmBaseUrl(wp) {
+  const raw = String((wp?.appLinks?.websiteBaseUrl || A.draft?.versionConfig?.serverBaseUrl || A.live?.versionConfig?.serverBaseUrl || '')).trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^\s<>"']+/i.test(raw)) return raw;
+  const hs = String(location.hostname || '').toLowerCase();
+  if (location.protocol === 'https:' && hs !== 'appassets.androidplatform.net' && hs !== 'localhost' && hs !== '127.0.0.1') {
+    return location.origin;
+  }
+  return '';
+}
+
+function wmArticleDraftInit(art) {
+  if (!art) {
+    return {
+      id: '',
+      title: '',
+      status: 'published',
+      categoryEn: 'Official Notice',
+      categoryBn: 'অফিশিয়াল নোটিশ',
+      dateEn: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      dateBn: 'নতুন প্রকাশনা',
+      readTimeEn: '4 min read',
+      readTimeBn: '৪ মিনিটে পাঠযোগ্য',
+      sortOrder: 1,
+      featured: false,
+      headlineEn: '',
+      headlineBn: '',
+      subEn: '',
+      subBn: '',
+      coverUrl: 'preset:retail',
+      captionEn: '',
+      captionBn: '',
+      beforeEn: '',
+      afterEn: '',
+      takeawaysEn: '',
+      beforeBn: '',
+      afterBn: '',
+      takeawaysBn: '',
+      videoPlatform: 'none',
+      videoUrl: '',
+      videoTitleEn: '',
+      videoTitleBn: '',
+      videoDuration: '02:00',
+      videoFrameStyle: 'navy-cyan'
+    };
+  }
+  return {
+    id: String(art.id || ''),
+    title: String(art.title || ''),
+    status: art.status === 'draft' ? 'draft' : 'published',
+    categoryEn: String(art.meta?.categoryEn || 'Official Notice'),
+    categoryBn: String(art.meta?.categoryBn || 'অফিশিয়াল নোটিশ'),
+    dateEn: String(art.meta?.dateEn || 'Latest'),
+    dateBn: String(art.meta?.dateBn || 'সাম্প্রতিক'),
+    readTimeEn: String(art.meta?.readTimeEn || '4 min read'),
+    readTimeBn: String(art.meta?.readTimeBn || '৪ মিনিটে পাঠযোগ্য'),
+    sortOrder: Number.isFinite(Number(art.meta?.sortOrder)) ? Number(art.meta.sortOrder) : 10,
+    featured: Boolean(art.meta?.featured),
+    headlineEn: String(art.headline?.en || art.title || ''),
+    headlineBn: String(art.headline?.bn || ''),
+    subEn: String(art.headline?.subEn || art.body || ''),
+    subBn: String(art.headline?.subBn || ''),
+    coverUrl: String(art.cover?.url || 'preset:retail'),
+    captionEn: String(art.cover?.captionEn || ''),
+    captionBn: String(art.cover?.captionBn || ''),
+    beforeEn: String(art.contentEn?.beforeVideo || art.body || ''),
+    afterEn: String(art.contentEn?.afterVideo || ''),
+    takeawaysEn: String(art.contentEn?.takeawaysText || ''),
+    beforeBn: String(art.contentBn?.beforeVideo || ''),
+    afterBn: String(art.contentBn?.afterVideo || ''),
+    takeawaysBn: String(art.contentBn?.takeawaysText || ''),
+    videoPlatform: String(art.video?.platform || 'none'),
+    videoUrl: String(art.video?.url || ''),
+    videoTitleEn: String(art.video?.titleEn || ''),
+    videoTitleBn: String(art.video?.titleBn || ''),
+    videoDuration: String(art.video?.duration || '02:00'),
+    videoFrameStyle: String(art.video?.frameStyle || 'navy-cyan')
+  };
+}
+
+PG.website_mgmt = () => {
+  const wp = (A.draft.websitePortal = normalizeWebsitePortalCfg(A.draft.websitePortal));
+  const liveWp = normalizeWebsitePortalCfg(A.live.websitePortal);
+  const tab = (window.__wmTab = window.__wmTab || 'brand');
+  const isSynced = JSON.stringify(wp) === JSON.stringify(liveWp);
+  const webUrl = wmBaseUrl(wp);
+  const webArts = (A.announcements || [])
+    .filter(a => a && (a.kind === 'website_article' || typeof a.headline === 'object'))
+    .sort((a, b) => ((Number(a.meta?.sortOrder) || 50) - (Number(b.meta?.sortOrder) || 50)) || ((b.createdAtMs || 0) - (a.createdAtMs || 0)));
+
+  if (!window.__wmArtForm) window.__wmArtForm = wmArticleDraftInit(null);
+  const af = window.__wmArtForm;
+
+  const tabsHtml = [
+    ['brand', T('🎨 Brand, Header & Order', '🎨 ব্র্যান্ড, হেডার ও অর্ডার')],
+    ['sliders', T('🎞️ Sliders, Actions & Phones', '🎞️ স্লাইডার, অ্যাকশন ও ফোন')],
+    ['articles', T('📰 Newspaper Articles & Video', '📰 আর্টিকেল ও ভিডিও CMS')],
+    ['links', T('📱 APK, Support, FAQ & Legal', '📱 অ্যাপ লিংক, সাপোর্ট ও নীতি')],
+    ['publish', T('🚀 Live Publish & Sync', '🚀 লাইভ প্রকাশ ও সিঙ্ক')]
+  ].map(([id, lbl]) => `<button type="button" class="${tab === id ? 'b1' : 'b2'} wm-tab" data-tab="${id}">${esc(lbl)}</button>`).join('');
+
+  let bodyHtml = '';
+
+  if (tab === 'brand') {
+    bodyHtml = `
+    <div class="card">
+      <b>🎨 ${esc(T('Brand Identity & Header Configuration', 'ব্র্যান্ড পরিচিতি ও হেডার কনফিগারেশন'))}</b>
+      <p style="font-size:12px;color:var(--mu);margin:4px 0 10px">${esc(T('Controls the live fixed website header (identical in English & Bengali), colors, and company spelling across the portal.', 'লাইভ ওয়েবসাইটের ফিক্সড হেডার (ইংরেজি ও বাংলায় হুবহু একই ডিজাইন), ব্র্যান্ড রঙ এবং কোম্পানির নাম এখান থেকে নিয়ন্ত্রণ করুন।'))}</p>
+      <div class="grid2">
+        <label>${esc(T('Header Title (EN & BN)', 'হেডার টাইটেল (সব ভাষায় একই)'))}<input id="wm-b-title" value="${esc(wp.brand.title)}" maxlength="60"></label>
+        <label>${esc(T('Header Logo URL (/icons/bc-icon-512.png or https://...)', 'লোগো লিংক'))}<input id="wm-b-logo" value="${esc(wp.brand.logoUrl)}" placeholder="/icons/bc-icon-512.png"></label>
+        <label>${esc(T('Company Name (EN)', 'কোম্পানির নাম (ইংরেজি)'))}<input id="wm-b-coen" value="${esc(wp.brand.companyEn)}" placeholder="Adyan"></label>
+        <label>${esc(T('Company Name (BN)', 'কোম্পানির নাম (বাংলা)'))}<input id="wm-b-cobn" value="${esc(wp.brand.companyBn)}" placeholder="আদ্যান"></label>
+        <label>${esc(T('Primary Navy Hex Color', 'প্রাইমারি ব্র্যান্ড কালার'))}<input id="wm-b-pcol" type="color" value="${esc(/^#[0-9a-fA-F]{6}$/.test(wp.brand.primaryColor) ? wp.brand.primaryColor : '#002764')}"></label>
+        <label>${esc(T('Accent Highlight Hex Color', 'হাইলাইট অ্যাক্সেন্ট কালার'))}<input id="wm-b-acol" type="color" value="${esc(/^#[0-9a-fA-F]{6}$/.test(wp.brand.accentColor) ? wp.brand.accentColor : '#0284C7')}"></label>
+      </div>
+    </div>
+    <div class="card">
+      <b>✨ ${esc(T('Hero Intro Typography Strip', 'ওয়েবসাইটের শীর্ষ পরিচিতি ও শিরোনাম'))}</b>
+      <div class="grid2" style="margin-top:8px">
+        <label>${esc(T('Eyebrow Badge (EN)', 'ছোট ব্যাজ (ইংরেজি)'))}<input id="wm-hi-eyen" value="${esc(wp.heroIntro.eyebrowEn)}"></label>
+        <label>${esc(T('Eyebrow Badge (BN)', 'ছোট ব্যাজ (বাংলা)'))}<input id="wm-hi-eybn" value="${esc(wp.heroIntro.eyebrowBn)}"></label>
+        <label>${esc(T('Main Headline (EN)', 'মূল শিরোনাম (ইংরেজি)'))}<input id="wm-hi-hlen" value="${esc(wp.heroIntro.headlineEn)}"></label>
+        <label>${esc(T('Main Headline (BN)', 'মূল শিরোনাম (বাংলা)'))}<input id="wm-hi-hlbn" value="${esc(wp.heroIntro.headlineBn)}"></label>
+        <label>${esc(T('Subtitle (EN)', 'উপ-শিরোনাম (ইংরেজি)'))}<textarea id="wm-hi-sben">${esc(wp.heroIntro.subtitleEn)}</textarea></label>
+        <label>${esc(T('Subtitle (BN)', 'উপ-শিরোনাম (বাংলা)'))}<textarea id="wm-hi-sbbn">${esc(wp.heroIntro.subtitleBn)}</textarea></label>
+      </div>
+    </div>
+    <div class="card">
+      <b>🧩 ${esc(T('Website Section Visibility & Order', 'সেকশন চালু/বন্ধ ও ক্রম পরিবর্তন'))}</b>
+      <p style="font-size:12px;color:var(--mu);margin:4px 0 8px">${esc(T('Uncheck any block to hide it from the live portal, or use arrows to reorder top-to-bottom.', 'যেকোনো সেকশন লুকাতে বা উপরে-নিচে সাজাতে নিচের অপশনগুলো ব্যবহার করুন।'))}</p>
+      <div class="tbl-wrap"><table>
+        <tr><th>${esc(T('Visible', 'প্রদর্শন'))}</th><th>${esc(T('Website Section', 'ওয়েবসাইট সেকশন'))}</th><th>${esc(T('Order', 'ক্রম'))}</th></tr>
+        ${wp.sectionOrder.map((secKey, idx) => {
+          const flag = WM_SECTION_FLAG[secKey];
+          const nm = WM_SECTION_NAMES[secKey] || { en: secKey, bn: secKey };
+          const checked = flag ? wp.sections[flag] !== false : true;
+          return `<tr>
+            <td><input type="checkbox" class="wm-sec-tog" data-flag="${esc(flag || '')}" ${checked ? 'checked' : ''} style="width:auto"></td>
+            <td><b>${esc(T(nm.en, nm.bn))}</b><br><small style="color:var(--mu)"><code>${esc(secKey)}</code></small></td>
+            <td class="row" style="margin:0;gap:4px">
+              <button type="button" class="b2 wm-sec-mv" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" class="b2 wm-sec-mv" data-idx="${idx}" data-dir="1" ${idx === wp.sectionOrder.length - 1 ? 'disabled' : ''}>▼</button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </table></div>
+    </div>`;
+  } else if (tab === 'sliders') {
+    bodyHtml = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>📢 ${esc(T('Breaking Ticker Headlines', 'ব্রেকিং নিউজ টিকার'))} (${wp.tickerItems.length})</b><button type="button" class="b1" id="wm-add-tk">+ ${esc(T('Add Ticker', 'নতুন টিকার'))}</button></div>
+      <div class="tbl-wrap"><table><tr><th>${esc(T('Headline (EN / BN)', 'শিরোনাম (EN / BN)'))}</th><th>${esc(T('Action', 'লিংক'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.tickerItems.map((tk, i) => `<tr>
+          <td><b>${esc(tk.textEn)}</b><br><small style="color:var(--mu)">${esc(tk.textBn)}</small></td>
+          <td><span class="bdg">${esc(tk.actionType)}</span><br><small>${esc(tk.target || '—')}</small></td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-list-mv" data-list="tickerItems" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-list-mv" data-list="tickerItems" data-idx="${i}" data-dir="1" ${i===wp.tickerItems.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-tk" data-idx="${i}">✏️</button><button type="button" class="b3 wm-list-del" data-list="tickerItems" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>⚡ ${esc(T('Quick Action Strip Buttons', 'কুইক অ্যাকশন বাটনসমূহ'))} (${wp.quickActions.length})</b><button type="button" class="b1" id="wm-add-qa">+ ${esc(T('Add Quick Action', 'নতুন শর্টকাট'))}</button></div>
+      <div class="tbl-wrap"><table><tr><th>${esc(T('Button (EN / BN)', 'বাটন'))}</th><th>${esc(T('Icon & Target', 'আইকন ও লক্ষ্য'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.quickActions.map((qa, i) => `<tr>
+          <td><b>${esc(qa.labelEn)}</b><br><small style="color:var(--mu)">${esc(qa.labelBn)}</small></td>
+          <td><span class="bdg">${esc(qa.icon)}</span> → <span class="bdg">${esc(qa.actionType)}</span> <small>${esc(qa.target || '')}</small></td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-list-mv" data-list="quickActions" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-list-mv" data-list="quickActions" data-idx="${i}" data-dir="1" ${i===wp.quickActions.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-qa" data-idx="${i}">✏️</button><button type="button" class="b3 wm-list-del" data-list="quickActions" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>🖼️ ${esc(T('Featured Hero Slides', 'মূল স্লাইডার ব্যানার'))} (${wp.heroSlides.length})</b><button type="button" class="b1" id="wm-add-hs">+ ${esc(T('Add Slide', 'নতুন স্লাইড'))}</button></div>
+      <div class="tbl-wrap"><table><tr><th>${esc(T('Slide Headline', 'স্লাইডের শিরোনাম'))}</th><th>${esc(T('Image & CTA', 'ছবি ও বাটন'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.heroSlides.map((s, i) => `<tr>
+          <td><small class="bdg">${esc(s.kickerEn)}</small><br><b>${esc(s.titleEn)}</b><br><small style="color:var(--mu)">${esc(s.titleBn)}</small></td>
+          <td><small>🖼 <code>${esc(String(s.imageUrl).slice(0, 32))}</code></small><br><span class="bdg ok">${esc(s.ctaEn)}</span> → <small>${esc(s.actionType)}: ${esc(s.target || '—')}</small></td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-list-mv" data-list="heroSlides" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-list-mv" data-list="heroSlides" data-idx="${i}" data-dir="1" ${i===wp.heroSlides.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-hs" data-idx="${i}">✏️</button><button type="button" class="b3 wm-list-del" data-list="heroSlides" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>🎴 ${esc(T('3D Feature Showcase Cards', '৩ডি ফিচার কার্ডসমূহ'))} (${wp.showcaseCards.length})</b><button type="button" class="b1" id="wm-add-sc">+ ${esc(T('Add Card', 'নতুন কার্ড'))}</button></div>
+      <div class="tbl-wrap"><table><tr><th>${esc(T('Card Title (EN / BN)', 'কার্ড শিরোনাম'))}</th><th>${esc(T('Badge & Action', 'ব্যাজ ও লিংক'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.showcaseCards.map((c, i) => `<tr>
+          <td><b>${esc(c.titleEn)}</b><br><small style="color:var(--mu)">${esc(c.titleBn)}</small></td>
+          <td><span class="bdg">${esc(c.tagEn)}</span> · <small>${esc(c.metricEn)}</small><br><small>${esc(c.actionType)}: ${esc(c.target || '—')}</small></td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-list-mv" data-list="showcaseCards" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-list-mv" data-list="showcaseCards" data-idx="${i}" data-dir="1" ${i===wp.showcaseCards.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-sc" data-idx="${i}">✏️</button><button type="button" class="b3 wm-list-del" data-list="showcaseCards" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>🧱 ${esc(T('Capability Bento Grid Cards', 'সক্ষমতা বেন্টো কার্ডসমূহ'))} (${wp.bentoCards.length})</b><button type="button" class="b1" id="wm-add-bn">+ ${esc(T('Add Bento Card', 'নতুন বেন্টো কার্ড'))}</button></div>
+      <div class="tbl-wrap"><table><tr><th>${esc(T('No. & Title', 'নম্বর ও শিরোনাম'))}</th><th>${esc(T('Stat Badge', 'পরিসংখ্যান'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.bentoCards.map((b, i) => `<tr>
+          <td><b>${esc(b.num)} — ${esc(b.titleEn)}</b><br><small style="color:var(--mu)">${esc(b.titleBn)}</small></td>
+          <td><span class="bdg">${esc(b.statEn)}</span> ${b.spanWide ? '<span class="bdg ok">Wide</span>' : ''}</td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-list-mv" data-list="bentoCards" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-list-mv" data-list="bentoCards" data-idx="${i}" data-dir="1" ${i===wp.bentoCards.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-bn" data-idx="${i}">✏️</button><button type="button" class="b3 wm-list-del" data-list="bentoCards" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>📱 ${esc(T('3D Phone Mockup Showcase Screens', '৩ডি মোবাইল স্ক্রিন প্রদর্শনী'))} (${wp.phoneSection.screens.length})</b><button type="button" class="b1" id="wm-add-ph">+ ${esc(T('Add Phone Screen', 'নতুন স্ক্রিন'))}</button></div>
+      <div class="grid2">
+        <label>${esc(T('Phone Section Heading (EN)', 'সেকশন শিরোনাম (EN)'))}<input id="wm-ph-ten" value="${esc(wp.phoneSection.titleEn)}"></label>
+        <label>${esc(T('Phone Section Heading (BN)', 'সেকশন শিরোনাম (BN)'))}<input id="wm-ph-tbn" value="${esc(wp.phoneSection.titleBn)}"></label>
+        <label>${esc(T('Phone Section Subtitle (EN)', 'বর্ণনা (EN)'))}<input id="wm-ph-sen" value="${esc(wp.phoneSection.subtitleEn)}"></label>
+        <label>${esc(T('Phone Section Subtitle (BN)', 'বর্ণনা (BN)'))}<input id="wm-ph-sbn" value="${esc(wp.phoneSection.subtitleBn)}"></label>
+      </div>
+      <div class="tbl-wrap" style="margin-top:8px"><table><tr><th>${esc(T('Tab & Screen Headline', 'ট্যাব ও স্ক্রিন'))}</th><th>${esc(T('Highlight Metric', 'হাইলাইট'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.phoneSection.screens.map((ps, i) => `<tr>
+          <td><span class="bdg">${esc(ps.badge)}</span> <b>${esc(ps.labelEn)}</b> (${esc(ps.labelBn)})<br><small style="color:var(--mu)">${esc(ps.headlineEn)} · ${esc(ps.headlineBn)}</small></td>
+          <td><b>${esc(ps.amount)}</b><br><small>${(ps.rows||[]).length} rows</small></td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-ph-mv" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-ph-mv" data-idx="${i}" data-dir="1" ${i===wp.phoneSection.screens.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-ph" data-idx="${i}">✏️</button><button type="button" class="b3 wm-ph-del" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>`;
+  } else if (tab === 'articles') {
+    bodyHtml = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 8px">
+        <div>
+          <b>📰 ${esc(af.id ? T('Edit Newspaper Article', 'আর্টিকেল সম্পাদনা করুন') + ': ' + af.id : T('Compose New Newspaper Article & Video', 'নতুন দীর্ঘ নিউজ আর্টিকেল ও ভিডিও লিখুন'))}</b>
+          <p style="font-size:12px;color:var(--mu);margin:2px 0 0">${esc(T('Supports 5,000+ characters in English & Bengali, selective **Bold** highlights, and mid-article branded YouTube/Facebook/TikTok/Instagram/MP4 video.', 'ইংরেজি ও বাংলায় ৫,০০০+ অক্ষরের দীর্ঘ লেখা, নির্দিষ্ট শব্দ **বোল্ড** করা এবং অনুচ্ছেদের মাঝখানে ইউটিউব/ফেসবুক/টিকটক/MP4 ভিডিও যুক্ত করুন।'))}</p>
+        </div>
+        <div class="row" style="margin:0;gap:6px">
+          ${af.id ? `<button type="button" class="b2" id="wm-art-new">+ ${esc(T('New Blank Article', 'নতুন খালি আর্টিকেল'))}</button>` : ''}
+          ${webArts.length === 0 ? `<button type="button" class="b2" id="wm-art-seed">✨ ${esc(T('Seed 3 Starter Articles to Cloud', '৩টি প্রাথমিক আর্টিকেল ক্লাউডে যোগ করুন'))}</button>` : ''}
+        </div>
+      </div>
+      <div class="grid2">
+        <label>${esc(T('Short Registry Title (1-200 chars, required by DB) *', 'ডাটাবেস শিরোনাম (১-২০০ অক্ষর) *'))}<input id="wma-ttl" value="${esc(af.title)}" maxlength="200" placeholder="e.g. Business Controller v2.27.21 Released"></label>
+        <label>${esc(T('Publish Status', 'প্রকাশনা অবস্থা'))}
+          <select id="wma-st">
+            <option value="published" ${af.status==='published'?'selected':''}>${esc(T('Published Live on Website', 'ওয়েবসাইটে লাইভ প্রকাশ'))}</option>
+            <option value="draft" ${af.status==='draft'?'selected':''}>${esc(T('Draft (Hidden from Public)', 'খসড়া (গোপন থাকবে)'))}</option>
+          </select>
+        </label>
+        <label>${esc(T('Article Headline (EN) *', 'আর্টিকেল হেডলাইন (ইংরেজি) *'))}<input id="wma-hen" value="${esc(af.headlineEn)}"></label>
+        <label>${esc(T('Article Headline (BN)', 'আর্টিকেল হেডলাইন (বাংলা)'))}<input id="wma-hbn" value="${esc(af.headlineBn)}"></label>
+        <label>${esc(T('Subheadline / Summary (EN)', 'উপ-শিরোনাম / সারাংশ (EN)'))}<input id="wma-sen" value="${esc(af.subEn)}"></label>
+        <label>${esc(T('Subheadline / Summary (BN)', 'উপ-শিরোনাম / সারাংশ (BN)'))}<input id="wma-sbn" value="${esc(af.subBn)}"></label>
+        <label>${esc(T('Category (EN)', 'বিভাগ (EN)'))}<input id="wma-caten" value="${esc(af.categoryEn)}"></label>
+        <label>${esc(T('Category (BN)', 'বিভাগ (BN)'))}<input id="wma-catbn" value="${esc(af.categoryBn)}"></label>
+        <label>${esc(T('Date Label (EN)', 'তারিখ (EN)'))}<input id="wma-dten" value="${esc(af.dateEn)}"></label>
+        <label>${esc(T('Date Label (BN)', 'তারিখ (BN)'))}<input id="wma-dtbn" value="${esc(af.dateBn)}"></label>
+        <label>${esc(T('Read Time (EN)', 'পড়ার সময় (EN)'))}<input id="wma-rten" value="${esc(af.readTimeEn)}"></label>
+        <label>${esc(T('Read Time (BN)', 'পড়ার সময় (BN)'))}<input id="wma-rtbn" value="${esc(af.readTimeBn)}"></label>
+        <label>${esc(T('Sort Order (lower appears first)', 'ক্রম (ছোট সংখ্যা আগে দেখাবে)'))}<input id="wma-ord" type="number" value="${esc(String(af.sortOrder))}"></label>
+        <label class="perm-item" style="margin-top:20px"><input type="checkbox" id="wma-feat" ${af.featured?'checked':''}> ${esc(T('Feature as Lead Newspaper Headline', 'প্রধান লিড আর্টিকেল হিসেবে দেখান'))}</label>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <label>${esc(T('Cover Image URL (or preset:retail / preset:warehouse / preset:team)', 'কভার ছবি URL বা প্রিসেট'))}
+          <div class="row" style="margin:4px 0 0;gap:4px">
+            <input id="wma-cov" value="${esc(af.coverUrl)}" style="flex:1">
+            <button type="button" class="b2 wm-cov-pre" data-v="preset:retail">Retail</button>
+            <button type="button" class="b2 wm-cov-pre" data-v="preset:warehouse">Stock</button>
+            <button type="button" class="b2 wm-cov-pre" data-v="preset:team">Team</button>
+          </div>
+        </label>
+        <div></div>
+        <label>${esc(T('Photo Caption (EN)', 'ছবির ক্যাপশন (EN)'))}<input id="wma-capen" value="${esc(af.captionEn)}"></label>
+        <label>${esc(T('Photo Caption (BN)', 'ছবির ক্যাপশন (BN)'))}<input id="wma-capbn" value="${esc(af.captionBn)}"></label>
+      </div>
+
+      <div style="margin-top:12px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)">
+        <b>🎬 ${esc(T('Mid-Article Branded Video Embed (Placed Between Paragraphs)', 'আর্টিকেলের মাঝখানের ব্র্যান্ডেড ভিডিও বক্স'))}</b>
+        <div class="grid2" style="margin-top:8px">
+          <label>${esc(T('Video Platform', 'ভিডিও প্ল্যাটফর্ম'))}
+            <select id="wma-vp">
+              <option value="none" ${af.videoPlatform==='none'?'selected':''}>${esc(T('None / Built-in BC Demo Clip', 'কোনোটি নয় / বিল্ট-ইন ডেমো'))}</option>
+              <option value="youtube" ${af.videoPlatform==='youtube'?'selected':''}>YouTube (Watch / Shorts / youtu.be)</option>
+              <option value="facebook" ${af.videoPlatform==='facebook'?'selected':''}>Facebook Video / Reel</option>
+              <option value="tiktok" ${af.videoPlatform==='tiktok'?'selected':''}>TikTok Video</option>
+              <option value="instagram" ${af.videoPlatform==='instagram'?'selected':''}>Instagram Reel / Post</option>
+              <option value="mp4" ${af.videoPlatform==='mp4'?'selected':''}>Direct MP4 / Custom Video URL</option>
+            </select>
+          </label>
+          <label>${esc(T('Video Frame Design', 'ভিডিও ফ্রেমের ডিজাইন'))}
+            <select id="wma-vf">
+              <option value="navy-cyan" ${af.videoFrameStyle==='navy-cyan'?'selected':''}>BC Navy & Cyan Frame</option>
+              <option value="dark-obsidian" ${af.videoFrameStyle==='dark-obsidian'?'selected':''}>Dark Obsidian Studio Frame</option>
+              <option value="cobalt-glass" ${af.videoFrameStyle==='cobalt-glass'?'selected':''}>Cobalt Glass Frame</option>
+            </select>
+          </label>
+          <label>${esc(T('Video URL (https://...)', 'ভিডিও লিংক (https://...)'))}<input id="wma-vu" value="${esc(af.videoUrl)}" placeholder="https://youtube.com/watch?v=..."></label>
+          <label>${esc(T('Duration Badge (e.g. 02:18)', 'সময়কাল (যেমন ০২:১৮)'))}<input id="wma-vdur" value="${esc(af.videoDuration)}" placeholder="02:18"></label>
+          <label>${esc(T('Video Title (EN)', 'ভিডিও শিরোনাম (EN)'))}<input id="wma-vten" value="${esc(af.videoTitleEn)}"></label>
+          <label>${esc(T('Video Title (BN)', 'ভিডিও শিরোনাম (BN)'))}<input id="wma-vtbn" value="${esc(af.videoTitleBn)}"></label>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="row" style="justify-content:space-between;margin:0 0 6px">
+          <b>✍️ ${esc(T('English Article Body — Unlimited Length (Wrap bold text with **...**)', 'ইংরেজি মূল লেখা (যত ইচ্ছা লাইন লিখুন, **মোটা** করতে সিলেক্ট করে [B] চাপুন)'))}</b>
+        </div>
+        <div class="row" style="gap:6px;margin:0 0 4px">
+          <button type="button" class="b2 wm-bold-btn" data-target="wma-ben"><b>B</b> ${esc(T('Bold Selection (Before Video)', 'সিলেক্ট অংশ বোল্ড (উপরে)'))}</button>
+          <button type="button" class="b2 wm-prev-btn" data-src="wma-ben" data-out="wma-pben">👁 ${esc(T('Toggle Bold Preview', 'বোল্ড প্রিভিউ দেখুন'))}</button>
+        </div>
+        <label>${esc(T('Paragraphs BEFORE Mid-Article Video (use blank line between paragraphs)', 'ভিডিওর উপরের অংশ'))}<textarea id="wma-ben" rows="7" style="min-height:140px">${esc(af.beforeEn)}</textarea></label>
+        <div id="wma-pben" class="strip" hidden style="white-space:pre-wrap;display:block;line-height:1.6"></div>
+
+        <div class="row" style="gap:6px;margin:8px 0 4px">
+          <button type="button" class="b2 wm-bold-btn" data-target="wma-aen"><b>B</b> ${esc(T('Bold Selection (After Video)', 'সিলেক্ট অংশ বোল্ড (নিচে)'))}</button>
+          <button type="button" class="b2 wm-prev-btn" data-src="wma-aen" data-out="wma-paen">👁 ${esc(T('Toggle Bold Preview', 'বোল্ড প্রিভিউ দেখুন'))}</button>
+        </div>
+        <label>${esc(T('Paragraphs AFTER Mid-Article Video (Optional)', 'ভিডিওর নিচের অংশ (ঐচ্ছিক)'))}<textarea id="wma-aen" rows="6" style="min-height:120px">${esc(af.afterEn)}</textarea></label>
+        <div id="wma-paen" class="strip" hidden style="white-space:pre-wrap;display:block;line-height:1.6"></div>
+        <label>${esc(T('Key Takeaways Bullets EN (One per line)', 'মূল সারাংশ পয়েন্ট EN (প্রতি লাইনে একটি)'))}<textarea id="wma-tken" rows="3">${esc(af.takeawaysEn)}</textarea></label>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="row" style="justify-content:space-between;margin:0 0 6px">
+          <b>✍️ ${esc(T('Bengali Article Body — Unlimited Length', 'বাংলা মূল লেখা (ভিডিওর আগে ও পরে)'))}</b>
+        </div>
+        <div class="row" style="gap:6px;margin:0 0 4px">
+          <button type="button" class="b2 wm-bold-btn" data-target="wma-bbn"><b>B</b> ${esc(T('Bold Selection (বাংলা - উপরে)', 'বোল্ড করুন (ভিডিওর আগে)'))}</button>
+          <button type="button" class="b2 wm-prev-btn" data-src="wma-bbn" data-out="wma-pbbn">👁 ${esc(T('Toggle Bold Preview', 'বোল্ড প্রিভিউ'))}</button>
+        </div>
+        <label>${esc(T('Paragraphs BEFORE Mid-Article Video (বাংলা)', 'ভিডিওর উপরের বাংলা অংশ'))}<textarea id="wma-bbn" rows="7" style="min-height:140px">${esc(af.beforeBn)}</textarea></label>
+        <div id="wma-pbbn" class="strip" hidden style="white-space:pre-wrap;display:block;line-height:1.6"></div>
+
+        <div class="row" style="gap:6px;margin:8px 0 4px">
+          <button type="button" class="b2 wm-bold-btn" data-target="wma-abn"><b>B</b> ${esc(T('Bold Selection (বাংলা - নিচে)', 'বোল্ড করুন (ভিডিওর পরে)'))}</button>
+          <button type="button" class="b2 wm-prev-btn" data-src="wma-abn" data-out="wma-pabn">👁 ${esc(T('Toggle Bold Preview', 'বোল্ড প্রিভিউ'))}</button>
+        </div>
+        <label>${esc(T('Paragraphs AFTER Mid-Article Video (বাংলা, ঐচ্ছিক)', 'ভিডিওর নিচের বাংলা অংশ'))}<textarea id="wma-abn" rows="6" style="min-height:120px">${esc(af.afterBn)}</textarea></label>
+        <div id="wma-pabn" class="strip" hidden style="white-space:pre-wrap;display:block;line-height:1.6"></div>
+        <label>${esc(T('Key Takeaways Bullets BN (One per line)', 'মূল সারাংশ পয়েন্ট বাংলা (প্রতি লাইনে একটি)'))}<textarea id="wma-tkbn" rows="3">${esc(af.takeawaysBn)}</textarea></label>
+      </div>
+
+      <div class="row" style="margin-top:12px;gap:8px">
+        <button type="button" class="b1" id="wm-art-save">🚀 ${esc(af.id ? T('Save Changes to Cloud Article', 'আর্টিকেল আপডেট সেভ করুন') : T('Publish New Article Live', 'নতুন আর্টিকেল লাইভ প্রকাশ করুন'))}</button>
+        <button type="button" class="b2" id="wm-art-clr">🧹 ${esc(T('Reset Composer', 'ফর্ম খালি করুন'))}</button>
+      </div>
+    </div>
+
+    <div class="card tbl-wrap">
+      <b>📚 ${esc(T('Published & Draft Website Articles', 'প্রকাশিত ও খসড়া ওয়েবসাইট আর্টিকেলসমূহ'))} (${webArts.length})</b>
+      <table>
+        <tr><th>${esc(T('Order & Status', 'ক্রম ও অবস্থা'))}</th><th>${esc(T('Headline & Category', 'শিরোনাম ও বিভাগ'))}</th><th>${esc(T('Direct Link & Video', 'ডাইরেক্ট লিংক ও ভিডিও'))}</th><th>${esc(T('Actions', 'কার্যক্রম'))}</th></tr>
+        ${webArts.map(a => {
+          const directUrl = (webUrl ? webUrl : '') + '/?article=' + a.id;
+          return `<tr>
+            <td><b>#${esc(String(a.meta?.sortOrder ?? 50))}</b> ${a.meta?.featured ? '<span class="bdg ok">★ Lead</span>' : ''}<br><span class="bdg ${a.status==='published'?'ok':'wn'}">${esc(a.status)}</span></td>
+            <td><b>${esc(a.headline?.en || a.title)}</b><br><small style="color:var(--mu)">${esc(a.headline?.bn || '')}</small><br><small class="bdg">${esc(a.meta?.categoryEn || 'Notice')}</small></td>
+            <td><code style="font-size:11px">/?article=${esc(a.id)}</code><br><small>🎬 ${esc(a.video?.platform || 'none')}</small></td>
+            <td class="row" style="margin:0;gap:4px">
+              <button type="button" class="b2 wm-art-ed" data-id="${esc(a.id)}">✏️ ${esc(T('Edit', 'সম্পাদনা'))}</button>
+              <button type="button" class="b2 wm-art-cp" data-url="${esc(directUrl)}">🔗 ${esc(T('Copy Link', 'লিংক কপি'))}</button>
+              <button type="button" class="b3 wm-art-del" data-id="${esc(a.id)}">🗑</button>
+            </td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="4">${esc(T('No custom cloud articles published yet. Website currently displays the 3 curated starter stories — click "Seed 3 Starter Articles to Cloud" above to edit them directly, or publish a new article!', 'ক্লাউডে এখনো কোনো কাস্টম আর্টিকেল নেই। ওয়েবসাইটে এখন ৩টি ডিফল্ট আর্টিকেল দেখাচ্ছে — উপরের বোতামে ক্লিক করে সেগুলো ক্লাউডে আনুন বা নতুন আর্টিকেল লিখুন!'))}</td></tr>`}
+      </table>
+    </div>`;
+  } else if (tab === 'links') {
+    bodyHtml = `
+    <div class="card">
+      <b>📱 ${esc(T('App Download, APK URL & Live Portal Links', 'অ্যাপ ডাউনলোড, APK লিংক ও পোর্টাল ইউআরএল'))}</b>
+      <div class="grid2" style="margin-top:8px">
+        <label>${esc(T('Displayed APK Version', 'APK ভার্সন'))}<input id="wm-al-ver" value="${esc(wp.appLinks.apkVersion)}" placeholder="2.27.21"></label>
+        <label>${esc(T('Direct APK / GitHub Release URL (https://...)', 'ডাইরেক্ট APK ডাউনলোড লিংক (https://...)'))}<input id="wm-al-apk" value="${esc(wp.appLinks.apkDownloadUrl)}" placeholder="https://.../Business-Controller.apk"></label>
+        <label>${esc(T('User Web App Path / URL', 'ইউজার ওয়েব অ্যাপ লিংক'))}<input id="wm-al-usr" value="${esc(wp.appLinks.userAppUrl)}" placeholder="/user-app"></label>
+        <label>${esc(T('Play Store URL (Optional)', 'প্লে-স্টোর লিংক (ঐচ্ছিক)'))}<input id="wm-al-ps" value="${esc(wp.appLinks.playStoreUrl)}" placeholder="https://play.google.com/..."></label>
+        <label>${esc(T('Official Website Public URL (https://...)', 'ওয়েবসাইটের আসল HTTPS লিংক'))}
+          <div class="row" style="margin:4px 0 0;gap:6px">
+            <input id="wm-al-web" value="${esc(wp.appLinks.websiteBaseUrl)}" placeholder="https://your-site.run.app" style="flex:1">
+            <button type="button" class="b2" id="wm-fill-web">🌐 ${esc(T('Use Current URL', 'বর্তমান লিংক নিন'))}</button>
+          </div>
+        </label>
+        <div></div>
+        <label>${esc(T('Release Highlights Shown in Download Modal (EN)', 'ডাউনলোড পপআপে আপডেট তথ্য (EN)'))}<textarea id="wm-al-nen">${esc(wp.appLinks.apkReleaseNotesEn)}</textarea></label>
+        <label>${esc(T('Release Highlights Shown in Download Modal (BN)', 'ডাউনলোড পপআপে আপডেট তথ্য (BN)'))}<textarea id="wm-al-nbn">${esc(wp.appLinks.apkReleaseNotesBn)}</textarea></label>
+      </div>
+    </div>
+    <div class="card">
+      <b>📞 ${esc(T('Support Desk, Social Channels & Legal Modals', 'সাপোর্ট যোগাযোগ, সোশ্যাল লিংক ও নীতিমালা'))}</b>
+      <div class="grid2" style="margin-top:8px">
+        <label>${esc(T('Support Email', 'সাপোর্ট ইমেইল'))}<input id="wm-sp-em" value="${esc(wp.support.email)}"></label>
+        <label>${esc(T('Support Phone', 'হেল্পলাইন নম্বর'))}<input id="wm-sp-ph" value="${esc(wp.support.phone)}"></label>
+        <label>${esc(T('WhatsApp Link / Number (https://wa.me/...)', 'হোয়াটসঅ্যাপ লিংক'))}<input id="wm-sp-wa" value="${esc(wp.support.whatsapp)}"></label>
+        <label>${esc(T('Facebook Page URL', 'ফেসবুক পেজ লিংক'))}<input id="wm-sp-fb" value="${esc(wp.support.facebookUrl)}"></label>
+        <label>${esc(T('YouTube Channel URL', 'ইউটিউব চ্যানেল লিংক'))}<input id="wm-sp-yt" value="${esc(wp.support.youtubeUrl)}"></label>
+        <div></div>
+        <label>${esc(T('Address (EN)', 'ঠিকানা (EN)'))}<input id="wm-sp-aen" value="${esc(wp.support.addressEn)}"></label>
+        <label>${esc(T('Address (BN)', 'ঠিকানা (BN)'))}<input id="wm-sp-abn" value="${esc(wp.support.addressBn)}"></label>
+        <label>${esc(T('Footer About Bio (EN)', 'ফুটার পরিচিতি (EN)'))}<textarea id="wm-sp-ben">${esc(wp.support.footerBioEn)}</textarea></label>
+        <label>${esc(T('Footer About Bio (BN)', 'ফুটার পরিচিতি (BN)'))}<textarea id="wm-sp-bbn">${esc(wp.support.footerBioBn)}</textarea></label>
+        <label>${esc(T('Privacy Policy Text (EN)', 'প্রাইভেসি পলিসি (EN)'))}<textarea id="wm-sp-pen">${esc(wp.support.privacyEn)}</textarea></label>
+        <label>${esc(T('Privacy Policy Text (BN)', 'প্রাইভেসি পলিসি (BN)'))}<textarea id="wm-sp-pbn">${esc(wp.support.privacyBn)}</textarea></label>
+        <label>${esc(T('Terms of Service (EN)', 'ব্যবহারের শর্তাবলী (EN)'))}<textarea id="wm-sp-ten">${esc(wp.support.termsEn)}</textarea></label>
+        <label>${esc(T('Terms of Service (BN)', 'ব্যবহারের শর্তাবলী (BN)'))}<textarea id="wm-sp-tbn">${esc(wp.support.termsBn)}</textarea></label>
+        <label>${esc(T('Cloud Security Statement (EN)', 'ক্লাউড নিরাপত্তা তথ্য (EN)'))}<textarea id="wm-sp-sen">${esc(wp.support.securityEn)}</textarea></label>
+        <label>${esc(T('Cloud Security Statement (BN)', 'ক্লাউড নিরাপত্তা তথ্য (BN)'))}<textarea id="wm-sp-sbn">${esc(wp.support.securityBn)}</textarea></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>💬 ${esc(T('Customer Testimonials', 'গ্রাহক মতামত'))} (${wp.testimonials.length})</b><button type="button" class="b1" id="wm-add-tm">+ ${esc(T('Add Testimonial', 'নতুন মতামত'))}</button></div>
+      <div class="tbl-wrap"><table><tr><th>${esc(T('Person & Shop', 'নাম ও প্রতিষ্ঠান'))}</th><th>${esc(T('Quote (EN / BN)', 'মতামত'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.testimonials.map((tm, i) => `<tr>
+          <td><b>${esc(tm.nameEn)}</b> (${esc(tm.nameBn)})<br><small style="color:var(--mu)">${esc(tm.roleEn)}</small></td>
+          <td><small>${esc(tm.quoteEn)}</small><br><small style="color:var(--mu)">${esc(tm.quoteBn)}</small></td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-list-mv" data-list="testimonials" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-list-mv" data-list="testimonials" data-idx="${i}" data-dir="1" ${i===wp.testimonials.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-tm" data-idx="${i}">✏️</button><button type="button" class="b3 wm-list-del" data-list="testimonials" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin:0 0 8px"><b>❓ ${esc(T('FAQ Questions & Answers', 'প্রশ্নোত্তর (FAQ)'))} (${wp.faqs.length})</b><button type="button" class="b1" id="wm-add-fq">+ ${esc(T('Add FAQ', 'নতুন প্রশ্ন'))}</button></div>
+      <div class="tbl-wrap"><table><tr><th>${esc(T('Question (EN / BN)', 'প্রশ্ন'))}</th><th>${esc(T('Answer Summary', 'উত্তর'))}</th><th>${esc(T('Controls', 'নিয়ন্ত্রণ'))}</th></tr>
+        ${wp.faqs.map((fq, i) => `<tr>
+          <td><b>${esc(fq.questionEn)}</b><br><small style="color:var(--mu)">${esc(fq.questionBn)}</small></td>
+          <td><small>${esc(fq.answerEn.slice(0, 90))}</small></td>
+          <td class="row" style="margin:0;gap:4px"><button type="button" class="b2 wm-list-mv" data-list="faqs" data-idx="${i}" data-dir="-1" ${i===0?'disabled':''}>▲</button><button type="button" class="b2 wm-list-mv" data-list="faqs" data-idx="${i}" data-dir="1" ${i===wp.faqs.length-1?'disabled':''}>▼</button><button type="button" class="b2 wm-ed-fq" data-idx="${i}">✏️</button><button type="button" class="b3 wm-list-del" data-list="faqs" data-idx="${i}">🗑</button></td>
+        </tr>`).join('')}
+      </table></div>
+    </div>`;
+  } else {
+    bodyHtml = `
+    <div class="card">
+      <b>🚀 ${esc(T('Live Website Sync & Publishing Control', 'লাইভ ওয়েবসাইট প্রকাশ ও সিঙ্ক নিয়ন্ত্রণ'))}</b>
+      <div class="strip ${isSynced ? 'ok' : 'wn'}" style="margin-top:8px">
+        <span>${isSynced ? '✅ ' + esc(T('Live Public Website is 100% synced with your Draft.', 'পাবলিক ওয়েবসাইট আপনার বর্তমান ড্রাফটের সাথে শতভাগ সিঙ্ক করা আছে।')) : '⚠️ ' + esc(T('You have unpublished Website Draft changes.', 'ড্রাফটে এমন কিছু পরিবর্তন আছে যা এখনো লাইভ ওয়েবসাইটে প্রকাশ করা হয়নি।'))}</span>
+      </div>
+      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+        <button type="button" class="b2" id="wm-sv-dr">💾 ${esc(T('Save Website Draft to Cloud', 'ওয়েবসাইট ড্রাফট সেভ করুন'))}</button>
+        <button type="button" class="b1" id="wm-pub">🚀 ${esc(T('Save & Publish Website Live', 'সেভ করে লাইভ ওয়েবসাইটে প্রকাশ করুন'))}</button>
+        <button type="button" class="b2" id="wm-rev">${esc(T('Revert Draft to Live', 'লাইভ অবস্থা ফিরিয়ে আনুন'))}</button>
+        <button type="button" class="b3" id="wm-rst">${esc(T('Reset Website Defaults', 'ডিফল্ট ডিজাইনে ফিরুন'))}</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>📖 ${esc(T('Quick Guide: How Website, Admin & User App Stay Linked', 'সংক্ষিপ্ত গাইড: ওয়েবসাইট, অ্যাডমিন ও ইউজার অ্যাপ সিঙ্ক নিয়ম'))}</b>
+      <ol style="font-size:13px;line-height:1.7;margin:8px 0 0;padding-left:20px;color:var(--tx)">
+        <li>${esc(T('Edit Brand, Section Order, Hero Slides, Quick Actions, APK Link, or Support info inside these tabs, then click "Save & Publish Website Live". Your changes appear immediately on "/" for all visitors.', 'উপরের ট্যাবগুলোতে ব্র্যান্ড, স্লাইডার, কুইক অ্যাকশন, সাপোর্ট বা APK লিংক বদলে "Save & Publish Website Live" চাপলেই "/" ওয়েবসাইটে সাথে সাথে লাইভ আপডেট হয়ে যাবে।'))}</li>
+        <li>${esc(T('Every Newspaper Article written under "Newspaper Articles & Video" creates a permanent shareable URL like /?article=webart_... which can also be pasted as a Notification "Learn more" button!', 'আর্টিকেল ট্যাবে লেখা প্রতিটি নিউজপেপার আর্টিকেলের একটি স্থায়ী /?article=... লিংক তৈরি হয়—যেটি আপনি নোটিফিকেশনের "Learn more" বাটনে বসিয়ে ইউজারদের পাঠাতে পারবেন।'))}</li>
+        <li>${esc(T('Updating APK Version & Download URL here (or in Updates & Maintenance) automatically updates the Download button on your Website.', 'এখানে বা Updates & Maintenance ট্যাবে নতুন APK ডাউনলোড লিংক দিলে ওয়েবসাইটের ডাউনলোড বাটনটিও স্বয়ংক্রিয়ভাবে নতুন ভার্সনে বদলে যাবে।'))}</li>
+      </ol>
+    </div>`;
+  }
+
+  return `
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;margin:0 0 8px;flex-wrap:wrap;gap:8px">
+      <div class="row" style="margin:0;gap:6px">
+        <span class="bdg ${isSynced && !window.__wmDirty ? 'ok' : 'wn'}">${isSynced && !window.__wmDirty ? esc(T('Synced Live', 'লাইভ সিঙ্কড')) : esc(T('Draft Modified', 'ড্রাফট পরিবর্তিত'))}</span>
+        <span class="bdg">${esc(T('Articles in Cloud', 'ক্লাউড আর্টিকেল'))}: <b>${webArts.length}</b></span>
+      </div>
+      <div class="row" style="margin:0;gap:6px">
+        ${webUrl ? `<a class="b2" href="${esc(webUrl + '/')}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌍 ${esc(T('Open Live Website', 'লাইভ ওয়েবসাইট দেখুন'))} ↗</a>` : ''}
+        <button type="button" class="b2" id="wm-top-sv">💾 ${esc(T('Save Draft', 'ড্রাফট সেভ'))}</button>
+        <button type="button" class="b1" id="wm-top-pub">🚀 ${esc(T('Publish Live', 'লাইভ প্রকাশ'))}</button>
+      </div>
+    </div>
+    <div class="row" style="margin:0;gap:6px;flex-wrap:wrap">${tabsHtml}</div>
+  </div>
+  ${bodyHtml}`;
+};
 
 function wireSectionEvents() {
   const m = document.getElementById('main');
@@ -10682,6 +11336,26 @@ function wireSectionEvents() {
   m.querySelector('#nf-aud')?.addEventListener('change', e => { window.__nfAud = e.target.value; render(); });
   m.querySelector('#nf-uid')?.addEventListener('input', e => { window.__nfUid = e.target.value; });
   m.querySelector('#nf-ctry')?.addEventListener('input', e => { window.__nfCtry = e.target.value; });
+  m.querySelector('#nf-tt')?.addEventListener('input', e => { window.__nfTitle = e.target.value; });
+  m.querySelector('#nf-bd')?.addEventListener('input', e => { window.__nfBody = e.target.value; });
+  const lmSt = (window.__nfLmState = window.__nfLmState || { enabled: false, label: 'Learn more', actionType: 'external_web', url: '', appDeepLink: '', fallbackStoreUrl: '', internalTarget: 'notif', customUrl: '' });
+  const syncLmBoxes = () => {
+    const on = !!m.querySelector('#nf-lm-on')?.checked;
+    const t = m.querySelector('#nf-lm-ac')?.value || 'external_web';
+    const box = m.querySelector('#nf-lm-box'); if (box) box.hidden = !on;
+    const wWeb = m.querySelector('#nf-lm-w-web'); if (wWeb) wWeb.hidden = t !== 'external_web';
+    const wApp = m.querySelector('#nf-lm-w-app'); if (wApp) wApp.hidden = t !== 'external_app';
+    const wInt = m.querySelector('#nf-lm-w-int'); if (wInt) wInt.hidden = t !== 'internal_nav';
+    const wCst = m.querySelector('#nf-lm-w-cst'); if (wCst) wCst.hidden = t !== 'custom_url';
+  };
+  m.querySelector('#nf-lm-on')?.addEventListener('change', e => { lmSt.enabled = !!e.target.checked; syncLmBoxes(); });
+  m.querySelector('#nf-lm-lbl')?.addEventListener('input', e => { lmSt.label = e.target.value; });
+  m.querySelector('#nf-lm-ac')?.addEventListener('change', e => { lmSt.actionType = e.target.value; syncLmBoxes(); });
+  m.querySelector('#nf-lm-url')?.addEventListener('input', e => { lmSt.url = e.target.value; });
+  m.querySelector('#nf-lm-app')?.addEventListener('input', e => { lmSt.appDeepLink = e.target.value; });
+  m.querySelector('#nf-lm-fb')?.addEventListener('input', e => { lmSt.fallbackStoreUrl = e.target.value; });
+  m.querySelector('#nf-lm-int')?.addEventListener('change', e => { lmSt.internalTarget = e.target.value; });
+  m.querySelector('#nf-lm-cst')?.addEventListener('input', e => { lmSt.customUrl = e.target.value; });
   m.querySelector('#nf-q')?.addEventListener('input', e => {
     const pos = e.target.selectionStart || 0;
     window.__nfQ = e.target.value; render();
@@ -10695,6 +11369,33 @@ function wireSectionEvents() {
     const ctry = (m.querySelector('#nf-ctry')?.value || '').trim().toUpperCase();
     const title = m.querySelector('#nf-tt').value.trim(), body = m.querySelector('#nf-bd').value.trim();
     if (!title || !body) throw new Error('Title and message required');
+    const learnMoreEnabled = !!m.querySelector('#nf-lm-on')?.checked;
+    let extraAction = {};
+    if (learnMoreEnabled) {
+      const learnMoreLabel = (m.querySelector('#nf-lm-lbl')?.value || '').trim().slice(0, 60) || 'Learn more';
+      const clickActionType = m.querySelector('#nf-lm-ac')?.value || 'external_web';
+      const webUrl = (m.querySelector('#nf-lm-url')?.value || '').trim();
+      const appDeepLink = (m.querySelector('#nf-lm-app')?.value || '').trim().slice(0, 2000);
+      const fallbackStoreUrl = (m.querySelector('#nf-lm-fb')?.value || '').trim().slice(0, 2000);
+      const internalTarget = canonicalScreenKey(m.querySelector('#nf-lm-int')?.value || 'notif');
+      const customUrl = (m.querySelector('#nf-lm-cst')?.value || '').trim();
+      if (clickActionType === 'external_web' && !/^https:\/\//i.test(webUrl)) throw new Error('Learn more Website URL must start with https://');
+      if (clickActionType === 'external_app' && !appDeepLink && !/^https:\/\//i.test(fallbackStoreUrl)) throw new Error('Provide an App Deep Link or Fallback https:// URL');
+      if (fallbackStoreUrl && !/^https:\/\//i.test(fallbackStoreUrl)) throw new Error('Fallback URL must start with https://');
+      if (clickActionType === 'custom_url' && (!customUrl || /^(javascript|vbscript|data|file|blob):/i.test(customUrl) || (typeof safeCustomLink === 'function' && !safeCustomLink(customUrl)))) {
+        throw new Error('Provide a valid Custom URL or Deep Link (must not use javascript:, data:, file:)');
+      }
+      const clickActionUrl = (clickActionType === 'external_web' ? webUrl : (clickActionType === 'custom_url' ? customUrl : '')).slice(0, 2000);
+      extraAction = {
+        learnMoreEnabled: true,
+        learnMoreLabel,
+        clickActionType,
+        clickActionUrl,
+        appDeepLink,
+        fallbackStoreUrl,
+        internalTarget
+      };
+    }
     let targets = [];
     if (aud === 'uid') targets = target ? [target] : A.users.filter(u => !isInactiveUserStatus(u.accountStatus)).slice(0, 10).map(u => u.id);
     else if (aud === 'all') targets = A.users.filter(u => !isInactiveUserStatus(u.accountStatus)).map(u => u.id);
@@ -10702,15 +11403,18 @@ function wireSectionEvents() {
     else if (aud === 'premium') targets = A.users.filter(u => !isInactiveUserStatus(u.accountStatus) && isPremUserActive(u)).map(u => u.id);
     else if (aud === 'country') targets = A.users.filter(u => !isInactiveUserStatus(u.accountStatus) && (!ctry || String(u.country || 'BD').toUpperCase() === ctry)).map(u => u.id);
     if (!targets.length) throw new Error(T('No target users found for this audience filter', 'এই অডিয়েন্স ফিল্টারে কোনো ব্যবহারকারী পাওয়া যায়নি'));
-    await confirmAndLog('SEND_NOTIFICATION', `Send notification "${title}" (${aud}) to ${targets.length} user(s)`, false, async () => {
+    await confirmAndLog('SEND_NOTIFICATION', `Send notification "${title}" (${aud}${learnMoreEnabled ? ' + Learn more' : ''}) to ${targets.length} user(s)`, false, async () => {
       const um = new Map(A.users.map(u => [u.id, u]));
       let idx = 0;
       for (const uid of targets) {
         const u = um.get(uid) || {};
         const nid = 'nf_' + Date.now().toString(36) + '_' + uid.slice(0, 4) + '_' + (idx++) + '_' + Math.random().toString(36).slice(2, 5);
-        await F.setDoc(fbdoc('notifications', nid), { userId: uid, userEmail: u.email || '', title, body, read: false, createdAtMs: Date.now(), createdAt: F.serverTimestamp() });
+        await F.setDoc(fbdoc('notifications', nid), { userId: uid, userEmail: u.email || '', title, body, ...extraAction, read: false, createdAtMs: Date.now(), createdAt: F.serverTimestamp() });
       }
       await bcDispatchPushNotice({ title: '📩 ' + title, body, kind: 'notification', targetUids: targets }).catch(() => {});
+      window.__nfTitle = '';
+      window.__nfBody = '';
+      window.__nfLmState = { enabled: false, label: 'Learn more', actionType: 'external_web', url: '', appDeepLink: '', fallbackStoreUrl: '', internalTarget: 'notif', customUrl: '' };
     });
   }));
   const canReleaseOps = () => hasAdminPerm('manageNotifications', ['admin', 'content_admin', 'technical_admin']) || canSuper();
@@ -11085,7 +11789,7 @@ function wireSectionEvents() {
   }));
   m.querySelector('#dp-rev')?.addEventListener('click', safe(async () => {
     if (!canContent() && !canTech()) throw new Error('Permission denied (manageMenu/manageFeatures/manageSystem required)');
-    await confirmAndLog('DISCARD_DRAFT', `Discard Draft and revert to current Live config`, false, async () => { A.draft = JSON.parse(JSON.stringify(A.live)); await saveDraftToCloud('Reverted Draft to Live'); });
+    await confirmAndLog('DISCARD_DRAFT', `Discard Draft and revert to current Live config`, false, async () => { A.draft = { ...DEFAULT_CFG(), ...JSON.parse(JSON.stringify(A.live)), splashScreen: normalizeSplashScreenCfg(A.live.splashScreen), websitePortal: normalizeWebsitePortalCfg(A.live.websitePortal) }; await saveDraftToCloud('Reverted Draft to Live'); });
   }));
   m.querySelectorAll('.vr-res').forEach(b => b.onclick = safe(async () => {
     const v = A.versions.find(x => x.id === b.dataset.id); if (!v) return;
@@ -11106,7 +11810,7 @@ function wireSectionEvents() {
     }
     if (!canContent() && !canTech()) throw new Error('Permission denied (manageMenu/manageFeatures/manageSystem required)');
     if (!v.snapshot) return;
-    await confirmAndLog('RESTORE_VERSION', `Restore config version "${v.summary}" into Draft`, false, async () => { A.draft = { ...DEFAULT_CFG(), ...v.snapshot }; await saveDraftToCloud('Restored version ' + v.id); });
+    await confirmAndLog('RESTORE_VERSION', `Restore config version "${v.summary}" into Draft`, false, async () => { A.draft = { ...DEFAULT_CFG(), ...v.snapshot, splashScreen: normalizeSplashScreenCfg(v.snapshot.splashScreen), websitePortal: normalizeWebsitePortalCfg(v.snapshot.websitePortal) }; await saveDraftToCloud('Restored version ' + v.id); });
   }));
   m.querySelector('#ur-u')?.addEventListener('click', () => { if (!undoStack.length) return; redoStack.push(JSON.stringify(A.draft)); A.draft = JSON.parse(undoStack.pop()); render(); });
   m.querySelector('#ur-r')?.addEventListener('click', () => { if (!redoStack.length) return; undoStack.push(JSON.stringify(A.draft)); A.draft = JSON.parse(redoStack.pop()); render(); });
@@ -11246,7 +11950,7 @@ function wireSectionEvents() {
         }
       }
       await Promise.all(tasks);
-      A.live = { ...DEFAULT_CFG(), ...JSON.parse(JSON.stringify(A.draft)), splashScreen: normalizeSplashScreenCfg(A.draft.splashScreen) };
+      A.live = { ...DEFAULT_CFG(), ...JSON.parse(JSON.stringify(A.draft)), splashScreen: normalizeSplashScreenCfg(A.draft.splashScreen), websitePortal: normalizeWebsitePortalCfg(A.draft.websitePortal) };
       if (bcCmpSemver(vc.latestVersion, vc.currentVersion) > 0 || vc.updateUrl) {
         await bcDispatchPushNotice({
           title: `🚀 App Update v${vc.latestVersion}`,
@@ -11273,12 +11977,604 @@ function wireSectionEvents() {
   });
   if (curSec === 'bchl') wireBchlEvents(m);
   if (curSec === 'welcome_settings') wireWelcomeEvents(m);
+  if (curSec === 'website_mgmt') wireWebsiteEvents(m);
   m.querySelector('#ex-up')?.addEventListener('change', safe(async e => {
     if (!canContent()) throw new Error('Permission denied (manageMenu/manageFeatures required)');
     const f = e.target.files[0]; if (!f) return;
     const parsed = JSON.parse(await f.text());
     if (!parsed || typeof parsed !== 'object' || !parsed.branding) throw new Error('Invalid BC config JSON');
-    await confirmAndLog('IMPORT_CONFIG', `Import JSON config into Draft`, false, async () => { pushUndoSnapshot(); A.draft = { ...DEFAULT_CFG(), ...parsed }; await saveDraftToCloud('Imported config JSON'); });
+    await confirmAndLog('IMPORT_CONFIG', `Import JSON config into Draft`, false, async () => { pushUndoSnapshot(); A.draft = { ...DEFAULT_CFG(), ...parsed, splashScreen: normalizeSplashScreenCfg(parsed.splashScreen), websitePortal: normalizeWebsitePortalCfg(parsed.websitePortal) }; await saveDraftToCloud('Imported config JSON'); });
+  }));
+}
+
+function wireWebsiteEvents(m) {
+  const wp = (A.draft.websitePortal = normalizeWebsitePortalCfg(A.draft.websitePortal));
+  const markWmDirty = () => { window.__wmDirty = true; };
+
+  m.querySelectorAll('.wm-tab').forEach(b => b.onclick = () => {
+    window.__wmTab = b.dataset.tab || 'brand';
+    render();
+  });
+
+  const bindVal = (sel, setter) => {
+    const el = m.querySelector(sel);
+    if (!el) return;
+    el.addEventListener('input', () => { markWmDirty(); setter(el.value); });
+  };
+  bindVal('#wm-b-title', v => { wp.brand.title = v.slice(0, 60); });
+  bindVal('#wm-b-logo', v => { wp.brand.logoUrl = v.trim().slice(0, 600); });
+  bindVal('#wm-b-coen', v => { wp.brand.companyEn = v.slice(0, 40); });
+  bindVal('#wm-b-cobn', v => { wp.brand.companyBn = v.slice(0, 40); });
+  bindVal('#wm-b-pcol', v => { wp.brand.primaryColor = v; });
+  bindVal('#wm-b-acol', v => { wp.brand.accentColor = v; });
+  bindVal('#wm-hi-eyen', v => { wp.heroIntro.eyebrowEn = v; });
+  bindVal('#wm-hi-eybn', v => { wp.heroIntro.eyebrowBn = v; });
+  bindVal('#wm-hi-hlen', v => { wp.heroIntro.headlineEn = v; });
+  bindVal('#wm-hi-hlbn', v => { wp.heroIntro.headlineBn = v; });
+  bindVal('#wm-hi-sben', v => { wp.heroIntro.subtitleEn = v; });
+  bindVal('#wm-hi-sbbn', v => { wp.heroIntro.subtitleBn = v; });
+  bindVal('#wm-ph-ten', v => { wp.phoneSection.titleEn = v; });
+  bindVal('#wm-ph-tbn', v => { wp.phoneSection.titleBn = v; });
+  bindVal('#wm-ph-sen', v => { wp.phoneSection.subtitleEn = v; });
+  bindVal('#wm-ph-sbn', v => { wp.phoneSection.subtitleBn = v; });
+  bindVal('#wm-al-ver', v => { wp.appLinks.apkVersion = v.trim().slice(0, 40); });
+  bindVal('#wm-al-apk', v => { wp.appLinks.apkDownloadUrl = v.trim().slice(0, 1500); });
+  bindVal('#wm-al-usr', v => { wp.appLinks.userAppUrl = v.trim().slice(0, 600); });
+  bindVal('#wm-al-ps', v => { wp.appLinks.playStoreUrl = v.trim().slice(0, 1500); });
+  bindVal('#wm-al-web', v => { wp.appLinks.websiteBaseUrl = v.trim().replace(/\/+$/, '').slice(0, 600); });
+  bindVal('#wm-al-nen', v => { wp.appLinks.apkReleaseNotesEn = v; });
+  bindVal('#wm-al-nbn', v => { wp.appLinks.apkReleaseNotesBn = v; });
+  bindVal('#wm-sp-em', v => { wp.support.email = v.trim(); });
+  bindVal('#wm-sp-ph', v => { wp.support.phone = v.trim(); });
+  bindVal('#wm-sp-wa', v => { wp.support.whatsapp = v.trim(); });
+  bindVal('#wm-sp-fb', v => { wp.support.facebookUrl = v.trim(); });
+  bindVal('#wm-sp-yt', v => { wp.support.youtubeUrl = v.trim(); });
+  bindVal('#wm-sp-aen', v => { wp.support.addressEn = v; });
+  bindVal('#wm-sp-abn', v => { wp.support.addressBn = v; });
+  bindVal('#wm-sp-ben', v => { wp.support.footerBioEn = v; });
+  bindVal('#wm-sp-bbn', v => { wp.support.footerBioBn = v; });
+  bindVal('#wm-sp-pen', v => { wp.support.privacyEn = v; });
+  bindVal('#wm-sp-pbn', v => { wp.support.privacyBn = v; });
+  bindVal('#wm-sp-ten', v => { wp.support.termsEn = v; });
+  bindVal('#wm-sp-tbn', v => { wp.support.termsBn = v; });
+  bindVal('#wm-sp-sen', v => { wp.support.securityEn = v; });
+  bindVal('#wm-sp-sbn', v => { wp.support.securityBn = v; });
+
+  m.querySelector('#wm-fill-web')?.addEventListener('click', () => {
+    const hs = String(location.hostname || '').toLowerCase();
+    const el = m.querySelector('#wm-al-web');
+    if (location.protocol === 'https:' && hs !== 'appassets.androidplatform.net' && hs !== 'localhost' && el) {
+      el.value = location.origin;
+      wp.appLinks.websiteBaseUrl = location.origin;
+      markWmDirty();
+      toast(T('Filled live HTTPS website URL!', 'লাইভ HTTPS ওয়েবসাইট লিংক বসানো হয়েছে!'));
+    } else {
+      toast(T('Open Admin from your published https:// URL or paste manually.', 'পাবলিশ করা https:// লিংক থেকে অ্যাডমিন খুলুন অথবা হাতে লিখুন।'), 1);
+    }
+  });
+
+  m.querySelectorAll('.wm-sec-tog').forEach(cb => cb.onchange = () => {
+    const fl = cb.dataset.flag;
+    if (fl) { markWmDirty(); wp.sections[fl] = !!cb.checked; }
+  });
+
+  m.querySelectorAll('.wm-sec-mv').forEach(b => b.onclick = () => {
+    const i = parseInt(b.dataset.idx, 10), d = parseInt(b.dataset.dir, 10), j = i + d;
+    if (j < 0 || j >= wp.sectionOrder.length) return;
+    markWmDirty();
+    [wp.sectionOrder[i], wp.sectionOrder[j]] = [wp.sectionOrder[j], wp.sectionOrder[i]];
+    render();
+  });
+
+  const moveArrItem = (listKey, i, d) => {
+    const arr = wp[listKey];
+    const j = i + d;
+    if (!Array.isArray(arr) || j < 0 || j >= arr.length) return;
+    markWmDirty();
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    render();
+  };
+  m.querySelectorAll('.wm-list-mv').forEach(b => b.onclick = () => moveArrItem(b.dataset.list, parseInt(b.dataset.idx, 10), parseInt(b.dataset.dir, 10)));
+  m.querySelectorAll('.wm-list-del').forEach(b => b.onclick = () => {
+    const arr = wp[b.dataset.list];
+    const i = parseInt(b.dataset.idx, 10);
+    if (!Array.isArray(arr) || i < 0 || i >= arr.length) return;
+    markWmDirty();
+    arr.splice(i, 1);
+    render();
+  });
+  m.querySelectorAll('.wm-ph-mv').forEach(b => b.onclick = () => {
+    const arr = wp.phoneSection.screens;
+    const i = parseInt(b.dataset.idx, 10), j = i + parseInt(b.dataset.dir, 10);
+    if (j < 0 || j >= arr.length) return;
+    markWmDirty();
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    render();
+  });
+  m.querySelectorAll('.wm-ph-del').forEach(b => b.onclick = () => {
+    const i = parseInt(b.dataset.idx, 10);
+    if (i < 0 || i >= wp.phoneSection.screens.length) return;
+    markWmDirty();
+    wp.phoneSection.screens.splice(i, 1);
+    render();
+  });
+
+  // Modal editors for repeating lists
+  const openItemModal = (title, fieldsHtml, onSave) => {
+    const ov = modalBox(title, `${fieldsHtml}<div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="b2" id="wmm-c">${esc(T('Cancel','বাতিল'))}</button><button type="button" class="b1" id="wmm-s">${esc(T('Apply to Draft','ড্রাফটে যুক্ত করুন'))}</button></div>`);
+    ov.querySelector('#wmm-c').onclick = () => ov.remove();
+    ov.querySelector('#wmm-s').onclick = () => {
+      onSave(ov);
+      ov.remove();
+      markWmDirty();
+      render();
+    };
+  };
+
+  const editTicker = (idx) => {
+    const it = idx >= 0 ? wp.tickerItems[idx] : { id: 'tk-' + Date.now().toString(36), textEn: '', textBn: '', actionType: 'article', target: 'webart_release_2_27_21' };
+    openItemModal(T('Edit Ticker Headline', 'টিকার সম্পাদনা'), `
+      <label>Headline (EN)<input id="wmi-en" value="${esc(it.textEn)}"></label>
+      <label>Headline (BN)<input id="wmi-bn" value="${esc(it.textBn)}"></label>
+      <div class="grid2">
+        <label>Action Type<select id="wmi-at"><option value="article" ${it.actionType==='article'?'selected':''}>Open Article</option><option value="apk" ${it.actionType==='apk'?'selected':''}>Open APK Modal</option><option value="support" ${it.actionType==='support'?'selected':''}>Open Support</option><option value="url" ${it.actionType==='url'?'selected':''}>Open URL</option></select></label>
+        <label>Target (Article ID or https:// URL)<input id="wmi-tg" value="${esc(it.target)}"></label>
+      </div>`, ov => {
+      const next = { id: it.id, textEn: ov.querySelector('#wmi-en').value.trim(), textBn: ov.querySelector('#wmi-bn').value.trim(), actionType: ov.querySelector('#wmi-at').value, target: ov.querySelector('#wmi-tg').value.trim() };
+      if (idx >= 0) wp.tickerItems[idx] = next; else wp.tickerItems.push(next);
+    });
+  };
+  m.querySelector('#wm-add-tk')?.addEventListener('click', () => editTicker(-1));
+  m.querySelectorAll('.wm-ed-tk').forEach(b => b.onclick = () => editTicker(parseInt(b.dataset.idx, 10)));
+
+  const editQuick = (idx) => {
+    const it = idx >= 0 ? wp.quickActions[idx] : { id: 'qa-' + Date.now().toString(36), icon: 'newspaper', labelEn: '', labelBn: '', actionType: 'article', target: 'webart_release_2_27_21' };
+    openItemModal(T('Edit Quick Action Button', 'কুইক অ্যাকশন সম্পাদনা'), `
+      <div class="grid2">
+        <label>Label (EN)<input id="wmi-en" value="${esc(it.labelEn)}"></label>
+        <label>Label (BN)<input id="wmi-bn" value="${esc(it.labelBn)}"></label>
+        <label>Icon<select id="wmi-ic">${['newspaper','chart','video','cloud','download','shield','phone','sparkles'].map(ic=>`<option value="${ic}" ${it.icon===ic?'selected':''}>${ic}</option>`).join('')}</select></label>
+        <label>Action Type<select id="wmi-at"><option value="article" ${it.actionType==='article'?'selected':''}>Article</option><option value="apk" ${it.actionType==='apk'?'selected':''}>APK Modal</option><option value="support" ${it.actionType==='support'?'selected':''}>Support</option><option value="section" ${it.actionType==='section'?'selected':''}>Scroll Section</option><option value="url" ${it.actionType==='url'?'selected':''}>External URL</option></select></label>
+      </div>
+      <label>Target (Article ID / section / https:// URL)<input id="wmi-tg" value="${esc(it.target)}"></label>`, ov => {
+      const next = { id: it.id, icon: ov.querySelector('#wmi-ic').value, labelEn: ov.querySelector('#wmi-en').value.trim(), labelBn: ov.querySelector('#wmi-bn').value.trim(), actionType: ov.querySelector('#wmi-at').value, target: ov.querySelector('#wmi-tg').value.trim() };
+      if (idx >= 0) wp.quickActions[idx] = next; else wp.quickActions.push(next);
+    });
+  };
+  m.querySelector('#wm-add-qa')?.addEventListener('click', () => editQuick(-1));
+  m.querySelectorAll('.wm-ed-qa').forEach(b => b.onclick = () => editQuick(parseInt(b.dataset.idx, 10)));
+
+  const editSlide = (idx) => {
+    const it = idx >= 0 ? wp.heroSlides[idx] : { id: 'slide-' + Date.now().toString(36), imageUrl: 'preset:retail', kickerEn: 'FEATURE', kickerBn: 'ফিচার', titleEn: '', titleBn: '', subtitleEn: '', subtitleBn: '', ctaEn: 'Learn More', ctaBn: 'বিস্তারিত দেখুন', actionType: 'article', target: 'webart_release_2_27_21' };
+    openItemModal(T('Edit Hero Slide', 'স্লাইড সম্পাদনা'), `
+      <label>Image URL (or preset:retail / preset:warehouse / preset:team)<input id="wmi-img" value="${esc(it.imageUrl)}"></label>
+      <div class="grid2">
+        <label>Kicker (EN)<input id="wmi-ken" value="${esc(it.kickerEn)}"></label>
+        <label>Kicker (BN)<input id="wmi-kbn" value="${esc(it.kickerBn)}"></label>
+        <label>Title (EN)<input id="wmi-ten" value="${esc(it.titleEn)}"></label>
+        <label>Title (BN)<input id="wmi-tbn" value="${esc(it.titleBn)}"></label>
+        <label>Subtitle (EN)<textarea id="wmi-sen">${esc(it.subtitleEn)}</textarea></label>
+        <label>Subtitle (BN)<textarea id="wmi-sbn">${esc(it.subtitleBn)}</textarea></label>
+        <label>CTA Button (EN)<input id="wmi-cen" value="${esc(it.ctaEn)}"></label>
+        <label>CTA Button (BN)<input id="wmi-cbn" value="${esc(it.ctaBn)}"></label>
+        <label>Action Type<select id="wmi-at"><option value="article" ${it.actionType==='article'?'selected':''}>Article</option><option value="apk" ${it.actionType==='apk'?'selected':''}>APK Modal</option><option value="url" ${it.actionType==='url'?'selected':''}>External URL</option></select></label>
+        <label>Target<input id="wmi-tg" value="${esc(it.target)}"></label>
+      </div>`, ov => {
+      const next = { id: it.id, imageUrl: ov.querySelector('#wmi-img').value.trim() || 'preset:retail', kickerEn: ov.querySelector('#wmi-ken').value, kickerBn: ov.querySelector('#wmi-kbn').value, titleEn: ov.querySelector('#wmi-ten').value, titleBn: ov.querySelector('#wmi-tbn').value, subtitleEn: ov.querySelector('#wmi-sen').value, subtitleBn: ov.querySelector('#wmi-sbn').value, ctaEn: ov.querySelector('#wmi-cen').value, ctaBn: ov.querySelector('#wmi-cbn').value, actionType: ov.querySelector('#wmi-at').value, target: ov.querySelector('#wmi-tg').value.trim() };
+      if (idx >= 0) wp.heroSlides[idx] = next; else wp.heroSlides.push(next);
+    });
+  };
+  m.querySelector('#wm-add-hs')?.addEventListener('click', () => editSlide(-1));
+  m.querySelectorAll('.wm-ed-hs').forEach(b => b.onclick = () => editSlide(parseInt(b.dataset.idx, 10)));
+
+  const editShowcase = (idx) => {
+    const it = idx >= 0 ? wp.showcaseCards[idx] : { id: 'card-' + Date.now().toString(36), imageUrl: 'preset:retail', tagEn: 'FEATURE', tagBn: 'সুবিধা', metricEn: 'Live', metricBn: 'লাইভ', titleEn: '', titleBn: '', descEn: '', descBn: '', actionType: 'article', target: 'webart_release_2_27_21' };
+    openItemModal(T('Edit 3D Showcase Card', '৩ডি ফিচার কার্ড সম্পাদনা'), `
+      <label>Image URL (or preset:retail / preset:warehouse / preset:team)<input id="wmi-img" value="${esc(it.imageUrl)}"></label>
+      <div class="grid2">
+        <label>Tag (EN)<input id="wmi-tgen" value="${esc(it.tagEn)}"></label>
+        <label>Tag (BN)<input id="wmi-tgbn" value="${esc(it.tagBn)}"></label>
+        <label>Metric Pill (EN)<input id="wmi-mten" value="${esc(it.metricEn)}"></label>
+        <label>Metric Pill (BN)<input id="wmi-mtbn" value="${esc(it.metricBn)}"></label>
+        <label>Title (EN)<input id="wmi-ten" value="${esc(it.titleEn)}"></label>
+        <label>Title (BN)<input id="wmi-tbn" value="${esc(it.titleBn)}"></label>
+        <label>Description (EN)<textarea id="wmi-den">${esc(it.descEn)}</textarea></label>
+        <label>Description (BN)<textarea id="wmi-dbn">${esc(it.descBn)}</textarea></label>
+        <label>Action Type<select id="wmi-at"><option value="article" ${it.actionType==='article'?'selected':''}>Article</option><option value="apk" ${it.actionType==='apk'?'selected':''}>APK Modal</option><option value="url" ${it.actionType==='url'?'selected':''}>External URL</option></select></label>
+        <label>Target<input id="wmi-tg" value="${esc(it.target)}"></label>
+      </div>`, ov => {
+      const next = { id: it.id, imageUrl: ov.querySelector('#wmi-img').value.trim() || 'preset:retail', tagEn: ov.querySelector('#wmi-tgen').value, tagBn: ov.querySelector('#wmi-tgbn').value, metricEn: ov.querySelector('#wmi-mten').value, metricBn: ov.querySelector('#wmi-mtbn').value, titleEn: ov.querySelector('#wmi-ten').value, titleBn: ov.querySelector('#wmi-tbn').value, descEn: ov.querySelector('#wmi-den').value, descBn: ov.querySelector('#wmi-dbn').value, actionType: ov.querySelector('#wmi-at').value, target: ov.querySelector('#wmi-tg').value.trim() };
+      if (idx >= 0) wp.showcaseCards[idx] = next; else wp.showcaseCards.push(next);
+    });
+  };
+  m.querySelector('#wm-add-sc')?.addEventListener('click', () => editShowcase(-1));
+  m.querySelectorAll('.wm-ed-sc').forEach(b => b.onclick = () => editShowcase(parseInt(b.dataset.idx, 10)));
+
+  const editBento = (idx) => {
+    const it = idx >= 0 ? wp.bentoCards[idx] : { id: 'b-' + Date.now().toString(36), num: '0' + (wp.bentoCards.length + 1), titleEn: '', titleBn: '', descEn: '', descBn: '', statEn: '', statBn: '', spanWide: false };
+    openItemModal(T('Edit Bento Capability Card', 'বেন্টো কার্ড সম্পাদনা'), `
+      <div class="grid2">
+        <label>Number (01, 02...)<input id="wmi-num" value="${esc(it.num)}"></label>
+        <label class="perm-item" style="margin-top:20px"><input type="checkbox" id="wmi-wd" ${it.spanWide?'checked':''}> Wide 2-Column Span</label>
+        <label>Title (EN)<input id="wmi-ten" value="${esc(it.titleEn)}"></label>
+        <label>Title (BN)<input id="wmi-tbn" value="${esc(it.titleBn)}"></label>
+        <label>Description (EN)<textarea id="wmi-den">${esc(it.descEn)}</textarea></label>
+        <label>Description (BN)<textarea id="wmi-dbn">${esc(it.descBn)}</textarea></label>
+        <label>Stat Footer (EN)<input id="wmi-sen" value="${esc(it.statEn)}"></label>
+        <label>Stat Footer (BN)<input id="wmi-sbn" value="${esc(it.statBn)}"></label>
+      </div>`, ov => {
+      const next = { id: it.id, num: ov.querySelector('#wmi-num').value.trim(), titleEn: ov.querySelector('#wmi-ten').value, titleBn: ov.querySelector('#wmi-tbn').value, descEn: ov.querySelector('#wmi-den').value, descBn: ov.querySelector('#wmi-dbn').value, statEn: ov.querySelector('#wmi-sen').value, statBn: ov.querySelector('#wmi-sbn').value, spanWide: !!ov.querySelector('#wmi-wd').checked };
+      if (idx >= 0) wp.bentoCards[idx] = next; else wp.bentoCards.push(next);
+    });
+  };
+  m.querySelector('#wm-add-bn')?.addEventListener('click', () => editBento(-1));
+  m.querySelectorAll('.wm-ed-bn').forEach(b => b.onclick = () => editBento(parseInt(b.dataset.idx, 10)));
+
+  const editPhone = (idx) => {
+    const it = idx >= 0 ? wp.phoneSection.screens[idx] : { id: 'ph-' + Date.now().toString(36), labelEn: 'Module', labelBn: 'মডিউল', badge: 'BC', headlineEn: '', headlineBn: '', amount: '৳ 0', subMetricEn: '', subMetricBn: '', rows: [{ titleEn: 'Row 1', titleBn: 'সারি ১', value: '100%' }] };
+    const rowsStr = (it.rows || []).map(r => `${r.titleEn}|${r.titleBn}|${r.value}`).join('\n');
+    openItemModal(T('Edit 3D Phone Screen', 'ফোন স্ক্রিন সম্পাদনা'), `
+      <div class="grid2">
+        <label>Tab Label (EN)<input id="wmi-len" value="${esc(it.labelEn)}"></label>
+        <label>Tab Label (BN)<input id="wmi-lbn" value="${esc(it.labelBn)}"></label>
+        <label>Small Badge (e.g. FCM, v2.27.21)<input id="wmi-bdg" value="${esc(it.badge)}"></label>
+        <label>Big Amount / Value<input id="wmi-amt" value="${esc(it.amount)}"></label>
+        <label>Screen Headline (EN)<input id="wmi-hen" value="${esc(it.headlineEn)}"></label>
+        <label>Screen Headline (BN)<input id="wmi-hbn" value="${esc(it.headlineBn)}"></label>
+        <label>Sub-metric (EN)<input id="wmi-sen" value="${esc(it.subMetricEn)}"></label>
+        <label>Sub-metric (BN)<input id="wmi-sbn" value="${esc(it.subMetricBn)}"></label>
+      </div>
+      <label>Rows (one per line: <code>Label EN|Label BN|Value</code>)<textarea id="wmi-rws" rows="4">${esc(rowsStr)}</textarea></label>`, ov => {
+      const parsedRows = ov.querySelector('#wmi-rws').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const p = l.split('|');
+        return { titleEn: (p[0] || '').trim(), titleBn: (p[1] || p[0] || '').trim(), value: (p[2] || '').trim() };
+      });
+      const next = { id: it.id, labelEn: ov.querySelector('#wmi-len').value, labelBn: ov.querySelector('#wmi-lbn').value, badge: ov.querySelector('#wmi-bdg').value, headlineEn: ov.querySelector('#wmi-hen').value, headlineBn: ov.querySelector('#wmi-hbn').value, amount: ov.querySelector('#wmi-amt').value, subMetricEn: ov.querySelector('#wmi-sen').value, subMetricBn: ov.querySelector('#wmi-sbn').value, rows: parsedRows.length ? parsedRows : [{ titleEn: 'Ready', titleBn: 'প্রস্তুত', value: 'OK' }] };
+      if (idx >= 0) wp.phoneSection.screens[idx] = next; else wp.phoneSection.screens.push(next);
+    });
+  };
+  m.querySelector('#wm-add-ph')?.addEventListener('click', () => editPhone(-1));
+  m.querySelectorAll('.wm-ed-ph').forEach(b => b.onclick = () => editPhone(parseInt(b.dataset.idx, 10)));
+
+  const editTestimonial = (idx) => {
+    const it = idx >= 0 ? wp.testimonials[idx] : { id: 'tm-' + Date.now().toString(36), nameEn: '', nameBn: '', roleEn: '', roleBn: '', quoteEn: '', quoteBn: '' };
+    openItemModal(T('Edit Testimonial', 'গ্রাহক মতামত সম্পাদনা'), `
+      <div class="grid2">
+        <label>Name (EN)<input id="wmi-nen" value="${esc(it.nameEn)}"></label>
+        <label>Name (BN)<input id="wmi-nbn" value="${esc(it.nameBn)}"></label>
+        <label>Role / Shop (EN)<input id="wmi-ren" value="${esc(it.roleEn)}"></label>
+        <label>Role / Shop (BN)<input id="wmi-rbn" value="${esc(it.roleBn)}"></label>
+        <label>Quote (EN)<textarea id="wmi-qen">${esc(it.quoteEn)}</textarea></label>
+        <label>Quote (BN)<textarea id="wmi-qbn">${esc(it.quoteBn)}</textarea></label>
+      </div>`, ov => {
+      const next = { id: it.id, nameEn: ov.querySelector('#wmi-nen').value, nameBn: ov.querySelector('#wmi-nbn').value, roleEn: ov.querySelector('#wmi-ren').value, roleBn: ov.querySelector('#wmi-rbn').value, quoteEn: ov.querySelector('#wmi-qen').value, quoteBn: ov.querySelector('#wmi-qbn').value };
+      if (idx >= 0) wp.testimonials[idx] = next; else wp.testimonials.push(next);
+    });
+  };
+  m.querySelector('#wm-add-tm')?.addEventListener('click', () => editTestimonial(-1));
+  m.querySelectorAll('.wm-ed-tm').forEach(b => b.onclick = () => editTestimonial(parseInt(b.dataset.idx, 10)));
+
+  const editFaq = (idx) => {
+    const it = idx >= 0 ? wp.faqs[idx] : { id: 'faq-' + Date.now().toString(36), questionEn: '', questionBn: '', answerEn: '', answerBn: '' };
+    openItemModal(T('Edit FAQ Item', 'FAQ সম্পাদনা'), `
+      <div class="grid2">
+        <label>Question (EN)<input id="wmi-qen" value="${esc(it.questionEn)}"></label>
+        <label>Question (BN)<input id="wmi-qbn" value="${esc(it.questionBn)}"></label>
+        <label>Answer (EN)<textarea id="wmi-aen">${esc(it.answerEn)}</textarea></label>
+        <label>Answer (BN)<textarea id="wmi-abn">${esc(it.answerBn)}</textarea></label>
+      </div>`, ov => {
+      const next = { id: it.id, questionEn: ov.querySelector('#wmi-qen').value, questionBn: ov.querySelector('#wmi-qbn').value, answerEn: ov.querySelector('#wmi-aen').value, answerBn: ov.querySelector('#wmi-abn').value };
+      if (idx >= 0) wp.faqs[idx] = next; else wp.faqs.push(next);
+    });
+  };
+  m.querySelector('#wm-add-fq')?.addEventListener('click', () => editFaq(-1));
+  m.querySelectorAll('.wm-ed-fq').forEach(b => b.onclick = () => editFaq(parseInt(b.dataset.idx, 10)));
+
+  // Newspaper Articles & Video CMS Bindings
+  const af = (window.__wmArtForm = window.__wmArtForm || wmArticleDraftInit(null));
+  const bindArt = (sel, key, isBool = false, isNum = false) => {
+    const el = m.querySelector(sel);
+    if (!el) return;
+    const ev = (isBool || el.tagName === 'SELECT') ? 'change' : 'input';
+    el.addEventListener(ev, () => {
+      af[key] = isBool ? !!el.checked : (isNum ? (parseInt(el.value, 10) || 0) : el.value);
+    });
+  };
+  bindArt('#wma-ttl', 'title');
+  bindArt('#wma-st', 'status');
+  bindArt('#wma-hen', 'headlineEn');
+  bindArt('#wma-hbn', 'headlineBn');
+  bindArt('#wma-sen', 'subEn');
+  bindArt('#wma-sbn', 'subBn');
+  bindArt('#wma-caten', 'categoryEn');
+  bindArt('#wma-catbn', 'categoryBn');
+  bindArt('#wma-dten', 'dateEn');
+  bindArt('#wma-dtbn', 'dateBn');
+  bindArt('#wma-rten', 'readTimeEn');
+  bindArt('#wma-rtbn', 'readTimeBn');
+  bindArt('#wma-ord', 'sortOrder', false, true);
+  bindArt('#wma-feat', 'featured', true);
+  bindArt('#wma-cov', 'coverUrl');
+  bindArt('#wma-capen', 'captionEn');
+  bindArt('#wma-capbn', 'captionBn');
+  bindArt('#wma-vp', 'videoPlatform');
+  bindArt('#wma-vf', 'videoFrameStyle');
+  bindArt('#wma-vu', 'videoUrl');
+  bindArt('#wma-vdur', 'videoDuration');
+  bindArt('#wma-vten', 'videoTitleEn');
+  bindArt('#wma-vtbn', 'videoTitleBn');
+  bindArt('#wma-ben', 'beforeEn');
+  bindArt('#wma-aen', 'afterEn');
+  bindArt('#wma-tken', 'takeawaysEn');
+  bindArt('#wma-bbn', 'beforeBn');
+  bindArt('#wma-abn', 'afterBn');
+  bindArt('#wma-tkbn', 'takeawaysBn');
+
+  m.querySelectorAll('.wm-cov-pre').forEach(b => b.onclick = () => {
+    const inp = m.querySelector('#wma-cov');
+    if (inp) { inp.value = b.dataset.v; af.coverUrl = b.dataset.v; }
+  });
+
+  // [B] Bold Selection toolbar for 5,000+ line Newspaper Editor
+  m.querySelectorAll('.wm-bold-btn').forEach(b => b.onclick = () => {
+    const ta = m.querySelector('#' + b.dataset.target);
+    if (!ta) return;
+    const s = ta.selectionStart ?? 0, e = ta.selectionEnd ?? 0;
+    const sel = ta.value.slice(s, e) || 'bold highlight';
+    const nextVal = ta.value.slice(0, s) + '**' + sel + '**' + ta.value.slice(e);
+    ta.value = nextVal;
+    ta.dispatchEvent(new Event('input'));
+    ta.focus();
+    ta.setSelectionRange(s + 2, s + 2 + sel.length);
+  });
+
+  // Safe DOM bold preview (never uses raw innerHTML on text)
+  m.querySelectorAll('.wm-prev-btn').forEach(b => b.onclick = () => {
+    const ta = m.querySelector('#' + b.dataset.src);
+    const out = m.querySelector('#' + b.dataset.out);
+    if (!ta || !out) return;
+    out.hidden = !out.hidden;
+    if (!out.hidden) {
+      out.textContent = '';
+      String(ta.value || '').split(/(\*\*[^*]+\*\*)/g).forEach(part => {
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+          const st = document.createElement('strong');
+          st.textContent = part.slice(2, -2);
+          out.appendChild(st);
+        } else {
+          out.appendChild(document.createTextNode(part));
+        }
+      });
+    }
+  });
+
+  m.querySelector('#wm-art-new')?.addEventListener('click', () => {
+    window.__wmArtForm = wmArticleDraftInit(null);
+    render();
+  });
+  m.querySelector('#wm-art-clr')?.addEventListener('click', () => {
+    window.__wmArtForm = wmArticleDraftInit(null);
+    render();
+  });
+  m.querySelectorAll('.wm-art-ed').forEach(b => b.onclick = () => {
+    const art = A.announcements.find(x => x.id === b.dataset.id);
+    if (!art) return;
+    window.__wmArtForm = wmArticleDraftInit(art);
+    render();
+  });
+  m.querySelectorAll('.wm-art-cp').forEach(b => b.onclick = safe(async () => {
+    await navigator.clipboard.writeText(b.dataset.url);
+    toast(T('Article link copied!', 'আর্টিকেল লিংক কপি হয়েছে!'));
+  }));
+  m.querySelectorAll('.wm-art-del').forEach(b => b.onclick = safe(async () => {
+    if (!hasAdminPerm('manageNotifications', ['admin', 'content_admin', 'support_admin'])) throw new Error('Permission denied (manageNotifications required)');
+    const art = A.announcements.find(x => x.id === b.dataset.id);
+    if (!art) return;
+    await confirmAndLog('TRASH_WEBSITE_ARTICLE', `Move website article "${art.title}" to Trash`, false, async () => {
+      await F.setDoc(fbdoc('appConfigTrash', 'an_' + art.id), { ...art, sourceCol: 'announcements', deletedAtMs: Date.now(), deletedAt: F.serverTimestamp() });
+      await F.deleteDoc(fbdoc('announcements', art.id));
+    });
+    if (window.__wmArtForm?.id === art.id) window.__wmArtForm = wmArticleDraftInit(null);
+    render();
+  }));
+
+  m.querySelector('#wm-art-seed')?.addEventListener('click', safe(async () => {
+    if (!hasAdminPerm('manageNotifications', ['admin', 'content_admin', 'support_admin'])) throw new Error('Permission denied (manageNotifications required)');
+    await confirmAndLog('SEED_WEBSITE_ARTICLES', 'Create 3 starter website articles in Cloud Firestore', false, async () => {
+      const starters = [
+        {
+          id: 'webart_release_2_27_21',
+          title: 'Business Controller v2.27.21 Launches With Closed-App Push Alerts & Newspaper Updates',
+          body: 'Built by Adyan for modern shop owners who need instant operational alerts, clean accounting, and full mobile speed.',
+          sortOrder: 1, featured: true, categoryEn: 'Product Release', categoryBn: 'নতুন আপডেট', dateEn: 'Dec 22, 2026', dateBn: '২২ ডিসেম্বর, ২০২৬', readTimeEn: '4 min read', readTimeBn: '৪ মিনিটে পাঠযোগ্য',
+          headlineEn: 'Business Controller v2.27.21 Launches With Closed-App Push Alerts & Newspaper Updates',
+          headlineBn: 'অ্যাপ বন্ধ থাকলেও তাৎক্ষণিক নোটিফিকেশন ও নতুন ওয়েবসাইট সুবিধা নিয়ে এলো ভার্সন ২.২৭.২১',
+          coverUrl: 'preset:retail', captionEn: 'Retail owners can review daily cash positions and official updates directly from one dashboard.', captionBn: 'দোকান ও শোরুম মালিকরা এখন একটি ড্যাশবোর্ড থেকেই প্রতিদিনের হিসাব ও অফিসিয়াল নির্দেশনা দেখতে পারবেন।',
+          beforeEn: 'With the release of **Business Controller v2.27.21**, Android users now receive real-time push alerts even when the application is closed.',
+          afterEn: 'Long-form news announcements published from Admin support selective **bold highlights** and mid-article videos.',
+          takeawaysEn: 'Instant closed-app push notifications\nPure white launch screen transition\nDirect Learn more deep links',
+          beforeBn: 'নতুন **Business Controller ২.২৭.২১ ভার্সনে** এখন অ্যাপ সম্পূর্ণ বন্ধ অবস্থায়ও ফোনে সরাসরি ফায়ারবেস পুশ নোটিফিকেশন পৌঁছে যাবে।',
+          afterBn: 'এখন থেকে ওয়েবসাইটে প্রকাশিত প্রতিটি দীর্ঘ নির্দেশনায় **মোটা অক্ষরে হাইলাইট** ও মাঝখানে ভিডিও যুক্ত করা যাবে।',
+          takeawaysBn: 'অ্যাপ বন্ধ থাকলেও তাৎক্ষণিক পুশ অ্যালার্ট\nশুদ্ধ সাদা ওপেনিং স্ক্রিন\nনোটিফিকেশনে সরাসরি অ্যাকশন বাটন'
+        },
+        {
+          id: 'webart_evening_closing',
+          title: 'Five-Minute Evening Cash Closing & Stock Audit Workflow for Multi-Counter Stores',
+          body: 'Eliminate register mismatch at closing hour using offline-safe ledger snapshots and 4-channel due reminders.',
+          sortOrder: 2, featured: false, categoryEn: 'Operations Guide', categoryBn: 'ব্যবসা পরিচালনা', dateEn: 'Dec 18, 2026', dateBn: '১৮ ডিসেম্বর, ২০২৬', readTimeEn: '5 min read', readTimeBn: '৫ মিনিটে পাঠযোগ্য',
+          headlineEn: 'Five-Minute Evening Cash Closing & Stock Audit Workflow for Multi-Counter Stores',
+          headlineBn: 'দিনশেষে মাত্র ৫ মিনিটে দোকান ও গোডাউনের ক্যাশ এবং স্টক মেলানোর সহজ নিয়ম',
+          coverUrl: 'preset:warehouse', captionEn: 'Real-time shelf counts sync silently whenever shop internet reconnects.', captionBn: 'ইন্টারনেট চালু হওয়ামাত্রই গোডাউনের স্টক হিসাব স্বয়ংক্রিয়ভাবে সিঙ্ক হয়।',
+          beforeEn: 'Structure every sale inside **Stock & Quick Invoice** so cash, mobile wallets, and due balances reconcile in five minutes.',
+          afterEn: 'Use **My Notes offline scratchpad** for shift handovers.',
+          takeawaysEn: 'Separate cash & mobile wallet totals\nSend WhatsApp & SMS due reminders\nPrivate offline shift notes',
+          beforeBn: '**স্টক ও কুইক ইনভয়েস** ব্যবহার করে প্রতিদিন মাত্র ৫ মিনিটেই ক্যাশ ও বকেয়া হিসাব মিলিয়ে নিন।',
+          afterBn: '**My Notes** দিয়ে স্টাফদের শিফট নোট অফলাইনে সংরক্ষণ করুন।',
+          takeawaysBn: 'নগদ, বিকাশ ও বাকির আলাদা হিসাব\nহোয়াটসঅ্যাপ ও এসএমএস রিমাইন্ডার\nঅফলাইনে নিরাপদ নোটস'
+        },
+        {
+          id: 'webart_cloud_backup',
+          title: 'How Dual-Layer Cloud Sync Protects Your Business History When Changing Phones',
+          body: 'Switch devices cleanly without losing historical ledgers, customer contacts, or invoices.',
+          sortOrder: 3, featured: false, categoryEn: 'Security & Sync', categoryBn: 'নিরাপত্তা ও ব্যাকআপ', dateEn: 'Dec 12, 2026', dateBn: '১২ ডিসেম্বর, ২০২৬', readTimeEn: '3 min read', readTimeBn: '৩ মিনিটে পাঠযোগ্য',
+          headlineEn: 'How Dual-Layer Cloud Sync Protects Your Business History When Changing Phones',
+          headlineBn: 'ফোন হারিয়ে গেলে বা বদলালেও কীভাবে আপনার ব্যবসার সব হিসাব অক্ষত থাকবে',
+          coverUrl: 'preset:team', captionEn: 'Switch devices cleanly without losing historical ledgers.', captionBn: 'নতুন ফোনে লগইন করামাত্রই আগের সব হিসাব ফিরে পান মুহূর্তেই।',
+          beforeEn: 'Business Controller keeps encrypted continuity inside our **dedicated Firestore cluster** so changing phones never interrupts your store.',
+          afterEn: 'Download local JSON ledger backups anytime with zero lock-in.',
+          takeawaysEn: 'Strict owner/staff isolation\nInstant data restore on new phones\nOffline continuity during weak networks',
+          beforeBn: 'পুরনো ফোন বদলালেও **ডেডিকেটেড ক্লাউড ডেটাবেসে** আপনার ব্যবসার সব হিসাব শতভাগ নিরাপদ থাকে।',
+          afterBn: 'চাইলে যেকোনো সময় পুরো বছরের ব্যাকআপ ফাইল ফোনে ডাউনলোড করে রাখতে পারবেন।',
+          takeawaysBn: 'মালিক ও কর্মচারীর আলাদা নিরাপত্তা\nনতুন ফোনে দ্রুত রিস্টোর\nদুর্বল নেটওয়ার্কেও বিরতিহীন কাজ'
+        }
+      ];
+      await Promise.all(starters.map(st => F.setDoc(fbdoc('announcements', st.id), {
+        title: st.title.slice(0, 200),
+        kind: 'website_article',
+        status: 'published',
+        visibility: 'public',
+        body: st.body,
+        meta: { categoryEn: st.categoryEn, categoryBn: st.categoryBn, dateEn: st.dateEn, dateBn: st.dateBn, readTimeEn: st.readTimeEn, readTimeBn: st.readTimeBn, featured: st.featured, sortOrder: st.sortOrder },
+        headline: { en: st.headlineEn, bn: st.headlineBn, subEn: st.body, subBn: st.body },
+        cover: { url: st.coverUrl, captionEn: st.captionEn, captionBn: st.captionBn },
+        contentEn: { beforeVideo: st.beforeEn, afterVideo: st.afterEn, takeawaysText: st.takeawaysEn },
+        contentBn: { beforeVideo: st.beforeBn, afterVideo: st.afterBn, takeawaysText: st.takeawaysBn },
+        video: { platform: 'none', url: '', titleEn: 'Walkthrough Clip', titleBn: 'ভিডিও গাইড', duration: '01:30', frameStyle: 'navy-cyan' },
+        publishAt: F.Timestamp.fromMillis(Date.now() - 60000),
+        expiresAt: F.Timestamp.fromMillis(Date.now() + 3650 * 864e5),
+        createdAtMs: Date.now(), createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp(), updatedBy: adminUser.uid
+      })));
+    });
+    render();
+  }));
+
+  m.querySelector('#wm-art-save')?.addEventListener('click', safe(async () => {
+    if (!hasAdminPerm('manageNotifications', ['admin', 'content_admin', 'support_admin'])) throw new Error('Permission denied (manageNotifications required)');
+    const title = String(af.title || af.headlineEn || '').trim().slice(0, 200);
+    if (!title) throw new Error(T('Article Title / Headline is required!', 'আর্টিকেলের শিরোনাম অবশ্যই লিখতে হবে!'));
+    const vu = String(af.videoUrl || '').trim();
+    if (vu && af.videoPlatform !== 'none' && !/^https?:\/\/[^\s<>"']+/i.test(vu) && !vu.startsWith('/')) {
+      throw new Error(T('Video URL must start with https:// or /', 'ভিডিও লিংক https:// দিয়ে শুরু হতে হবে'));
+    }
+    const artId = af.id || ('webart_' + Date.now().toString(36));
+    const docPayload = {
+      title,
+      kind: 'website_article',
+      status: af.status === 'draft' ? 'draft' : 'published',
+      visibility: 'public',
+      body: String(af.subEn || af.beforeEn || title).replace(/\*\*/g, '').slice(0, 600),
+      meta: {
+        categoryEn: String(af.categoryEn || 'Official Notice').trim().slice(0, 80),
+        categoryBn: String(af.categoryBn || 'অফিশিয়াল নোটিশ').trim().slice(0, 80),
+        dateEn: String(af.dateEn || 'Latest').trim().slice(0, 60),
+        dateBn: String(af.dateBn || 'সাম্প্রতিক').trim().slice(0, 60),
+        readTimeEn: String(af.readTimeEn || '4 min read').trim().slice(0, 60),
+        readTimeBn: String(af.readTimeBn || '৪ মিনিটে পাঠযোগ্য').trim().slice(0, 60),
+        featured: !!af.featured,
+        sortOrder: Number.isFinite(Number(af.sortOrder)) ? Number(af.sortOrder) : 10
+      },
+      headline: {
+        en: String(af.headlineEn || title).trim().slice(0, 300),
+        bn: String(af.headlineBn || '').trim().slice(0, 300),
+        subEn: String(af.subEn || '').trim().slice(0, 600),
+        subBn: String(af.subBn || '').trim().slice(0, 600)
+      },
+      cover: {
+        url: String(af.coverUrl || 'preset:retail').trim().slice(0, 1200),
+        captionEn: String(af.captionEn || '').trim().slice(0, 400),
+        captionBn: String(af.captionBn || '').trim().slice(0, 400)
+      },
+      contentEn: {
+        beforeVideo: String(af.beforeEn || ''),
+        afterVideo: String(af.afterEn || ''),
+        takeawaysText: String(af.takeawaysEn || '')
+      },
+      contentBn: {
+        beforeVideo: String(af.beforeBn || ''),
+        afterVideo: String(af.afterBn || ''),
+        takeawaysText: String(af.takeawaysBn || '')
+      },
+      video: {
+        platform: af.videoPlatform || 'none',
+        url: vu.slice(0, 1200),
+        titleEn: String(af.videoTitleEn || '').trim().slice(0, 200),
+        titleBn: String(af.videoTitleBn || '').trim().slice(0, 200),
+        duration: String(af.videoDuration || '02:00').trim().slice(0, 20),
+        frameStyle: af.videoFrameStyle || 'navy-cyan'
+      },
+      publishAt: F.Timestamp.fromMillis(Date.now() - 60000),
+      expiresAt: F.Timestamp.fromMillis(Date.now() + 3650 * 864e5),
+      updatedAt: F.serverTimestamp(),
+      updatedBy: adminUser.uid
+    };
+    if (!af.id) {
+      docPayload.createdAtMs = Date.now();
+      docPayload.createdAt = F.serverTimestamp();
+    }
+    await confirmAndLog(af.id ? 'UPDATE_WEBSITE_ARTICLE' : 'PUBLISH_WEBSITE_ARTICLE', `${af.id ? 'Update' : 'Publish'} website article "${title}" (${docPayload.status})`, false, async () => {
+      await F.setDoc(fbdoc('announcements', artId), docPayload, { merge: true });
+    });
+    window.__wmArtForm = wmArticleDraftInit(null);
+    render();
+  }));
+
+  const doSaveDraft = safe(async () => {
+    if (!canContent() && !canTech()) throw new Error('Permission denied (manageMenu/manageFeatures/manageSystem required)');
+    pushUndoSnapshot();
+    await saveDraftToCloud('Updated Website Portal configuration');
+    window.__wmDirty = false;
+    toast(T('Website Draft saved to Cloud!', 'ওয়েবসাইট ড্রাফট ক্লাউডে সেভ হয়েছে!'));
+    render();
+  });
+
+  const doPublishLive = safe(async () => {
+    if (!canContent() && !canTech()) throw new Error('Permission denied (manageMenu/manageFeatures/manageSystem required)');
+    await confirmAndLog('PUBLISH_WEBSITE_PORTAL', 'Publish complete Website Portal configuration LIVE to / for all visitors', true, async () => {
+      const clean = JSON.parse(JSON.stringify(A.draft));
+      clean.updatedAt = F.serverTimestamp();
+      clean.updatedBy = adminUser.uid;
+      await Promise.all([
+        F.setDoc(fbdoc('appConfigDrafts', 'current'), clean),
+        F.setDoc(fbdoc('appConfigPublished', 'live'), clean),
+        F.setDoc(fbdoc('appConfigVersions', 'ver_' + Date.now().toString(36)), {
+          snapshot: JSON.parse(JSON.stringify(A.draft)),
+          summary: 'Published Website Portal Live',
+          adminUid: adminUser.uid,
+          adminEmail: adminUser.email,
+          createdAtMs: Date.now(),
+          createdAt: F.serverTimestamp()
+        })
+      ]);
+      A.live = { ...DEFAULT_CFG(), ...JSON.parse(JSON.stringify(A.draft)), splashScreen: normalizeSplashScreenCfg(A.draft.splashScreen), websitePortal: normalizeWebsitePortalCfg(A.draft.websitePortal) };
+      window.__wmDirty = false;
+    });
+    render();
+  });
+
+  m.querySelector('#wm-top-sv')?.addEventListener('click', doSaveDraft);
+  m.querySelector('#wm-sv-dr')?.addEventListener('click', doSaveDraft);
+  m.querySelector('#wm-top-pub')?.addEventListener('click', doPublishLive);
+  m.querySelector('#wm-pub')?.addEventListener('click', doPublishLive);
+
+  m.querySelector('#wm-rev')?.addEventListener('click', safe(async () => {
+    if (!canContent() && !canTech()) throw new Error('Permission denied');
+    await confirmAndLog('REVERT_WEBSITE_DRAFT', 'Revert Website Draft back to current Live Website configuration', false, async () => {
+      A.draft.websitePortal = normalizeWebsitePortalCfg(A.live.websitePortal);
+      await saveDraftToCloud('Reverted Website Portal Draft to Live');
+      window.__wmDirty = false;
+    });
+    render();
+  }));
+
+  m.querySelector('#wm-rst')?.addEventListener('click', safe(async () => {
+    if (!canContent() && !canTech()) throw new Error('Permission denied');
+    await confirmAndLog('RESET_WEBSITE_DEFAULTS', 'Reset Website Portal Draft to Business Controller defaults', false, async () => {
+      pushUndoSnapshot();
+      A.draft.websitePortal = DEFAULT_WEBSITE_PORTAL_CFG();
+      await saveDraftToCloud('Reset Website Portal Draft to defaults');
+      window.__wmDirty = false;
+    });
+    render();
   }));
 }
 

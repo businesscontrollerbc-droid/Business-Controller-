@@ -1,4 +1,4 @@
-/* Business Controller Service Worker for Telegram-Style Closed-App Push Notifications (ADYAN) */
+/* Business Controller Service Worker for Telegram-Style Closed-App Push Notifications (Adyan) */
 const DEFAULT_ICON = '/icons/bc-icon-512.png';
 const DEFAULT_BADGE = '/icons/bc-badge-96.png';
 const DEFAULT_URL = '/user-app#notif';

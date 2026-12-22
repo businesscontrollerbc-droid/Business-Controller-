@@ -11,6 +11,7 @@ import {
   Eye,
   FileCode2,
   FolderCheck,
+  Globe,
   LayoutGrid,
   Lock,
   Play,
@@ -19,8 +20,10 @@ import {
 } from 'lucide-react';
 import LogoMorphStudio from './LogoMorphStudio';
 import SafeZoneStudio from './SafeZoneStudio';
+import WebsiteDemoStudio from './WebsiteDemoStudio';
+import WebsiteLive from './WebsiteLive';
 
-type ViewMode = 'morph' | 'overview' | 'safezones' | 'preview' | 'rules';
+type ViewMode = 'website_demo' | 'morph' | 'overview' | 'safezones' | 'preview' | 'rules';
 type PreviewTarget = 'admin' | 'user';
 type RulesFilter = 'all' | 'bchl' | 'banners';
 type FileId = 'admin' | 'user' | 'rules';
@@ -41,9 +44,9 @@ const PACKAGE_FILES: PackageFile[] = [
     label: 'Admin Panel HTML (Fixed)',
     filename: 'Business_Controller_Admin_Fixed.html',
     mime: 'text/html;charset=utf-8',
-    role: 'Primary console · Closed-App Push Dispatch (65s + Device Fallback + Retry) + PWABuilder APK Ready · Matches live hosted app',
+    role: 'Primary console · No-Code Website Management + Closed-App Push Dispatch + PWABuilder APK Ready · Matches live hosted app',
     statusLabel: 'Updated',
-    sizeLabel: '1.21 MB',
+    sizeLabel: '1.30 MB',
   },
   {
     id: 'user',
@@ -52,7 +55,7 @@ const PACKAGE_FILES: PackageFile[] = [
     mime: 'text/html;charset=utf-8',
     role: 'Client application · Capacitor Native FCM Push + White BC PNG Badge + 2.7s Pure White Still Splash + Online BC AI',
     statusLabel: 'Updated',
-    sizeLabel: '998 KB',
+    sizeLabel: '1.00 MB',
   },
   {
     id: 'rules',
@@ -104,6 +107,10 @@ async function loadPackageContent(id: FileId): Promise<string> {
 }
 
 export default function App() {
+  const [surface, setSurface] = useState<'live_website' | 'workspace'>(() => {
+    const p = window.location.pathname.toLowerCase();
+    return p === '/workspace' || p.startsWith('/workspace/') ? 'workspace' : 'live_website';
+  });
   const [view, setView] = useState<ViewMode>('overview');
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget>('user');
   const [previewHtml, setPreviewHtml] = useState<string>('');
@@ -242,21 +249,70 @@ export default function App() {
     }
   };
 
+  const switchSurface = (next: 'live_website' | 'workspace') => {
+    setSurface(next);
+    try {
+      const targetPath = next === 'workspace' ? '/workspace' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      window.scrollTo({ top: 0 });
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    const onPop = () => {
+      const p = window.location.pathname.toLowerCase();
+      setSurface(p === '/workspace' || p.startsWith('/workspace/') ? 'workspace' : 'live_website');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  if (surface === 'live_website') {
+    return <WebsiteLive onOpenWorkspace={() => switchSurface('workspace')} />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 text-slate-900">
       {/* Sidebar Navigation */}
       <aside className="w-full md:w-[260px] shrink-0 border-b md:border-b-0 md:border-r border-slate-200 bg-white flex flex-col justify-between p-4 md:p-5">
         <div>
-          <div className="pb-4 md:pb-5 border-b border-slate-200">
-            <h1 className="text-base font-bold tracking-tight text-slate-900">
-              Business Controller
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              User Notes, Admin BCHL &amp; Rules
-            </p>
+          <div className="pb-4 md:pb-5 border-b border-slate-200 space-y-2">
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-slate-900">
+                Business Controller
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Live Website, User &amp; Admin Package
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => switchSurface('live_website')}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#002764] rounded-lg hover:bg-[#0A3A86] transition-colors cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>Open Live Website (/)</span>
+            </button>
           </div>
 
           <nav className="mt-3 md:mt-5 flex md:flex-col gap-1 overflow-x-auto" aria-label="Workspace Sections">
+            <button
+              type="button"
+              onClick={() => setView('website_demo')}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                view === 'website_demo'
+                  ? 'bg-[#002764] text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Globe className="w-4 h-4 shrink-0" />
+              <span>Website UI Demo</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setView('morph')}
@@ -346,15 +402,17 @@ export default function App() {
             <span className="text-slate-900 font-semibold whitespace-nowrap">Workspace</span>
             <span aria-hidden="true">/</span>
             <span className="truncate">
-              {view === 'morph'
-                ? 'Final Splash Screen & Official Logo'
-                : view === 'overview'
-                  ? 'Overview & Downloads'
-                  : view === 'safezones'
-                    ? 'PixelLab Safe-Zones'
-                    : view === 'preview'
-                      ? 'Live HTML Preview'
-                      : 'Firestore Rules Inspector'}
+              {view === 'website_demo'
+                ? 'Official Website UI Demo (Preview)'
+                : view === 'morph'
+                  ? 'Final Splash Screen & Official Logo'
+                  : view === 'overview'
+                    ? 'Overview & Downloads'
+                    : view === 'safezones'
+                      ? 'PixelLab Safe-Zones'
+                      : view === 'preview'
+                        ? 'Live HTML Preview'
+                        : 'Firestore Rules Inspector'}
             </span>
             {downloadMsg && (
               <>
@@ -540,6 +598,16 @@ export default function App() {
                 </section>
               </div>
             </>
+          )}
+
+          {view === 'website_demo' && (
+            <WebsiteDemoStudio
+              onDownloadUserHtml={() => triggerDownload('user')}
+              onOpenUserLivePreview={() => {
+                setPreviewTarget('user');
+                setView('preview');
+              }}
+            />
           )}
 
           {view === 'morph' && <LogoMorphStudio />}

@@ -1,0 +1,166 @@
+name: Build Business Controller Admin APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Admin APK Version Name (e.g. 2.27.21)'
+        required: true
+        default: '2.27.21'
+        type: string
+      version_code:
+        description: 'Numeric Version Code (optional, e.g. 22721)'
+        required: false
+        default: ''
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - 'mobile-apk/assets/**'
+      - 'public/downloads/Business_Controller_Admin_Fixed.html'
+      - 'public/icons/**'
+      - '.github/workflows/build-admin-apk.yml'
+
+jobs:
+  build-admin-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Prepare Admin Capacitor Workspace & Web Bundle
+        run: |
+          rm -rf mobile-apk-admin
+          mkdir -p mobile-apk-admin/www/icons
+          cp public/downloads/Business_Controller_Admin_Fixed.html mobile-apk-admin/www/index.html
+          cp public/icons/* mobile-apk-admin/www/icons/
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("mobile-apk-admin/package.json", JSON.stringify({
+              name: "business-controller-admin-android",
+              version: "2.27.21",
+              private: true,
+              description: "Capacitor Android wrapper for Business Controller Admin Panel by Adyan",
+              dependencies: {
+                "@capacitor/android": "^7.2.0",
+                "@capacitor/app": "^7.0.1",
+                "@capacitor/core": "^7.2.0"
+              },
+              devDependencies: {
+                "@capacitor/cli": "^7.2.0"
+              }
+            }, null, 2));
+            fs.writeFileSync("mobile-apk-admin/capacitor.config.json", JSON.stringify({
+              appId: "com.adyan.businesscontroller.admin",
+              appName: "BC Admin",
+              webDir: "www",
+              server: {
+                androidScheme: "https",
+                allowNavigation: [
+                  "business-controller-rlqt.onrender.com",
+                  "business-controller-8f286.firebaseapp.com",
+                  "*.googleapis.com",
+                  "*.gstatic.com",
+                  "*.run.app"
+                ]
+              },
+              android: {
+                allowMixedContent: false,
+                captureInput: true,
+                webContentsDebuggingEnabled: false
+              }
+            }, null, 2));
+          '
+          cd mobile-apk-admin
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply Official BC Icons, Pure White Launch & Admin Version
+        env:
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+        working-directory: mobile-apk-admin
+        run: |
+          rm -f android/app/src/main/res/drawable/ic_launcher_background.xml
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable*/splash.png
+          cp -r ../mobile-apk/assets/res/* android/app/src/main/res/
+          node -e '
+            const fs = require("fs");
+            const stringsPath = "android/app/src/main/res/values/strings.xml";
+            fs.writeFileSync(stringsPath, `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">BC Admin</string>\n    <string name="title_activity_main">BC Admin</string>\n    <string name="package_name">com.adyan.businesscontroller.admin</string>\n    <string name="custom_url_scheme">com.adyan.businesscontroller.admin</string>\n</resources>\n`);
+
+            const verName = String(process.env.INPUT_VERSION_NAME || "2.27.21").trim();
+            let verCode = parseInt(String(process.env.INPUT_VERSION_CODE || "").trim(), 10);
+            if (!verCode || verCode < 1) {
+              const parts = verName.split(".").map(n => parseInt(n.replace(/\D+/g, ""), 10) || 0);
+              verCode = (parts[0] || 0) * 10000 + (parts[1] || 0) * 100 + (parts[2] || 0);
+              if (verCode < 1) verCode = 22721;
+            }
+            const gradlePath = "android/app/build.gradle";
+            let gradle = fs.readFileSync(gradlePath, "utf8");
+            gradle = gradle.replace(/versionCode\s+\d+/, "versionCode " + verCode);
+            gradle = gradle.replace(/versionName\s+"[^"]*"/, "versionName \"" + verName.replace(/"/g, "") + "\"");
+            fs.writeFileSync(gradlePath, gradle);
+
+            const mfPath = "android/app/src/main/AndroidManifest.xml";
+            let mf = fs.readFileSync(mfPath, "utf8");
+            if (!mf.includes("ACCESS_NETWORK_STATE")) {
+              mf = mf.replace("<application", "    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n    <application");
+            }
+            if (!mf.includes("usesCleartextTraffic")) {
+              mf = mf.replace("<application", "<application\n        android:usesCleartextTraffic=\"false\"");
+            }
+            fs.writeFileSync(mfPath, mf);
+            console.log("Configured BC Admin APK: versionName=" + verName + ", versionCode=" + verCode);
+          '
+          npx cap sync android
+
+      - name: Build BC Admin Android APK
+        id: gradle_build
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: mobile-apk-admin/android
+        run: |
+          chmod +x gradlew
+          mkdir -p ../dist
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore
+            ./gradlew assembleRelease --no-daemon --stacktrace \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/release.keystore" \
+              -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../dist/Business-Controller-Admin.apk
+            echo "apk_mode=Signed Release APK" >> "$GITHUB_OUTPUT"
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk ../dist/Business-Controller-Admin.apk
+            echo "apk_mode=Direct-Install APK (Debug Signed)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload BC Admin APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Business-Controller-Admin-APK
+          path: mobile-apk-admin/dist/Business-Controller-Admin.apk
+          retention-days: 30

@@ -2,6 +2,17 @@ name: Build Business Controller Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'APK Version Name (e.g. 2.27.21)'
+        required: true
+        default: '2.27.21'
+        type: string
+      version_code:
+        description: 'Numeric Version Code (optional, e.g. 22721)'
+        required: false
+        default: ''
+        type: string
   push:
     branches:
       - main
@@ -69,20 +80,38 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Apply Official BC Icons, Notification Channel & Firebase Config
+      - name: Apply Official BC Icons, Notification Channel, Version & Firebase Config
         if: steps.check_fcm.outputs.ready == 'true'
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
         working-directory: mobile-apk
         run: |
           rm -f android/app/src/main/res/drawable/ic_launcher_background.xml
           rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable*/splash.png
           cp -r assets/res/* android/app/src/main/res/
           cp android-overlay/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/java/com/adyan/businesscontroller
           cp android-overlay/MainActivity.java android/app/src/main/java/com/adyan/businesscontroller/MainActivity.java
           node -e '
             const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const verName = String(process.env.INPUT_VERSION_NAME || pkg.version || "2.27.21").trim();
+            let verCode = parseInt(String(process.env.INPUT_VERSION_CODE || "").trim(), 10);
+            if (!verCode || verCode < 1) {
+              const parts = verName.split(".").map(n => parseInt(n.replace(/\D+/g, ""), 10) || 0);
+              verCode = (parts[0] || 0) * 10000 + (parts[1] || 0) * 100 + (parts[2] || 0);
+              if (verCode < 1) verCode = 22721;
+            }
+            const gradlePath = "android/app/build.gradle";
+            let gradle = fs.readFileSync(gradlePath, "utf8");
+            gradle = gradle.replace(/versionCode\s+\d+/, "versionCode " + verCode);
+            gradle = gradle.replace(/versionName\s+"[^"]*"/, "versionName \"" + verName.replace(/"/g, "") + "\"");
+            fs.writeFileSync(gradlePath, gradle);
+            console.log("Set Android versionName=" + verName + ", versionCode=" + verCode);
+
             const raw = (process.env.GOOGLE_SERVICES_JSON || "").trim();
             let text = raw;
             if (!text && fs.existsSync("google-services.json")) {

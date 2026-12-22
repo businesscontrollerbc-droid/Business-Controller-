@@ -1,8 +1,8 @@
 {
   "id": "/admin-app",
-  "name": "Business Controller Admin — ADYAN",
+  "name": "Business Controller Admin — Adyan",
   "short_name": "BC Admin",
-  "description": "Super Admin Control Center for Business Controller by ADYAN.",
+  "description": "Super Admin Control Center for Business Controller by Adyan.",
   "start_url": "/admin-app",
   "scope": "/",
   "display": "standalone",
