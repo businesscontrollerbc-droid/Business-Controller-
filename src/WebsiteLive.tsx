@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ArrowRight,
   ArrowUp,
   BookOpen,
   Check,
@@ -51,6 +50,11 @@ import {
   type WebsitePortalConfig,
   type WebsiteQuickAction,
 } from './lib/websiteSchema';
+import {
+  UltraWideHeroCarousel,
+  UltraWidePhoneCarousel,
+  UltraWideShowcaseCarousel,
+} from './components/UltraSmoothCarousels';
 
 interface WebsiteLiveProps {
   onOpenWorkspace?: () => void;
@@ -199,13 +203,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
     if (cfg.phoneSection.screens.length > 0 && phoneIdx >= cfg.phoneSection.screens.length) setPhoneIdx(0);
   }, [cfg, heroIdx, coverflowIdx, tickerIdx, phoneIdx]);
 
-  // Auto-advance hero & ticker smoothly
-  useEffect(() => {
-    if (pageMode !== 'home' || cfg.heroSlides.length <= 1) return;
-    const t = window.setInterval(() => setHeroIdx((p) => (p + 1) % cfg.heroSlides.length), 5500);
-    return () => window.clearInterval(t);
-  }, [pageMode, cfg.heroSlides.length]);
-
+  // Auto-advance ticker smoothly (hero & showcase carousels manage their own touch-aware autoplay)
   useEffect(() => {
     if (pageMode !== 'home' || cfg.tickerItems.length <= 1) return;
     const t = window.setInterval(() => setTickerIdx((p) => (p + 1) % cfg.tickerItems.length), 4200);
@@ -234,6 +232,19 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
   const currentArticle = useMemo(() => {
     return articles.find((a) => a.id === selectedArticleId) || articles[0] || DEFAULT_WEBSITE_ARTICLES()[0];
   }, [articles, selectedArticleId]);
+
+  // Keep browser tab title synced with the live public portal & active article
+  useEffect(() => {
+    const brandTitle = (cfg.brand.title || 'Business Controller').trim();
+    if (pageMode === 'article' && currentArticle) {
+      document.title = `${currentArticle.headline[lang]} · ${brandTitle}`;
+    } else {
+      document.title =
+        lang === 'bn'
+          ? `${brandTitle} — অফিসিয়াল ওয়েবসাইট`
+          : `${brandTitle} — Official Website`;
+    }
+  }, [cfg.brand.title, pageMode, currentArticle, lang]);
 
   const categories = useMemo(() => {
     const seen = new Set<string>();
@@ -350,7 +361,6 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       )
     : '';
 
-  const slide = cfg.heroSlides[heroIdx] || cfg.heroSlides[0];
   const ticker = cfg.tickerItems[tickerIdx] || cfg.tickerItems[0];
 
   const embedInfo = getVideoEmbedInfo(currentArticle.video.platform, currentArticle.video.url);
@@ -509,207 +519,35 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       );
     }
 
-    if (key === 'hero' && cfg.sections.showHeroSlider && slide) {
+    if (key === 'hero' && cfg.sections.showHeroSlider && cfg.heroSlides.length > 0) {
       return (
-        <section key="hero" className="px-4 sm:px-6 pt-7">
-          <div className="max-w-6xl mx-auto">
-            <div className="relative rounded-3xl overflow-hidden bg-[#0A192F] shadow-xl">
-              <div className="relative w-full h-[330px] sm:h-[380px] md:h-[430px]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${slide.id}-${lang}`}
-                    initial={{ opacity: 0.35, x: 32 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0.35, x: -32 }}
-                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0"
-                  >
-                    <img
-                      src={resolveMediaSrc(slide.imageUrl, heroRetailImg)}
-                      alt={lang === 'en' ? slide.titleEn : slide.titleBn}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-center"
-                    />
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, rgba(0,22,59,0.92) 0%, rgba(0,39,100,0.72) 55%, rgba(0,22,59,0.2) 100%)',
-                      }}
-                    />
-                    <div className="relative z-10 h-full flex flex-col justify-end sm:justify-center p-6 sm:p-10 md:p-12 max-w-2xl text-white space-y-3">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
-                        {lang === 'en' ? slide.kickerEn : slide.kickerBn}
-                      </p>
-                      <h2 className="font-display font-extrabold tracking-tight text-white text-2xl sm:text-4xl leading-[1.14] text-balance">
-                        {lang === 'en' ? slide.titleEn : slide.titleBn}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-2 sm:line-clamp-none">
-                        {lang === 'en' ? slide.subtitleEn : slide.subtitleBn}
-                      </p>
-                      <div className="pt-1">
-                        <button
-                          type="button"
-                          onClick={() => executeWebsiteAction(slide.actionType, slide.target)}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-xs sm:text-sm font-bold hover:bg-cyan-50 active:scale-[0.98] transition-all shadow-sm cursor-pointer"
-                          style={{ color: primaryColor }}
-                        >
-                          <span>{lang === 'en' ? slide.ctaEn : slide.ctaBn}</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-
-                {cfg.heroSlides.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setHeroIdx((p) => (p - 1 + cfg.heroSlides.length) % cfg.heroSlides.length)}
-                      aria-label="Previous Slide"
-                      className="hidden sm:flex absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur text-white items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHeroIdx((p) => (p + 1) % cfg.heroSlides.length)}
-                      aria-label="Next Slide"
-                      className="hidden sm:flex absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur text-white items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {cfg.heroSlides.length > 1 && (
-                <div className="bg-white py-3 px-4 flex items-center justify-center gap-2 border-t border-slate-100">
-                  {cfg.heroSlides.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setHeroIdx(idx)}
-                      aria-label={`Slide ${idx + 1}`}
-                      className="h-2 rounded-full transition-all cursor-pointer"
-                      style={{
-                        width: idx === heroIdx ? '32px' : '8px',
-                        backgroundColor: idx === heroIdx ? primaryColor : '#CBD5E1',
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
+        <UltraWideHeroCarousel
+          key="hero"
+          slides={cfg.heroSlides}
+          activeIdx={heroIdx}
+          onChange={setHeroIdx}
+          lang={lang}
+          primaryColor={primaryColor}
+          fallbackImg={heroRetailImg}
+          onAction={executeWebsiteAction}
+        />
       );
     }
 
     if (key === 'coverflow' && cfg.sections.showCoverflow && cfg.showcaseCards.length > 0) {
       return (
-        <section key="coverflow" ref={coverflowRef} className="px-4 sm:px-6 pt-14 scroll-mt-24">
-          <div className="max-w-6xl mx-auto">
-            <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: accentColor }}>
-                  {lang === 'en' ? 'EDITORIAL STORIES & MODULES' : 'নির্বাচিত আর্টিকেল ও ফিচার'}
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0A192F] tracking-tight mt-1">
-                  {lang === 'en' ? 'Explore What Drives Business Controller' : 'ব্যবসা নিয়ন্ত্রণের আধুনিক ফিচারসমূহ'}
-                </h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCoverflowIdx((p) => (p - 1 + cfg.showcaseCards.length) % cfg.showcaseCards.length)}
-                  className="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center cursor-pointer"
-                  style={{ color: primaryColor }}
-                  aria-label="Previous Showcase Card"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCoverflowIdx((p) => (p + 1) % cfg.showcaseCards.length)}
-                  className="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center cursor-pointer"
-                  style={{ color: primaryColor }}
-                  aria-label="Next Showcase Card"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="relative h-[375px] sm:h-[400px] flex items-center justify-center overflow-hidden [perspective:1200px]">
-              {cfg.showcaseCards.map((card, idx) => {
-                const total = cfg.showcaseCards.length;
-                let offset = idx - coverflowIdx;
-                if (offset > total / 2) offset -= total;
-                if (offset < -total / 2) offset += total;
-
-                const isCenter = offset === 0;
-                const isAdjacent = Math.abs(offset) === 1;
-                const translateX = offset * 245;
-                const scale = isCenter ? 1 : isAdjacent ? 0.87 : 0.74;
-                const rotateY = offset * -14;
-                const opacity = isCenter ? 1 : isAdjacent ? 0.78 : 0;
-                const zIndex = isCenter ? 30 : isAdjacent ? 20 : 10;
-
-                return (
-                  <motion.div
-                    key={card.id}
-                    onClick={() => {
-                      if (isCenter) executeWebsiteAction(card.actionType, card.target);
-                      else setCoverflowIdx(idx);
-                    }}
-                    animate={{ x: translateX, scale, rotateY, opacity }}
-                    transition={{ type: 'spring', stiffness: 255, damping: 25 }}
-                    style={{ zIndex }}
-                    className={`absolute w-[265px] sm:w-[320px] rounded-3xl overflow-hidden bg-white border ${
-                      isCenter ? 'border-[#002764]/25 shadow-2xl' : 'border-slate-200 shadow-lg'
-                    } cursor-pointer select-none`}
-                  >
-                    <div className="h-40 relative overflow-hidden bg-[#002764]">
-                      <img
-                        src={resolveMediaSrc(card.imageUrl, heroRetailImg)}
-                        alt={lang === 'en' ? card.titleEn : card.titleBn}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover opacity-85"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#00163B]/90 via-[#002764]/35 to-transparent" />
-                      <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-200">
-                          {lang === 'en' ? card.tagEn : card.tagBn}
-                        </span>
-                        <span className="text-[11px] font-mono text-white/90">
-                          {lang === 'en' ? card.metricEn : card.metricBn}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="p-5 space-y-2.5 bg-white">
-                      <h3 className="font-display text-lg font-bold text-[#0A192F] leading-snug">
-                        {lang === 'en' ? card.titleEn : card.titleBn}
-                      </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
-                        {lang === 'en' ? card.descEn : card.descBn}
-                      </p>
-                      <div
-                        className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold"
-                        style={{ color: primaryColor }}
-                      >
-                        <span>{lang === 'en' ? 'Read Full Story' : 'পুরো আর্টিকেল পড়ুন'}</span>
-                        <ChevronRight className="w-4 h-4" />
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UltraWideShowcaseCarousel
+          key="coverflow"
+          sectionRef={coverflowRef}
+          cards={cfg.showcaseCards}
+          activeIdx={coverflowIdx}
+          onChange={setCoverflowIdx}
+          lang={lang}
+          primaryColor={primaryColor}
+          accentColor={accentColor}
+          fallbackImg={heroRetailImg}
+          onAction={executeWebsiteAction}
+        />
       );
     }
 
@@ -826,12 +664,12 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                     }`}
                   >
                     <div>
-                      <div className={`${idx === 0 && filteredArticles.length >= 2 ? 'aspect-[21/10]' : 'aspect-video'} overflow-hidden bg-slate-100`}>
+                      <div className={`${idx === 0 && filteredArticles.length >= 2 ? 'aspect-[16/10]' : 'aspect-[4/3]'} overflow-hidden bg-white border-b border-slate-100`}>
                         <img
                           src={resolveMediaSrc(art.cover.url, heroRetailImg)}
                           alt={art.headline[lang]}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          className="w-full h-full object-contain bg-white opacity-100 group-hover:scale-[1.02] transition-transform duration-300"
                         />
                       </div>
                       <div className="p-5 space-y-2.5">
@@ -889,66 +727,14 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               </p>
             </div>
 
-            <div className="relative h-[335px] sm:h-[370px] flex items-center justify-center overflow-hidden">
-              {cfg.phoneSection.screens.map((scr, idx) => {
-                const total = cfg.phoneSection.screens.length;
-                let offset = idx - phoneIdx;
-                if (offset > total / 2) offset -= total;
-                if (offset < -total / 2) offset += total;
-                const isCenter = offset === 0;
-                const translateX = offset * 160;
-                const scale = isCenter ? 1 : 0.84;
-
-                return (
-                  <motion.div
-                    key={scr.id}
-                    onClick={() => setPhoneIdx(idx)}
-                    animate={{ x: translateX, scale, opacity: isCenter ? 1 : 0.8 }}
-                    transition={{ type: 'spring', stiffness: 250, damping: 24 }}
-                    style={{ zIndex: isCenter ? 30 : 20 }}
-                    className={`absolute w-[195px] sm:w-[215px] rounded-[28px] border-[6px] border-[#0F172A] bg-white shadow-2xl overflow-hidden text-left cursor-pointer ${
-                      isCenter ? 'ring-2 ring-[#0284C7]/40' : ''
-                    }`}
-                  >
-                    <div className="h-5 bg-[#0F172A] flex items-center justify-center">
-                      <span className="w-12 h-1.5 rounded-full bg-slate-700" />
-                    </div>
-                    <div className="p-3.5 space-y-3 bg-[#F8FAFC] min-h-[268px]">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
-                          {lang === 'en' ? scr.labelEn : scr.labelBn}
-                        </span>
-                        <span className="text-[9px] font-mono font-bold" style={{ color: accentColor }}>
-                          {scr.badge}
-                        </span>
-                      </div>
-                      <div className="rounded-xl text-white p-3 space-y-1" style={{ backgroundColor: primaryColor }}>
-                        <p className="text-[10px] text-cyan-200">{lang === 'en' ? scr.headlineEn : scr.headlineBn}</p>
-                        <p className="font-display text-lg font-extrabold leading-tight tabular-nums">{scr.amount}</p>
-                        <p className="text-[9.5px] text-slate-300 leading-snug">
-                          {lang === 'en' ? scr.subMetricEn : scr.subMetricBn}
-                        </p>
-                      </div>
-                      <div className="space-y-1.5">
-                        {scr.rows.map((row, rIdx) => (
-                          <div
-                            key={`${row.value}-${rIdx}`}
-                            className="flex items-center justify-between rounded-lg bg-white border border-slate-200 px-2.5 py-2"
-                          >
-                            <span className="text-[10px] text-slate-600 truncate pr-2">
-                              {lang === 'en' ? row.titleEn : row.titleBn}
-                            </span>
-                            <span className="text-[10px] font-bold text-[#0A192F] shrink-0 tabular-nums">
-                              {row.value}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
+            <UltraWidePhoneCarousel
+              screens={cfg.phoneSection.screens}
+              activeIdx={phoneIdx}
+              onChange={setPhoneIdx}
+              lang={lang}
+              primaryColor={primaryColor}
+              accentColor={accentColor}
+            />
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
@@ -1245,12 +1031,12 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-7 sm:pt-9 space-y-6">
                 {currentArticle.cover.url && (
                   <figure className="space-y-2">
-                    <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-video">
+                    <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white aspect-[16/10]">
                       <img
                         src={resolveMediaSrc(currentArticle.cover.url, heroRetailImg)}
                         alt={currentArticle.headline[lang]}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain bg-white opacity-100"
                       />
                     </div>
                     {(lang === 'en' ? currentArticle.cover.captionEn : currentArticle.cover.captionBn) && (
@@ -1343,9 +1129,8 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                                 src={resolveMediaSrc(currentArticle.cover.url, heroRetailImg)}
                                 alt={lang === 'en' ? currentArticle.video.titleEn : currentArticle.video.titleBn}
                                 referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover opacity-65"
+                                className="w-full h-full object-contain bg-white opacity-100"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-[#041024] via-[#041024]/30 to-transparent" />
                               <button
                                 type="button"
                                 onClick={() => setVideoPlaying(true)}

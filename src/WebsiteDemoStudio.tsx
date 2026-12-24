@@ -913,9 +913,9 @@ export default function WebsiteDemoStudio({
               {/* Smooth Sliding Hero Banner Carousel */}
               <section className="px-4 sm:px-6 pt-6">
                 <div className="max-w-6xl mx-auto">
-                  <div className="relative rounded-3xl overflow-hidden bg-[#0A192F] shadow-lg">
+                  <div className="relative rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-lg">
                     <div
-                      className={`relative w-full ${
+                      className={`relative w-full bg-white ${
                         isCompactLayout ? 'h-[310px]' : isTabletLayout ? 'h-[340px]' : 'h-[400px]'
                       }`}
                     >
@@ -926,46 +926,14 @@ export default function WebsiteDemoStudio({
                           animate={{ opacity: 1, x: 0 }}
                           exit={{ opacity: 0.35, x: -32 }}
                           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                          className="absolute inset-0"
+                          className="absolute inset-0 bg-white flex items-center justify-center"
                         >
                           <img
                             src={slide.image}
                             alt={slide.title[lang]}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover object-center"
+                            className="w-full h-full object-contain bg-white opacity-100"
                           />
-                          <div
-                            className="absolute inset-0"
-                            style={{
-                              background:
-                                'linear-gradient(90deg, rgba(0,22,59,0.92) 0%, rgba(0,39,100,0.72) 55%, rgba(0,22,59,0.22) 100%)',
-                            }}
-                          />
-                          <div className="relative z-10 h-full flex flex-col justify-end sm:justify-center p-6 sm:p-10 max-w-xl text-white space-y-3">
-                            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
-                              {slide.kicker[lang]}
-                            </p>
-                            <h3
-                              className={`font-display font-extrabold tracking-tight text-white text-balance ${
-                                isCompactLayout ? 'text-2xl leading-tight' : 'text-3xl sm:text-4xl leading-[1.12]'
-                              }`}
-                            >
-                              {slide.title[lang]}
-                            </h3>
-                            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-2 sm:line-clamp-none">
-                              {slide.subtitle[lang]}
-                            </p>
-                            <div className="pt-1 flex flex-wrap items-center gap-3">
-                              <button
-                                type="button"
-                                onClick={() => openArticle(slide.articleId)}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#002764] text-xs sm:text-sm font-bold hover:bg-cyan-50 active:scale-[0.98] transition-all shadow-sm cursor-pointer"
-                              >
-                                <span>{slide.cta[lang]}</span>
-                                <ArrowRight className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
                         </motion.div>
                       </AnimatePresence>
 
@@ -990,6 +958,25 @@ export default function WebsiteDemoStudio({
                           </button>
                         </>
                       )}
+                    </div>
+
+                    <div className="bg-white px-5 py-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                          {slide.kicker[lang]}
+                        </p>
+                        <h3 className="font-display font-extrabold text-[#0A192F] text-base sm:text-xl leading-snug">
+                          {slide.title[lang]}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openArticle(slide.articleId)}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#002764] text-white text-xs sm:text-sm font-bold shrink-0 cursor-pointer"
+                      >
+                        <span>{slide.cta[lang]}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
                     </div>
 
                     {/* Pagination Indicators */}
@@ -1080,23 +1067,19 @@ export default function WebsiteDemoStudio({
                             isCenter ? 'border-[#002764]/25 shadow-2xl' : 'border-slate-200 shadow-lg'
                           } cursor-pointer select-none`}
                         >
-                          <div className={`h-40 relative overflow-hidden bg-gradient-to-br ${card.accent}`}>
+                          <div className="h-44 relative overflow-hidden bg-white border-b border-slate-100">
                             <img
                               src={card.image}
                               alt={card.title[lang]}
                               referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover opacity-80 mix-blend-luminosity"
+                              className="w-full h-full object-contain bg-white opacity-100"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#00163B]/90 via-[#002764]/35 to-transparent" />
-                            <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
-                              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-200">
-                                {card.tag[lang]}
-                              </span>
-                              <span className="text-[11px] font-mono text-white/85">{card.metric[lang]}</span>
-                            </div>
                           </div>
 
                           <div className="p-5 space-y-2.5 bg-white">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                              {card.tag[lang]} · {card.metric[lang]}
+                            </p>
                             <h4 className="font-display text-lg font-bold text-[#0A192F] leading-snug">
                               {card.title[lang]}
                             </h4>
@@ -1435,11 +1418,8 @@ export default function WebsiteDemoStudio({
                               src={currentArticle.image}
                               alt={currentArticle.videoTitle[lang]}
                               referrerPolicy="no-referrer"
-                              className={`w-full h-full object-cover transition-transform duration-700 ${
-                                videoPlaying ? 'scale-105 opacity-75' : 'opacity-65'
-                              }`}
+                              className="w-full h-full object-contain bg-white opacity-100"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#041024] via-[#041024]/30 to-transparent" />
 
                             {/* Interactive Play / Pause Center Control */}
                             <button

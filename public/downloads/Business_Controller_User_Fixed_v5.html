@@ -10205,11 +10205,12 @@ function bcResolveWebsiteArticleUrl(a) {
   if (!a || !a.id) return '';
   if (a.kind !== 'website_article' && typeof a.headline !== 'object') return '';
   const cfg = window.__BC_CFG || {};
+  const isOkPub = u => /^https?:\/\/[^\s<>"']+/i.test(u) && !/\/\/ais-dev-[^/]+/i.test(u);
   const wpBase = String((cfg.websitePortal && cfg.websitePortal.appLinks && cfg.websitePortal.appLinks.websiteBaseUrl) || '').trim().replace(/\/+$/, '');
   const srvBase = String(cfg.serverBaseUrl || (cfg.versionConfig && cfg.versionConfig.serverBaseUrl) || localStorage.getItem('bc_server_base') || '').trim().replace(/\/+$/, '');
   const hs = String(location.hostname || '').toLowerCase();
-  const originBase = (location.protocol === 'https:' && hs !== 'appassets.androidplatform.net' && hs !== 'localhost' && hs !== '127.0.0.1') ? location.origin : '';
-  const base = /^https?:\/\/[^\s<>"']+/i.test(wpBase) ? wpBase : (/^https?:\/\/[^\s<>"']+/i.test(srvBase) ? srvBase : originBase);
+  const originBase = (location.protocol === 'https:' && hs !== 'appassets.androidplatform.net' && hs !== 'localhost' && hs !== '127.0.0.1' && !/^ais-dev-/i.test(hs)) ? location.origin : '';
+  const base = isOkPub(wpBase) ? wpBase : (isOkPub(srvBase) ? srvBase : (originBase || HOSTED_PUSH_BASE));
   return base ? `${base}/?article=${encodeURIComponent(a.id)}` : '';
 }
 

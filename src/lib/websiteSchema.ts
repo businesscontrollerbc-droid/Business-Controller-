@@ -589,7 +589,7 @@ export const DEFAULT_WEBSITE_PORTAL_CONFIG = (): WebsitePortalConfig => ({
     apkReleaseNotesBn: 'রয়েছে অ্যাপ বন্ধ থাকলেও তাৎক্ষণিক পুশ অ্যালার্ট, শুদ্ধ সাদা ওপেনিং স্ক্রিন, অ্যাকশন লিংক ও অফলাইন নোটস।',
     userAppUrl: '/user-app',
     playStoreUrl: '',
-    websiteBaseUrl: '',
+    websiteBaseUrl: 'https://business-controller-rlqt.onrender.com',
   },
   support: {
     email: 'businesscontrolerbc@gmail.com',
