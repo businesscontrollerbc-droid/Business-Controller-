@@ -2,7 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
@@ -702,7 +704,14 @@ const isAllowedCorsOrigin = (origin: string): boolean => {
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '256kb' }));
+const jsonSmallParser = express.json({ limit: '256kb' });
+const jsonScanParser = express.json({ limit: '4mb' });
+app.use((req: Request, res: Response, next) => {
+  if (req.path === '/api/bc-scan/visual') {
+    return jsonScanParser(req, res, next);
+  }
+  return jsonSmallParser(req, res, next);
+});
 
 app.use('/api', (req: Request, res: Response, next) => {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
@@ -1282,6 +1291,604 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
     error: sawQuota
       ? 'All online AI providers are temporarily busy. Please try again shortly.'
       : 'Online AI service is temporarily unavailable. Please try again shortly.',
+  });
+});
+
+interface VisualMatchCard {
+  title: string;
+  domain: string;
+  url: string;
+  image: string;
+  snippet: string;
+  price: string;
+}
+
+interface VisualScanPayload {
+  title: string;
+  subtitle: string;
+  category: string;
+  brand: string;
+  model: string;
+  priceEstimate: string;
+  summary: string;
+  detectedText: string;
+  specs: Array<{ label: string; value: string }>;
+  highlights: string[];
+  searchQueries: string[];
+  relatedTopics: string[];
+}
+
+const isPrivateOrUnsafeIp = (rawIp: string): boolean => {
+  let ip = rawIp.trim().toLowerCase();
+  if (!ip) return true;
+  if (ip.startsWith('::ffff:')) {
+    ip = ip.slice(7);
+  }
+  const v = net.isIP(ip);
+  if (v === 4) {
+    const parts = ip.split('.').map((x) => Number(x));
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 192 && b === 0) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (v === 6) {
+    const bare = ip.split('%')[0];
+    if (bare === '::' || bare === '::1') return true;
+    if (bare.startsWith('fc') || bare.startsWith('fd')) return true;
+    if (/^fe[89ab]/i.test(bare)) return true;
+    if (bare.startsWith('ff')) return true;
+    return false;
+  }
+  return true;
+};
+
+const validatePublicHttpsUrl = async (rawUrl: string): Promise<URL | null> => {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.username || parsed.password) return null;
+    if (parsed.port && parsed.port !== '443') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || host === 'localhost' || /\.(?:local|internal|localhost|arpa|home|lan)$/i.test(host)) {
+      return null;
+    }
+    if (net.isIP(host)) {
+      return isPrivateOrUnsafeIp(host) ? null : parsed;
+    }
+    const addrs = await dns.lookup(host, { all: true }).catch(() => []);
+    if (!addrs.length || addrs.some((a) => isPrivateOrUnsafeIp(a.address))) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+const decodeHtmlEntities = (str: string): string =>
+  str
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#(\d+);/g, (_m, d) => {
+      const code = Number(d);
+      return Number.isFinite(code) && code > 31 && code < 65535 ? String.fromCharCode(code) : '';
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const resolveSafeHttpsImage = (candidate: string, baseUrl: URL): string => {
+  const raw = decodeHtmlEntities(candidate).trim();
+  if (!raw || /^(?:data|javascript|vbscript):/i.test(raw)) return '';
+  try {
+    const u = new URL(raw, baseUrl);
+    if (u.protocol !== 'https:') return '';
+    const p = u.pathname.toLowerCase();
+    if (/\.(?:ico|svg)(?:$|\?)/i.test(p)) return '';
+    if (/(?:favicon|apple-touch-icon|1x1|pixel|spacer|blank\.gif)/i.test(u.href)) return '';
+    return u.href;
+  } catch {
+    return '';
+  }
+};
+
+const extractMetaTagContent = (html: string, attrNames: string[]): string => {
+  const tags = html.match(/<meta\b[^>]{1,600}>/gi) || [];
+  for (const tag of tags) {
+    const keyMatch = tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i);
+    if (!keyMatch) continue;
+    const key = keyMatch[1].trim().toLowerCase();
+    if (!attrNames.includes(key)) continue;
+    const valMatch = tag.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const val = valMatch ? (valMatch[1] ?? valMatch[2] ?? '') : '';
+    if (val.trim()) return decodeHtmlEntities(val).slice(0, 320);
+  }
+  return '';
+};
+
+const extractJsonLdProduct = (html: string, baseUrl: URL): { image?: string; price?: string; name?: string } => {
+  const scripts = html.match(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]{1,16000}?)<\/script>/gi) || [];
+  const out: { image?: string; price?: string; name?: string } = {};
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    const obj = node as Record<string, unknown>;
+    if (!out.image && obj.image) {
+      const imgVal = Array.isArray(obj.image) ? obj.image[0] : obj.image;
+      const imgStr = typeof imgVal === 'string' ? imgVal : imgVal && typeof imgVal === 'object' && typeof (imgVal as { url?: unknown }).url === 'string' ? String((imgVal as { url: string }).url) : '';
+      const safeImg = imgStr ? resolveSafeHttpsImage(imgStr, baseUrl) : '';
+      if (safeImg) out.image = safeImg;
+    }
+    if (!out.name && typeof obj.name === 'string' && obj['@type'] && /Product|Thing|Book|MobilePhone/i.test(String(obj['@type']))) {
+      out.name = decodeHtmlEntities(obj.name).slice(0, 140);
+    }
+    if (!out.price && obj.offers && typeof obj.offers === 'object') {
+      const offer = Array.isArray(obj.offers) ? obj.offers[0] : obj.offers;
+      if (offer && typeof offer === 'object') {
+        const o = offer as Record<string, unknown>;
+        const p = o.price ?? o.lowPrice;
+        const cur = typeof o.priceCurrency === 'string' ? o.priceCurrency.trim() : '';
+        if (p !== undefined && p !== null && String(p).trim()) {
+          out.price = `${cur ? cur + ' ' : ''}${String(p).trim()}`.slice(0, 40);
+        }
+      }
+    }
+    if (obj['@graph']) walk(obj['@graph']);
+  };
+  for (const s of scripts.slice(0, 5)) {
+    const inner = s.replace(/^<script[^>]*>/i, '').replace(/<\/script>$/i, '').trim();
+    try {
+      walk(JSON.parse(inner));
+    } catch {
+      // ignore invalid JSON-LD
+    }
+  }
+  return out;
+};
+
+async function fetchVisualMatchCard(rawUrl: string, fallbackTitle?: string): Promise<VisualMatchCard | null> {
+  let target = await validatePublicHttpsUrl(rawUrl);
+  if (!target) return null;
+  const domain = target.hostname.replace(/^www\./i, '');
+  const baseCard: VisualMatchCard = {
+    title: (fallbackTitle || domain).slice(0, 140),
+    domain,
+    url: target.href,
+    image: '',
+    snippet: '',
+    price: '',
+  };
+  try {
+    let res: globalThis.Response | null = null;
+    for (let hop = 0; hop < 2; hop++) {
+      res = await fetchWithTimeout(
+        target.href,
+        {
+          method: 'GET',
+          redirect: 'manual',
+          headers: {
+            'user-agent': 'Mozilla/5.0 (compatible; BusinessControllerBot/1.0)',
+            accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
+            'accept-language': 'en-US,en;q=0.9,bn;q=0.8',
+          },
+        },
+        3400
+      );
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get('location');
+        if (!loc) return baseCard;
+        const nextUrl = await validatePublicHttpsUrl(new URL(loc, target).href);
+        if (!nextUrl) return baseCard;
+        target = nextUrl;
+        baseCard.url = target.href;
+        baseCard.domain = target.hostname.replace(/^www\./i, '');
+        continue;
+      }
+      break;
+    }
+    if (!res || !res.ok) return baseCard;
+    const ctype = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ctype.includes('html')) return baseCard;
+
+    const reader = res.body?.getReader();
+    let html = '';
+    if (reader) {
+      const dec = new TextDecoder('utf-8', { fatal: false });
+      let received = 0;
+      while (received < 180_000) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          received += value.byteLength;
+          html += dec.decode(value, { stream: true });
+        }
+      }
+      try {
+        await reader.cancel();
+      } catch {
+        // ignore cancel errors
+      }
+    } else {
+      html = (await res.text()).slice(0, 180_000);
+    }
+
+    const ld = extractJsonLdProduct(html, target);
+    const ogTitle = extractMetaTagContent(html, ['og:title', 'twitter:title']);
+    const titleTagMatch = html.match(/<title[^>]*>([\s\S]{1,220}?)<\/title>/i);
+    const rawHtmlTitle = titleTagMatch ? decodeHtmlEntities(titleTagMatch[1]) : '';
+    const desc = extractMetaTagContent(html, ['og:description', 'description', 'twitter:description']);
+    const rawImg = extractMetaTagContent(html, [
+      'og:image:secure_url',
+      'og:image',
+      'twitter:image:src',
+      'twitter:image',
+    ]);
+    const safeOgImg = rawImg ? resolveSafeHttpsImage(rawImg, target) : '';
+    const metaPrice = extractMetaTagContent(html, ['product:price:amount', 'og:price:amount']);
+    const metaCur = extractMetaTagContent(html, ['product:price:currency', 'og:price:currency']);
+
+    baseCard.title = (ogTitle || ld.name || rawHtmlTitle || baseCard.title).slice(0, 140);
+    baseCard.snippet = desc.slice(0, 200);
+    baseCard.image = safeOgImg || ld.image || '';
+    baseCard.price = ld.price || (metaPrice ? `${metaCur ? metaCur + ' ' : ''}${metaPrice}`.slice(0, 40) : '');
+    return baseCard;
+  } catch {
+    return baseCard;
+  }
+}
+
+async function fetchEncyclopedicVisualMatches(query: string): Promise<VisualMatchCard[]> {
+  const q = query.trim().slice(0, 90);
+  if (!q) return [];
+  const cards: VisualMatchCard[] = [];
+  try {
+    const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=3&prop=pageimages|extracts|info&inprop=url&pithumbsize=520&exintro=1&explaintext=1&exsentences=2&format=json`;
+    const res = await fetchWithTimeout(wikiUrl, { method: 'GET' }, 3200);
+    if (res.ok) {
+      const data = (await res.json()) as {
+        query?: {
+          pages?: Record<
+            string,
+            {
+              title?: string;
+              fullurl?: string;
+              extract?: string;
+              thumbnail?: { source?: string };
+            }
+          >;
+        };
+      };
+      const pages = Object.values(data.query?.pages || {});
+      for (const pg of pages) {
+        const img = typeof pg.thumbnail?.source === 'string' && pg.thumbnail.source.startsWith('https://')
+          ? pg.thumbnail.source
+          : '';
+        const url = typeof pg.fullurl === 'string' && pg.fullurl.startsWith('https://')
+          ? pg.fullurl
+          : `https://en.wikipedia.org/wiki/${encodeURIComponent(String(pg.title || q).replace(/\s+/g, '_'))}`;
+        if (img && pg.title) {
+          cards.push({
+            title: String(pg.title).slice(0, 140),
+            domain: 'wikipedia.org',
+            url,
+            image: img,
+            snippet: String(pg.extract || '').slice(0, 190),
+            price: '',
+          });
+        }
+      }
+    }
+  } catch {
+    // ignore wiki lookup failure
+  }
+  return cards;
+}
+
+const stripExternalBrandNames = (s: string): string =>
+  s
+    .replace(/\bgoogle\s*lens\b/gi, 'BC Visual Scanner')
+    .replace(/\bgemini\b/gi, 'BC Vision')
+    .trim();
+
+const parseVisualJsonOutput = (rawText: string): VisualScanPayload | null => {
+  const cleaned = rawText
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const tryParse = (candidate: string): VisualScanPayload | null => {
+    try {
+      const obj = JSON.parse(candidate) as Record<string, unknown>;
+      if (!obj || typeof obj !== 'object') return null;
+      const title = stripExternalBrandNames(String(obj.title || '')).slice(0, 140);
+      if (!title) return null;
+      const specs = Array.isArray(obj.specs)
+        ? obj.specs
+            .slice(0, 10)
+            .filter((x): x is { label?: unknown; value?: unknown } => Boolean(x && typeof x === 'object'))
+            .map((x) => ({
+              label: stripExternalBrandNames(String(x.label || '')).slice(0, 60),
+              value: stripExternalBrandNames(String(x.value || '')).slice(0, 160),
+            }))
+            .filter((x) => x.label && x.value)
+        : [];
+      const highlights = Array.isArray(obj.highlights)
+        ? obj.highlights.slice(0, 6).map((x) => stripExternalBrandNames(String(x || '')).slice(0, 180)).filter(Boolean)
+        : [];
+      const searchQueries = Array.isArray(obj.searchQueries)
+        ? obj.searchQueries.slice(0, 4).map((x) => stripExternalBrandNames(String(x || '')).slice(0, 100)).filter(Boolean)
+        : [];
+      const relatedTopics = Array.isArray(obj.relatedTopics)
+        ? obj.relatedTopics.slice(0, 6).map((x) => stripExternalBrandNames(String(x || '')).slice(0, 80)).filter(Boolean)
+        : [];
+      return {
+        title,
+        subtitle: stripExternalBrandNames(String(obj.subtitle || '')).slice(0, 160),
+        category: stripExternalBrandNames(String(obj.category || '')).slice(0, 60),
+        brand: stripExternalBrandNames(String(obj.brand || '')).slice(0, 80),
+        model: stripExternalBrandNames(String(obj.model || '')).slice(0, 100),
+        priceEstimate: stripExternalBrandNames(String(obj.priceEstimate || '')).slice(0, 100),
+        summary: stripExternalBrandNames(String(obj.summary || '')).slice(0, 900),
+        detectedText: String(obj.detectedText || '').slice(0, 1200),
+        specs,
+        highlights,
+        searchQueries,
+        relatedTopics,
+      };
+    } catch {
+      return null;
+    }
+  };
+  const direct = tryParse(cleaned);
+  if (direct) return direct;
+  const first = cleaned.indexOf('{');
+  const last = cleaned.lastIndexOf('}');
+  if (first >= 0 && last > first) {
+    return tryParse(cleaned.slice(first, last + 1));
+  }
+  return null;
+};
+
+app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
+  const clientIp = req.ip || 'unknown';
+  if (!checkRateLimit(clientIp)) {
+    res.status(429).json({ ok: false, error: 'Too many scan requests. Please wait a moment.', code: 'RATE_LIMITED' });
+    return;
+  }
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    res.status(503).json({
+      ok: false,
+      code: 'NOT_CONFIGURED',
+      error: 'Visual recognition service is not configured on this server yet.',
+    });
+    return;
+  }
+
+  const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+  let rawBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64.trim() : '';
+  let mimeType = typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : 'image/jpeg';
+
+  const dataUrlMatch = rawBase64.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (dataUrlMatch) {
+    mimeType = dataUrlMatch[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : dataUrlMatch[1].toLowerCase();
+    rawBase64 = dataUrlMatch[2];
+  }
+  if (mimeType === 'image/jpg') mimeType = 'image/jpeg';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+    res.status(400).json({ ok: false, error: 'Unsupported image format.', code: 'BAD_INPUT' });
+    return;
+  }
+
+  const cleanBase64 = rawBase64.replace(/\s+/g, '');
+  if (!cleanBase64 || !/^[A-Za-z0-9+/=]+$/.test(cleanBase64)) {
+    res.status(400).json({ ok: false, error: 'Valid image data is required.', code: 'BAD_INPUT' });
+    return;
+  }
+  const byteSize = Buffer.from(cleanBase64, 'base64').byteLength;
+  if (byteSize < 120 || byteSize > 3_000_000) {
+    res.status(400).json({ ok: false, error: 'Image size must be under 3MB.', code: 'BAD_INPUT' });
+    return;
+  }
+
+  const lang = typeof body.lang === 'string' && ['bn', 'en', 'auto'].includes(body.lang) ? body.lang : 'bn';
+  const codeHint = typeof body.codeHint === 'string' ? body.codeHint.trim().slice(0, 240) : '';
+
+  const langInstruction =
+    lang === 'en'
+      ? 'Write natural descriptive fields (category, summary, highlights, spec labels/values) in clear English.'
+      : 'Write natural descriptive fields (summary, highlights, category, spec labels) in clear, natural Bengali (বাংলা), keeping official product names, brands, models, technical specs, and price figures accurate.';
+
+  const prompt = [
+    'Analyze this captured photo thoroughly like an expert universal visual product, object, document, and scene recognition system.',
+    codeHint ? `Detected barcode/QR hint from image: "${codeHint}".` : '',
+    'Use web search grounding to verify the exact product/item name, brand, model number, specifications, approximate market price (in BDT ৳ and USD where applicable), and real reference pages.',
+    langInstruction,
+    'NEVER mention Google, Google Lens, Gemini, or any external AI brand in your text.',
+    'Respond ONLY with a single valid JSON object (no markdown fences outside JSON) using this exact schema:',
+    '{',
+    '  "title": "Exact identified object or product name",',
+    '  "subtitle": "Short identifying line or variant",',
+    '  "category": "Category name",',
+    '  "brand": "Brand name or empty string",',
+    '  "model": "Model number/code or empty string",',
+    '  "priceEstimate": "Approx market price range e.g. ৳1,200 – ৳1,650 or empty string",',
+    '  "summary": "2-4 clear sentences explaining what this item/object/document is, key purpose, and notable details.",',
+    '  "detectedText": "Any visible readable text/label/serial in the photo, or empty string",',
+    '  "specs": [{"label": "Spec or Detail", "value": "Value"}],',
+    '  "highlights": ["Useful identification point or tip"],',
+    '  "searchQueries": ["Best canonical English search phrase for this exact item"],',
+    '  "relatedTopics": ["Related item or category tag"]',
+    '}',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const visualModels: Array<'gemini-3.5-flash-lite' | 'gemini-helium' | 'gemini-4-hydrogen'> = [
+    'gemini-3.5-flash-lite',
+    'gemini-helium',
+    'gemini-4-hydrogen',
+  ];
+
+  let sawQuota = false;
+  let lastCode = 'UPSTREAM_UNAVAILABLE';
+
+  for (const model of visualModels) {
+    if (isOnCooldown(model)) {
+      sawQuota = true;
+      continue;
+    }
+    let tm: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        tm = setTimeout(() => {
+          const e = new Error('GEMINI_TIMEOUT') as Error & { status?: number };
+          e.status = 504;
+          reject(e);
+        }, 25000);
+      });
+      const interaction = await Promise.race([
+        ai.interactions.create({
+          model,
+          input: [
+            {
+              type: 'image',
+              mime_type: mimeType as 'image/jpeg' | 'image/png' | 'image/webp',
+              data: cleanBase64,
+            },
+            { type: 'text', text: prompt },
+          ],
+          tools: [{ type: 'google_search' }],
+          store: false,
+        }),
+        timeoutPromise,
+      ]);
+
+      const rawOutput = (interaction.output_text || '').trim();
+      if (!rawOutput) throw new Error('EMPTY_OUTPUT');
+
+      const citedMap = new Map<string, { url: string; title?: string }>();
+      for (const step of interaction.steps ?? []) {
+        if (step.type === 'model_output') {
+          for (const block of step.content ?? []) {
+            if (block.type === 'text') {
+              for (const ann of block.annotations ?? []) {
+                if (ann.type === 'url_citation' && ann.url && !citedMap.has(ann.url)) {
+                  citedMap.set(ann.url, { url: ann.url, title: ann.title });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const parsed: VisualScanPayload = parseVisualJsonOutput(rawOutput) || {
+        title: stripExternalBrandNames(rawOutput.split('\n')[0] || 'Identified Item').slice(0, 100),
+        subtitle: '',
+        category: lang === 'en' ? 'Visual Identification' : 'ভিজ্যুয়াল শনাক্তকরণ',
+        brand: '',
+        model: '',
+        priceEstimate: '',
+        summary: stripExternalBrandNames(rawOutput).slice(0, 700),
+        detectedText: codeHint || '',
+        specs: [],
+        highlights: [],
+        searchQueries: [],
+        relatedTopics: [],
+      };
+
+      const searchSeed =
+        parsed.searchQueries[0] ||
+        [parsed.brand, parsed.model].filter(Boolean).join(' ') ||
+        parsed.title;
+
+      const groundedList = Array.from(citedMap.values()).slice(0, 6);
+      const [pageCards, wikiCards] = await Promise.all([
+        Promise.all(groundedList.map((src) => fetchVisualMatchCard(src.url, src.title))),
+        fetchEncyclopedicVisualMatches(searchSeed),
+      ]);
+
+      const seenUrls = new Set<string>();
+      const seenImages = new Set<string>();
+      const merged: VisualMatchCard[] = [];
+      const pushCard = (card: VisualMatchCard | null) => {
+        if (!card || !card.url || seenUrls.has(card.url)) return;
+        if (card.image && seenImages.has(card.image)) {
+          card.image = '';
+        }
+        if (card.image) seenImages.add(card.image);
+        seenUrls.add(card.url);
+        merged.push({
+          ...card,
+          title: stripExternalBrandNames(card.title),
+          snippet: stripExternalBrandNames(card.snippet),
+        });
+      };
+
+      pageCards.filter((c): c is VisualMatchCard => Boolean(c && c.image)).forEach(pushCard);
+      wikiCards.forEach(pushCard);
+      pageCards.filter((c): c is VisualMatchCard => Boolean(c && !c.image)).forEach(pushCard);
+
+      res.json({
+        ok: true,
+        mode: 'online',
+        title: parsed.title,
+        subtitle: parsed.subtitle,
+        category: parsed.category,
+        brand: parsed.brand,
+        model: parsed.model,
+        priceEstimate: parsed.priceEstimate,
+        summary: parsed.summary,
+        detectedText: parsed.detectedText,
+        specs: parsed.specs,
+        highlights: parsed.highlights,
+        relatedTopics: parsed.relatedTopics,
+        visualMatches: merged.slice(0, 6),
+      });
+      return;
+    } catch (err: unknown) {
+      const e = err as { status?: number; code?: string; message?: string; retryAfter?: string | null };
+      const msg = String(e?.message || '');
+      const status =
+        e?.status ??
+        (typeof (err as { response?: { status?: number } })?.response?.status === 'number'
+          ? (err as { response?: { status?: number } }).response?.status
+          : undefined);
+      if (isQuotaError(status, msg)) {
+        sawQuota = true;
+        lastCode = 'QUOTA_EXHAUSTED';
+        const cd = parseRetryAfterMs(e?.retryAfter, DEFAULT_QUOTA_COOLDOWN_MS);
+        setCooldown(model, cd);
+        continue;
+      }
+      setCooldown(model, DEFAULT_ERR_COOLDOWN_MS);
+      lastCode = status === 401 || status === 403 ? 'AUTH_ERROR' : 'UPSTREAM_UNAVAILABLE';
+      continue;
+    } finally {
+      if (tm) clearTimeout(tm);
+    }
+  }
+
+  res.status(sawQuota ? 429 : 503).json({
+    ok: false,
+    code: lastCode,
+    error: sawQuota
+      ? 'Visual search is temporarily busy. Please try again in a moment.'
+      : 'Visual search service is temporarily unavailable. Please try again shortly.',
   });
 });
 
