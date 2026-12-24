@@ -166,6 +166,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [apkModalOpen, setApkModalOpen] = useState(false);
+  const [apkLaunchState, setApkLaunchState] = useState<'idle' | 'launching' | 'missing'>('idle');
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportLaunchState, setSupportLaunchState] = useState<'idle' | 'launching' | 'missing'>('idle');
   const supportLaunchTimerRef = useRef<number | null>(null);
@@ -202,7 +203,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
     return unsub;
   }, []);
 
-  // Automatically surface APK / Play Store install prompt if Android Intent fallback lands back on ?install_apk=support
+  // Automatically surface APK / Play Store install prompt if Android Intent fallback lands back on ?install_apk=...
   useEffect(() => {
     try {
       const u = new URL(window.location.href);
@@ -214,6 +215,11 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
         window.history.replaceState({}, '', u.toString());
         setSupportLaunchState('missing');
         setSupportOpen(true);
+      } else if (installParam === 'dash') {
+        u.searchParams.delete('install_apk');
+        window.history.replaceState({}, '', u.toString());
+        setApkLaunchState('missing');
+        setApkModalOpen(true);
       }
     } catch {
       // ignore URL errors
@@ -352,6 +358,24 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
     setSupportOpen(true);
   };
 
+  const openApkModal = (initialState: 'idle' | 'missing' = 'idle') => {
+    if (supportLaunchTimerRef.current) {
+      window.clearTimeout(supportLaunchTimerRef.current);
+      supportLaunchTimerRef.current = null;
+    }
+    setApkLaunchState(initialState);
+    setApkModalOpen(true);
+  };
+
+  const closeApkModal = () => {
+    if (supportLaunchTimerRef.current) {
+      window.clearTimeout(supportLaunchTimerRef.current);
+      supportLaunchTimerRef.current = null;
+    }
+    setApkLaunchState('idle');
+    setApkModalOpen(false);
+  };
+
   const closeSupportDesk = () => {
     if (supportLaunchTimerRef.current) {
       window.clearTimeout(supportLaunchTimerRef.current);
@@ -361,9 +385,108 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
     setSupportOpen(false);
   };
 
+  const effectiveApkVersion = cfg.appLinks.apkVersion || versionMeta.latestVersion || versionMeta.currentVersion || '2.27.21';
+  const effectiveApkUrl = resolveSafeUrl(cfg.appLinks.apkDownloadUrl || versionMeta.updateUrl || '', true);
+  const effectivePlayStoreUrl = resolveSafeUrl(cfg.appLinks.playStoreUrl || '', false);
+  const effectivePackageId = (cfg.appLinks.androidPackageId || 'com.adyan.businesscontroller').trim() || 'com.adyan.businesscontroller';
+  const preferPlayStoreFallback = Boolean(cfg.appLinks.preferPlayStoreOnMissingApp && effectivePlayStoreUrl);
+
+  const launchOfficialApp = (screen: 'dash' | 'support') => {
+    if (supportLaunchTimerRef.current) {
+      window.clearTimeout(supportLaunchTimerRef.current);
+      supportLaunchTimerRef.current = null;
+    }
+    if (screen === 'support') setSupportLaunchState('launching');
+    else setApkLaunchState('launching');
+
+    const fallbackSiteUrl = (() => {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('install_apk', screen);
+        return u.toString();
+      } catch {
+        return `${window.location.origin}/?install_apk=${screen}`;
+      }
+    })();
+
+    const browserFallbackTarget = preferPlayStoreFallback && effectivePlayStoreUrl ? effectivePlayStoreUrl : fallbackSiteUrl;
+    const customSchemeUri = `${effectivePackageId}://${screen}`;
+    const androidIntentUri = `intent://${screen}#Intent;scheme=${encodeURIComponent(effectivePackageId)};package=${encodeURIComponent(effectivePackageId)};S.browser_fallback_url=${encodeURIComponent(browserFallbackTarget)};end`;
+    const isAndroid = /android/i.test(navigator.userAgent || '');
+
+    let appOpened = false;
+    const cleanup = () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', markOpened);
+      window.removeEventListener('blur', markOpened);
+    };
+    const markOpened = () => {
+      appOpened = true;
+      if (supportLaunchTimerRef.current) {
+        window.clearTimeout(supportLaunchTimerRef.current);
+        supportLaunchTimerRef.current = null;
+      }
+      cleanup();
+      setSupportLaunchState('idle');
+      setApkLaunchState('idle');
+    };
+    const onVisibility = () => {
+      if (document.hidden) markOpened();
+    };
+
+    const showMissingFallback = () => {
+      if (preferPlayStoreFallback && effectivePlayStoreUrl) {
+        window.open(effectivePlayStoreUrl, '_blank', 'noopener,noreferrer');
+      }
+      if (screen === 'support') {
+        setSupportLaunchState('missing');
+        setSupportOpen(true);
+      } else {
+        setApkLaunchState('missing');
+        setApkModalOpen(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', markOpened);
+    window.addEventListener('blur', markOpened);
+
+    if (isAndroid) {
+      try {
+        window.location.href = androidIntentUri;
+      } catch {
+        // fallback handled by timer below
+      }
+      supportLaunchTimerRef.current = window.setTimeout(() => {
+        cleanup();
+        if (!appOpened && !document.hidden) {
+          showMissingFallback();
+        }
+      }, 2100);
+    } else {
+      try {
+        const frame = document.createElement('iframe');
+        frame.style.display = 'none';
+        frame.src = customSchemeUri;
+        document.body.appendChild(frame);
+        window.setTimeout(() => frame.remove(), 1200);
+      } catch {
+        // ignore scheme frame failure
+      }
+      supportLaunchTimerRef.current = window.setTimeout(() => {
+        cleanup();
+        if (!appOpened && !document.hidden) {
+          showMissingFallback();
+        }
+      }, 1300);
+    }
+  };
+
+  const launchNativeSupportApp = () => launchOfficialApp('support');
+
   const executeWebsiteAction = (actionType: string, target: string) => {
     if (actionType === 'apk') {
-      setApkModalOpen(true);
+      openApkModal('idle');
       return;
     }
     if (actionType === 'support') {
@@ -379,7 +502,12 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       return;
     }
     if (actionType === 'url') {
-      const safe = resolveSafeUrl(target, true);
+      const normalized = target.trim();
+      if (normalized === '/user-app' || normalized.endsWith('/user-app')) {
+        launchOfficialApp('dash');
+        return;
+      }
+      const safe = resolveSafeUrl(normalized, true);
       if (safe) {
         if (safe.startsWith('/')) window.location.assign(safe);
         else window.open(safe, '_blank', 'noopener,noreferrer');
@@ -398,94 +526,6 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       setCopiedLink(false);
-    }
-  };
-
-  const effectiveApkVersion = cfg.appLinks.apkVersion || versionMeta.latestVersion || versionMeta.currentVersion || '2.27.21';
-  const effectiveApkUrl = resolveSafeUrl(cfg.appLinks.apkDownloadUrl || versionMeta.updateUrl || '', true);
-  const effectiveUserAppUrl = resolveSafeUrl(cfg.appLinks.userAppUrl || '/user-app', true) || '/user-app';
-  const effectivePlayStoreUrl = resolveSafeUrl(cfg.appLinks.playStoreUrl || '', false);
-  const effectivePackageId = (cfg.appLinks.androidPackageId || 'com.adyan.businesscontroller').trim() || 'com.adyan.businesscontroller';
-  const preferPlayStoreFallback = Boolean(cfg.appLinks.preferPlayStoreOnMissingApp && effectivePlayStoreUrl);
-
-  const launchNativeSupportApp = () => {
-    if (supportLaunchTimerRef.current) {
-      window.clearTimeout(supportLaunchTimerRef.current);
-      supportLaunchTimerRef.current = null;
-    }
-    setSupportLaunchState('launching');
-
-    const fallbackSiteUrl = (() => {
-      try {
-        const u = new URL(window.location.href);
-        u.searchParams.set('install_apk', 'support');
-        return u.toString();
-      } catch {
-        return `${window.location.origin}/?install_apk=support`;
-      }
-    })();
-
-    const browserFallbackTarget = preferPlayStoreFallback && effectivePlayStoreUrl ? effectivePlayStoreUrl : fallbackSiteUrl;
-    const customSchemeUri = `${effectivePackageId}://support`;
-    const androidIntentUri = `intent://support#Intent;scheme=${encodeURIComponent(effectivePackageId)};package=${encodeURIComponent(effectivePackageId)};S.browser_fallback_url=${encodeURIComponent(browserFallbackTarget)};end`;
-    const isAndroid = /android/i.test(navigator.userAgent || '');
-
-    let appOpened = false;
-    const cleanup = () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', markOpened);
-      window.removeEventListener('blur', markOpened);
-    };
-    const markOpened = () => {
-      appOpened = true;
-      if (supportLaunchTimerRef.current) {
-        window.clearTimeout(supportLaunchTimerRef.current);
-        supportLaunchTimerRef.current = null;
-      }
-      cleanup();
-      setSupportLaunchState('idle');
-    };
-    const onVisibility = () => {
-      if (document.hidden) markOpened();
-    };
-
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', markOpened);
-    window.addEventListener('blur', markOpened);
-
-    if (isAndroid) {
-      try {
-        window.location.href = androidIntentUri;
-      } catch {
-        // fallback handled by timer below
-      }
-      supportLaunchTimerRef.current = window.setTimeout(() => {
-        cleanup();
-        if (!appOpened && !document.hidden) {
-          if (preferPlayStoreFallback && effectivePlayStoreUrl) {
-            window.open(effectivePlayStoreUrl, '_blank', 'noopener,noreferrer');
-            setSupportLaunchState('missing');
-          } else {
-            setSupportLaunchState('missing');
-          }
-        }
-      }, 2100);
-    } else {
-      try {
-        const frame = document.createElement('iframe');
-        frame.style.display = 'none';
-        frame.src = customSchemeUri;
-        document.body.appendChild(frame);
-        window.setTimeout(() => frame.remove(), 1200);
-      } catch {
-        // ignore scheme frame failure
-      }
-      supportLaunchTimerRef.current = window.setTimeout(() => {
-        cleanup();
-        if (!appOpened && !document.hidden) {
-          setSupportLaunchState('missing');
-        }
-      }, 1300);
     }
   };
   const supportEmailHref = cfg.support.email ? `mailto:${encodeURIComponent(cfg.support.email)}` : '';
@@ -543,8 +583,14 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       id: 'apps',
       title: lang === 'en' ? 'Apps & Downloads' : 'অ্যাপ ও ডাউনলোড',
       items: [
-        { label: lang === 'en' ? `Android APK (v${effectiveApkVersion})` : `অ্যান্ড্রয়েড এপিকে (v${effectiveApkVersion})`, action: () => setApkModalOpen(true) },
-        { label: lang === 'en' ? 'Launch Live User Web App' : 'সরাসরি ওয়েব অ্যাপ চালু করুন', action: () => window.location.assign(effectiveUserAppUrl) },
+        { label: lang === 'en' ? `Android APK (v${effectiveApkVersion})` : `অ্যান্ড্রয়েড এপিকে (v${effectiveApkVersion})`, action: () => openApkModal('idle') },
+        {
+          label:
+            lang === 'en'
+              ? 'Open Direct Official Business Controller App'
+              : 'ওপেন ডিরেক্ট অফিশিয়াল বিজনেস কন্ট্রোলার অ্যাপ',
+          action: () => launchOfficialApp('dash'),
+        },
         ...(onOpenWorkspace
           ? [{ label: lang === 'en' ? 'Owner Workspace & Package' : 'প্যাকেজ ও অ্যাডমিন টুলস', action: onOpenWorkspace }]
           : []),
@@ -938,7 +984,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                 type="button"
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.96 }}
-                onClick={() => setApkModalOpen(true)}
+                onClick={() => openApkModal('idle')}
                 className="relative overflow-hidden inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer"
                 style={{ backgroundColor: primaryColor }}
               >
@@ -946,7 +992,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent bc-shimmer-sweep"
                 />
-                <Download className="w-4 h-4 relative z-10" />
+                <Download className="w-4 h-4 relative z-10 shrink-0" />
                 <span className="relative z-10">
                   {lang === 'en'
                     ? `Download Android APK (v${effectiveApkVersion})`
@@ -954,16 +1000,26 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                 </span>
               </motion.button>
 
-              <motion.a
-                href={effectiveUserAppUrl}
+              <motion.button
+                type="button"
+                onClick={() => launchOfficialApp('dash')}
+                disabled={apkLaunchState === 'launching'}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.96 }}
-                className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl border-[1.75px] bg-[#F8FAFC] text-slate-900 text-xs sm:text-sm font-bold hover:bg-white transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border-[1.75px] bg-[#F8FAFC] text-slate-900 text-xs sm:text-sm font-bold hover:bg-white transition-colors cursor-pointer disabled:opacity-80 text-center"
                 style={{ borderColor: `${primaryColor}55` }}
               >
-                <ExternalLink className="w-4 h-4" style={{ color: primaryColor }} />
-                <span>{lang === 'en' ? 'Open User App Online' : 'অনলাইন ইউজার অ্যাপ খুলুন'}</span>
-              </motion.a>
+                <Smartphone className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
+                <span>
+                  {apkLaunchState === 'launching'
+                    ? lang === 'en'
+                      ? 'Opening Business Controller App…'
+                      : 'অ্যাপ ওপেন হচ্ছে…'
+                    : lang === 'en'
+                      ? 'Open Direct Official Business Controller App'
+                      : 'ওপেন ডিরেক্ট অফিশিয়াল বিজনেস কন্ট্রোলার অ্যাপ'}
+                </span>
+              </motion.button>
             </div>
           </div>
         </section>
@@ -1830,13 +1886,22 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               </div>
 
               <div className="pt-5 border-t border-slate-200 space-y-2.5">
-                <a
-                  href={effectiveUserAppUrl}
-                  className="block w-full py-2.5 rounded-xl text-white text-xs font-bold text-center hover:opacity-95"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    launchOfficialApp('dash');
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl text-white text-xs font-bold text-center hover:opacity-95 cursor-pointer inline-flex items-center justify-center gap-2"
                   style={{ backgroundColor: primaryColor }}
                 >
-                  {lang === 'en' ? 'Open User App Online' : 'ইউজার অ্যাপ খুলুন'}
-                </a>
+                  <Smartphone className="w-4 h-4 shrink-0" />
+                  <span>
+                    {lang === 'en'
+                      ? 'Open Direct Official Business Controller App'
+                      : 'ওপেন ডিরেক্ট অফিশিয়াল বিজনেস কন্ট্রোলার অ্যাপ'}
+                  </span>
+                </button>
                 {onOpenWorkspace && (
                   <button
                     type="button"
@@ -1886,7 +1951,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.88 }}
-                  onClick={() => setApkModalOpen(false)}
+                  onClick={closeApkModal}
                   className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -1894,6 +1959,24 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               </div>
 
               <div className="p-5 space-y-4">
+                {apkLaunchState === 'missing' && (
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                    <p className="text-xs font-bold text-[#0A192F] inline-flex items-center gap-1.5">
+                      <Smartphone className="w-4 h-4 shrink-0 text-amber-700" />
+                      <span>
+                        {lang === 'en'
+                          ? 'Business Controller app was not detected on this device'
+                          : 'আপনার ফোনে অফিসিয়াল বিজনেস কন্ট্রোলার অ্যাপটি পাওয়া যায়নি'}
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      {lang === 'en'
+                        ? `Download and install the latest Android APK (v${effectiveApkVersion}) below to open the app directly on your phone.`
+                        : `অ্যাপ সরাসরি খুলতে নিচে থেকে সর্বশেষ অফিশিয়াল অ্যান্ড্রয়েড APK (v${effectiveApkVersion}) ডাউনলোড করে ইনস্টল করুন।`}
+                    </p>
+                  </div>
+                )}
+
                 <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-slate-200 space-y-1">
                   <p className="text-xs font-bold" style={{ color: primaryColor }}>
                     {lang === 'en'
@@ -1915,7 +1998,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                       className="w-full py-3 rounded-xl text-white text-xs font-bold hover:opacity-95 inline-flex items-center justify-center gap-2"
                       style={{ backgroundColor: primaryColor }}
                     >
-                      <Download className="w-4 h-4" />
+                      <Download className="w-4 h-4 shrink-0" />
                       <span>
                         {lang === 'en'
                           ? `Download Android APK (v${effectiveApkVersion})`
@@ -1932,26 +2015,36 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                       rel="noopener noreferrer"
                       className="w-full py-2.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center gap-2"
                     >
-                      <ExternalLink className="w-4 h-4" />
+                      <ExternalLink className="w-4 h-4 shrink-0" />
                       <span>{lang === 'en' ? 'Open on Google Play' : 'গুগল প্লে স্টোর'}</span>
                     </motion.a>
                   )}
 
-                  <motion.a
+                  <motion.button
+                    type="button"
                     whileTap={{ scale: 0.96 }}
-                    href={effectiveUserAppUrl}
-                    className="w-full py-2.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center gap-2"
+                    onClick={() => launchOfficialApp('dash')}
+                    disabled={apkLaunchState === 'launching'}
+                    className="w-full py-2.5 px-3 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-80 text-center"
                   >
-                    <Smartphone className="w-4 h-4" />
-                    <span>{lang === 'en' ? 'Use Web App Directly (/user-app)' : 'সরাসরি ওয়েব অ্যাপ ব্যবহার করুন'}</span>
-                  </motion.a>
+                    <Smartphone className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
+                    <span>
+                      {apkLaunchState === 'launching'
+                        ? lang === 'en'
+                          ? 'Opening Business Controller App…'
+                          : 'অ্যাপ ওপেন হচ্ছে…'
+                        : lang === 'en'
+                          ? 'Open Direct Official Business Controller App'
+                          : 'ওপেন ডিরেক্ট অফিশিয়াল বিজনেস কন্ট্রোলার অ্যাপ'}
+                    </span>
+                  </motion.button>
 
                   {!effectiveApkUrl && onOpenWorkspace && (
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.96 }}
                       onClick={() => {
-                        setApkModalOpen(false);
+                        closeApkModal();
                         onOpenWorkspace();
                       }}
                       className="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer"
