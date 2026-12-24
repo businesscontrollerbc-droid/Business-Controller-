@@ -3,7 +3,13 @@
 [data-t=dark]{--sb:#f1f5ff;--sbt:#000000;--bg:#071230;--cd:#0f2250;--tx:#eaf1ff;--mu:#9fb0d6;--bd:#1c3470;--hd:#0b1a3e;--in:#0a1a42}
 *{box-sizing:border-box}body{margin:0;font:14px system-ui,'Noto Sans Bengali',sans-serif;background:var(--bg);color:var(--tx)}
 .side{position:fixed;inset:0 auto 0 0;width:270px;background:var(--sb);color:var(--sbt);padding:14px 12px;overflow:auto;z-index:25;transition:.2s;border-radius:0 22px 22px 0}
-.brand{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.brand{position:relative;display:flex;gap:12px;align-items:center;margin-bottom:12px;padding-right:40px}
+.sd-x{position:absolute;top:2px;right:0;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.14);color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;line-height:1;padding:0;cursor:pointer;transition:background .15s,transform .15s,border-color .15s}
+.sd-x:hover{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.45)}
+.sd-x:active{transform:scale(.93)}
+[data-t=dark] .sd-x{background:rgba(15,23,42,.08);border-color:rgba(15,23,42,.2);color:#0f172a}
+[data-t=dark] .sd-x:hover{background:rgba(15,23,42,.15)}
+@media(min-width:821px){.sd-x{display:none}}
 .brand-ic-wrap{position:relative;overflow:hidden;width:62px;height:62px;border-radius:16px;background:#fff;padding:4px;border:2px solid #002764;box-shadow:0 6px 18px rgba(0,39,100,.22);flex:none;transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s}
 .brand:hover .brand-ic-wrap{transform:scale(1.05) translateY(-1px);box-shadow:0 10px 24px rgba(0,39,100,.32)}
 .brand-ic-wrap::after{content:"";position:absolute;inset:-40% auto -40% -90%;width:55%;background:linear-gradient(110deg,transparent 0%,#ffffffaa 50%,transparent 100%);transform:rotate(18deg);animation:bcSheen 4.5s ease-in-out infinite;pointer-events:none}
@@ -401,9 +407,15 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 .bc-upd-act{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
 .bc-upd-x{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--mu);font-size:14px;font-weight:700;line-height:1;cursor:pointer}
 .bc-upd-x:hover{background:var(--in);color:var(--tx)}
-/* Smart Calculator Pro & Dashboard PRO Entry Button */
-.ch.bc-has-calc{align-items:center;padding-top:6px}
-.ch button.bc-calc-entry{margin-left:auto;position:relative;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:linear-gradient(135deg,#071e54 0%,#1546b8 62%,#0284c7 100%);color:#ffffff;border:1.5px solid #38bdf8;font-weight:700;box-shadow:0 6px 16px -4px rgba(13,59,158,.42),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .14s ease,box-shadow .16s ease;white-space:nowrap;flex:none}
+/* Smart Calculator Pro & Dashboard Quick Tools (Camera Scanner + PRO Calc) */
+.ch.bc-has-calc{align-items:center;padding-top:6px;gap:5px}
+.ch.bc-has-calc button:not(.bc-scan-quick):not(.bc-calc-entry){padding:7px 12px}
+.bc-dash-tools{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none}
+.ch button.bc-scan-quick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:36px;padding:6px 10px;border-radius:11px;background:linear-gradient(145deg,#ffffff 0%,#f0f7ff 100%);color:#0f172a;border:1.5px solid #93c5fd;font-size:18px;line-height:1;box-shadow:0 4px 12px -4px rgba(2,132,199,.25);transition:transform .14s ease,box-shadow .16s ease,border-color .16s ease;flex:none}
+.ch button.bc-scan-quick:hover{transform:translateY(-1px);border-color:#0284c7;box-shadow:0 6px 16px -4px rgba(2,132,199,.38)}
+.ch button.bc-scan-quick:active{transform:scale(.95)}
+[data-t=dark] .ch button.bc-scan-quick{background:linear-gradient(145deg,#10265c 0%,#0b1d47 100%);color:#ffffff;border:1.5px solid #38bdf8;box-shadow:0 4px 14px -4px rgba(14,165,233,.36)}
+.ch button.bc-calc-entry{margin-left:0;position:relative;display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:20px;background:linear-gradient(135deg,#071e54 0%,#1546b8 62%,#0284c7 100%);color:#ffffff;border:1.5px solid #38bdf8;font-weight:700;box-shadow:0 6px 16px -4px rgba(13,59,158,.42),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .14s ease,box-shadow .16s ease;white-space:nowrap;flex:none}
 .ch button.bc-calc-entry:hover{transform:translateY(-1px);box-shadow:0 8px 20px -4px rgba(13,59,158,.52)}
 .ch button.bc-calc-entry:active{transform:scale(.97)}
 [data-t=dark] .ch button.bc-calc-entry{background:linear-gradient(135deg,#0284c7 0%,#1d4ed8 65%,#0a1e4f 100%);color:#ffffff;border:1.5px solid #fbbf24;box-shadow:0 6px 18px -4px rgba(14,165,233,.45),0 0 12px rgba(251,191,36,.24)}
@@ -624,7 +636,34 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 .bc-ai-send svg{width:16px;height:16px;display:block}
 .bc-ai-foot-note{margin-top:6px;text-align:center;font-size:11px;color:var(--ai-mu)}
 @media(max-width:640px){.bc-ai-wrap{height:calc(100dvh - 80px);border-radius:10px}.bc-ai-hd{padding:0 12px;height:54px}.bc-ai-hd-sub{display:none}.bc-ai-msgs{padding:16px 12px 12px;gap:18px}.bc-ai-hero-grid{grid-template-columns:1fr}.bc-ai-dock{padding:8px 12px 10px}.bc-ai-ubub{max-width:86%}.bc-ai-stat{border-right:0}}
-@media(prefers-reduced-motion:reduce){.bc-ai-row,.bc-ai-think i{animation:none!important}}</style><script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="/_aistudio-iframe.js?v=29045eb3"></script></head><body>
+@media(prefers-reduced-motion:reduce){.bc-ai-row,.bc-ai-think i{animation:none!important}}
+/* Pro Multi-Engine Scanner UI */
+.bc-sc-box{aspect-ratio:4/3;background:#040b18;border:1.5px solid #2b478f;box-shadow:0 10px 26px rgba(2,6,23,.35)}
+.bc-sc-vid{transition:transform .2s ease;transform-origin:center center}
+.bc-sc-hud{position:absolute;top:9px;left:9px;right:9px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+.bc-sc-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(4,12,28,.72);border:1px solid rgba(56,189,248,.4);color:#e0f2fe;font-size:11px;font-weight:700;backdrop-filter:blur(6px)}
+.bc-sc-hud-acts{display:inline-flex;gap:6px;pointer-events:auto}
+.bc-sc-ico{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.26);background:rgba(4,12,28,.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;padding:0;cursor:pointer;backdrop-filter:blur(6px)}
+.bc-sc-ico.on{background:#0284c7;border-color:#7dd3fc}
+.bc-sc-frame{inset:16% 11%;border:2px solid rgba(56,189,248,.85);border-radius:14px;box-shadow:0 0 0 9999px rgba(4,12,28,.48)}
+.bc-sc-frame.hit{border-color:#22c55e;box-shadow:0 0 0 9999px rgba(4,12,28,.36),inset 0 0 24px rgba(34,197,94,.45)}
+.bc-sc-zm{display:flex;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--in);border:1px solid var(--bd);font-size:12px;font-weight:700;color:var(--mu)}
+.bc-sc-zm input{flex:1;margin:0;padding:0;border:0;background:transparent;accent-color:var(--ac)}
+.bc-scan-hero{background:linear-gradient(135deg,#061a44 0%,#0b3b75 58%,#0284c7 100%);color:#fff;border-radius:18px;padding:18px 16px;margin-bottom:12px;box-shadow:0 12px 28px -10px rgba(2,132,199,.45);display:flex;flex-direction:column;gap:12px}
+.bc-scan-hero-top{display:flex;align-items:center;gap:12px}
+.bc-scan-hero-ic{width:54px;height:54px;border-radius:15px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.32);display:grid;place-items:center;font-size:28px;flex:none}
+.bc-scan-hero h3{margin:0;font-size:19px;font-weight:800;color:#fff;line-height:1.2}
+.bc-scan-hero p{margin:3px 0 0;font-size:12.5px;color:rgba(224,242,254,.92);line-height:1.4}
+.bc-scan-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bc-scan-cta{border:0;border-radius:12px;padding:11px 12px;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:transform .14s}
+.bc-scan-cta:active{transform:scale(.97)}
+.bc-scan-cta.pri{background:#fff;color:#061a44;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.bc-scan-cta.sec{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32)}
+.bc-sc-resbox{border:1.5px solid var(--ac);background:var(--in);border-radius:13px;padding:11px 13px;margin:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;font-weight:700;word-break:break-all;color:var(--tx)}
+.bc-sc-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.bc-sc-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;font-size:11.5px;font-weight:700;background:#dbeafe;color:#1e40af}
+[data-t=dark] .bc-sc-tag{background:#172554;color:#93c5fd}
+.bc-sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}</style><script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="/_aistudio-iframe.js?v=29045eb3"></script></head><body>
 <div id="spl" title="Tap to continue"><div class="spl-wrap"><div class="spl-vid-stage"><img id="sl" class="spl-fb-img" alt="Business Controller"></div></div><div id="spl-from" class="spl-from-wrap"><span id="spl-from-lbl" class="spl-from-lbl">from</span><div class="spl-from-row"><img id="spl-from-img" class="spl-from-img" src="https://i.postimg.cc/yxsvRXRd/Adyan_official_logo_.png" alt="" onerror="this.style.display='none'"><span id="spl-from-nm" class="spl-from-nm">Adyan</span></div></div></div>
 <aside class="side" id="sd"></aside><div class="top"><button id="mn">☰</button><img id="top-lg" class="top-logo" alt="BC" title="Dashboard"><span id="tt"></span><div id="fb-bar"><button type="button" id="fb-btn" title="Cloud Sync &amp; Account"><span class="fb-dot" id="fb-dot"></span><span class="fb-lbl" id="fb-lbl">Local</span></button></div><div id="clk"><b id="ck1"></b><small><em id="ckf"></em><em id="cks"></em></small></div><button id="bl" type="button" aria-label="Notifications">🔔<i id="bb" hidden></i></button></div><main id="main"><div id="bc-banners"></div></main>
 <script>
@@ -638,7 +677,7 @@ const LOGO=LOGO_CUSTOM||LOGO_FALLBACK,EMAIL="businesscontrolerbc@gmail.com";
 window.__BC_PREM_ACTIVE=false;
 window.__BC_PRIVACY=null;
 function vBadgeHtml(){if(!window.__BC_PREM_ACTIVE)return'';return`<img class="bc-vbdg" src="${PREMIUM_BADGE_URL}" alt="Verified" title="Verified Premium" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="bc-vbdg-fb" style="display:none" title="Verified Premium">✔</span>`}
-const BN={Dashboard:'ড্যাশবোর্ড',Sales:'বিক্রয়',Products:'পণ্য','Inventory & Stock':'ইনভেন্টরি ও স্টক',Purchases:'ক্রয়','Service & Repair':'সার্ভিস ও মেরামত','Tailoring Orders':'টেইলারিং অর্ডার',Customers:'গ্রাহক',Suppliers:'সরবরাহকারী','Income & Expenses':'আয় ও ব্যয়','Payments & Dues':'পেমেন্ট ও বকেয়া','Reports & Analytics':'রিপোর্ট ও বিশ্লেষণ',Employees:'কর্মচারী','Business Management':'ব্যবসা ব্যবস্থাপনা','My Notes':'নোটস','Linked Devices':'সংযুক্ত ডিভাইস','Cloud Sync':'ক্লাউড সিঙ্ক','Subscription & Billing':'সাবস্ক্রিপশন ও বিলিং','Notifications & Updates':'নোটিফিকেশন ও আপডেট','Backup & Restore':'ব্যাকআপ ও রিস্টোর',Settings:'সেটিংস','Message Setup':'মেসেজ সেটিংস','Contact & Feedback':'যোগাযোগ ও মতামত','Contact Us':'যোগাযোগ করুন','Privacy Policy':'প্রাইভেসি পলিসি','About Us':'আমাদের সম্পর্কে',Calculator:'ক্যালকুলেটর','Smart Calc':'স্মার্ট হিসাব',Save:'সংরক্ষণ',Cancel:'বাতিল',Search:'অনুসন্ধান',Name:'নাম',Phone:'ফোন',Address:'ঠিকানা',Notes:'নোট','Total Sales':'মোট বিক্রয়','Total Purchases':'মোট ক্রয়','Total Expenses':'মোট ব্যয়','Gross Profit':'মোট মুনাফা','Net Profit':'নিট মুনাফা',Today:'আজ','This Week':'এই সপ্তাহ','This Month':'এই মাস','This Year':'এই বছর',All:'সব',Paid:'পরিশোধিত',Due:'বকেয়া',Amount:'পরিমাণ',Date:'তারিখ','New Sale':'নতুন বিক্রয়','New Purchase':'নতুন ক্রয়','Add Product':'পণ্য যোগ',Customer:'গ্রাহক',Supplier:'সরবরাহকারী','Walk-in':'ওয়াক-ইন',Discount:'ছাড়','Paid now':'এখন পরিশোধ',Language:'ভাষা',Theme:'থিম',Currency:'মুদ্রা','Stock Value':'স্টক মূল্য','Customer Dues':'গ্রাহকের বকেয়া','Supplier Payables':'সরবরাহকারীর পাওনা',Active:'সক্রিয়',Archive:'আর্কাইভ',Delete:'মুছুন','Low Stock':'কম স্টক','Out of Stock':'স্টক নেই','In Stock':'স্টকে আছে',Print:'প্রিন্ট','Create Backup':'ব্যাকআপ তৈরি','Restore Backup':'ব্যাকআপ পুনরুদ্ধার','Copy Email Address':'ইমেইল কপি করুন','Recent Sales':'সাম্প্রতিক বিক্রয়','Quick Actions':'দ্রুত কাজ',Status:'অবস্থা','Add':'যোগ করুন',Edit:'সম্পাদনা','Nothing here yet.':'এখানে এখনো কিছু নেই।',Category:'ক্যাটাগরি',Brand:'ব্র্যান্ড',Model:'মডেল','Purchase Cost':'ক্রয়মূল্য','Default Sale Price':'বিক্রয়মূল্য','Minimum Stock Level':'ন্যূনতম স্টক',Description:'বিবরণ','Payment Method':'পেমেন্ট পদ্ধতি','Opening Stock':'প্রারম্ভিক স্টক','Customer Name':'গ্রাহকের নাম','Customer Phone Number':'গ্রাহকের ফোন নম্বর','Device Type':'ডিভাইসের ধরন','Brand and Model':'ব্র্যান্ড ও মডেল','Problem Description':'সমস্যার বিবরণ','Service Type':'সার্ভিসের ধরন','Estimated Cost':'আনুমানিক খরচ','Advance Payment':'অগ্রিম পেমেন্ট','Estimated Delivery Date':'আনুমানিক ডেলিভারির তারিখ',Role:'পদবি','Joining Date':'যোগদানের তারিখ',Income:'আয়',Expenses:'ব্যয়','Cash Collected':'নগদ আদায়','Cash collected':'নগদ আদায়','Customer Receivables':'গ্রাহকের প্রাপ্য','Business Name':'ব্যবসার নাম','Business Category':'ব্যবসার ধরন',Restore:'পুনরুদ্ধার','Date Format':'তারিখের ফরম্যাট',Close:'বন্ধ করুন',Start:'শুরু করুন','Add line':'লাইন যোগ','Stock Value (cost)':'স্টক মূল্য (ক্রয়মূল্যে)'};
+const BN={Dashboard:'ড্যাশবোর্ড',Sales:'বিক্রয়',Products:'পণ্য','Inventory & Stock':'ইনভেন্টরি ও স্টক',Purchases:'ক্রয়','Service & Repair':'সার্ভিস ও মেরামত','Tailoring Orders':'টেইলারিং অর্ডার',Customers:'গ্রাহক',Suppliers:'সরবরাহকারী','Income & Expenses':'আয় ও ব্যয়','Payments & Dues':'পেমেন্ট ও বকেয়া','Reports & Analytics':'রিপোর্ট ও বিশ্লেষণ',Employees:'কর্মচারী','BC Scanner':'বিসি স্ক্যানার','Business Management':'ব্যবসা ব্যবস্থাপনা','My Notes':'নোটস','Linked Devices':'সংযুক্ত ডিভাইস','Cloud Sync':'ক্লাউড সিঙ্ক','Subscription & Billing':'সাবস্ক্রিপশন ও বিলিং','Notifications & Updates':'নোটিফিকেশন ও আপডেট','Backup & Restore':'ব্যাকআপ ও রিস্টোর',Settings:'সেটিংস','Message Setup':'মেসেজ সেটিংস','Contact & Feedback':'যোগাযোগ ও মতামত','Contact Us':'যোগাযোগ করুন','Privacy Policy':'প্রাইভেসি পলিসি','About Us':'আমাদের সম্পর্কে',Calculator:'ক্যালকুলেটর','Smart Calc':'স্মার্ট হিসাব',Save:'সংরক্ষণ',Cancel:'বাতিল',Search:'অনুসন্ধান',Name:'নাম',Phone:'ফোন',Address:'ঠিকানা',Notes:'নোট','Total Sales':'মোট বিক্রয়','Total Purchases':'মোট ক্রয়','Total Expenses':'মোট ব্যয়','Gross Profit':'মোট মুনাফা','Net Profit':'নিট মুনাফা',Today:'আজ','This Week':'এই সপ্তাহ','This Month':'এই মাস','This Year':'এই বছর',All:'সব',Paid:'পরিশোধিত',Due:'বকেয়া',Amount:'পরিমাণ',Date:'তারিখ','New Sale':'নতুন বিক্রয়','New Purchase':'নতুন ক্রয়','Add Product':'পণ্য যোগ',Customer:'গ্রাহক',Supplier:'সরবরাহকারী','Walk-in':'ওয়াক-ইন',Discount:'ছাড়','Paid now':'এখন পরিশোধ',Language:'ভাষা',Theme:'থিম',Currency:'মুদ্রা','Stock Value':'স্টক মূল্য','Customer Dues':'গ্রাহকের বকেয়া','Supplier Payables':'সরবরাহকারীর পাওনা',Active:'সক্রিয়',Archive:'আর্কাইভ',Delete:'মুছুন','Low Stock':'কম স্টক','Out of Stock':'স্টক নেই','In Stock':'স্টকে আছে',Print:'প্রিন্ট','Create Backup':'ব্যাকআপ তৈরি','Restore Backup':'ব্যাকআপ পুনরুদ্ধার','Copy Email Address':'ইমেইল কপি করুন','Recent Sales':'সাম্প্রতিক বিক্রয়','Quick Actions':'দ্রুত কাজ',Status:'অবস্থা','Add':'যোগ করুন',Edit:'সম্পাদনা','Nothing here yet.':'এখানে এখনো কিছু নেই।',Category:'ক্যাটাগরি',Brand:'ব্র্যান্ড',Model:'মডেল','Purchase Cost':'ক্রয়মূল্য','Default Sale Price':'বিক্রয়মূল্য','Minimum Stock Level':'ন্যূনতম স্টক',Description:'বিবরণ','Payment Method':'পেমেন্ট পদ্ধতি','Opening Stock':'প্রারম্ভিক স্টক','Customer Name':'গ্রাহকের নাম','Customer Phone Number':'গ্রাহকের ফোন নম্বর','Device Type':'ডিভাইসের ধরন','Brand and Model':'ব্র্যান্ড ও মডেল','Problem Description':'সমস্যার বিবরণ','Service Type':'সার্ভিসের ধরন','Estimated Cost':'আনুমানিক খরচ','Advance Payment':'অগ্রিম পেমেন্ট','Estimated Delivery Date':'আনুমানিক ডেলিভারির তারিখ',Role:'পদবি','Joining Date':'যোগদানের তারিখ',Income:'আয়',Expenses:'ব্যয়','Cash Collected':'নগদ আদায়','Cash collected':'নগদ আদায়','Customer Receivables':'গ্রাহকের প্রাপ্য','Business Name':'ব্যবসার নাম','Business Category':'ব্যবসার ধরন',Restore:'পুনরুদ্ধার','Date Format':'তারিখের ফরম্যাট',Close:'বন্ধ করুন',Start:'শুরু করুন','Add line':'লাইন যোগ','Stock Value (cost)':'স্টক মূল্য (ক্রয়মূল্যে)'};
 const T=k=>(S&&S.set.lang=='bn'&&BN[k])||k;
 const okimg=s=>typeof s=='string'&&/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s),safe=f=>async(...a)=>{try{await f(...a)}catch(e){toast(e.message,1)}};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -737,7 +776,7 @@ const stockVal=()=>sum(D.products,p=>Math.max(0,p.stock)*p.cost);
 function mv(pid,q,type,ref,note){const p=D.products.find(x=>x.id==pid);if(!p)throw new Error('Product missing');if(q<0&&!S.set.neg&&p.stock+q<0)throw new Error('Not enough stock: '+p.name);p.stock=rd(p.stock+q);D.moves.push({id:uid(),pid,q,type,ref,date:new Date().toISOString(),note:note||''})}
 function stats(r){const ok=x=>inR(x.date,r),ss=D.sales.filter(s=>ok(s)&&isActiveSale(s)),pp=D.purchases.filter(s=>ok(s)&&s.st!='cancelled'),rp=D.repairs.filter(x=>x.st=='Delivered'&&x.dd&&inR(x.dd,r));
 const o={sTot:sum(ss,s=>s.total),cogs:sum(ss,s=>sum(s.items,i=>i.q*i.cost)),pTot:sum(pp,s=>s.total),rRev:sum(rp,x=>x.bill),rCost:sum(rp,x=>sum(x.parts,y=>y.q*y.cost)),tRev:sum((D.tlr||[]).filter(x=>x.st=='Delivered'&&x.dd&&inR(x.dd,r)),x=>x.total),exp:sum(D.expenses.filter(ok),e=>e.amount),inc:sum(D.income.filter(e=>!e.isCashReg&&ok(e)),e=>e.amount),ss,pp,rp};o.gross=o.sTot-o.cogs+o.rRev-o.rCost+o.tRev;o.net=o.gross-o.exp+o.inc;return o}
-const rangeBar=(withCalc)=>{const bn=!!(S&&S.set&&S.set.lang==='bn');const calcBtn=withCalc?`<button type="button" class="bc-calc-entry bc-calc-user" data-a="opencalc" aria-label="${bn?'স্মার্ট হিসাব ক্যালকুলেটর':'Smart Calculator'}"><span class="bc-calc-ic">🧮</span><span>${bn?'স্মার্ট হিসাব':'Smart Calc'}</span><span class="bc-calc-arr">›</span><span class="bc-calc-pro">PRO</span></button>`:'';return`<div class="ch${withCalc?' bc-has-calc':''}">${['today','week','month','year','all'].map(k=>`<button class="${RG.k==k?'on':''}" data-a="rg" data-id="${k}">${T({today:'Today',week:'This Week',month:'This Month',year:'This Year',all:'All'}[k])}</button>`).join('')}${calcBtn}</div>`};
+const rangeBar=(withCalc)=>{const bn=!!(S&&S.set&&S.set.lang==='bn');const dashTools=withCalc?`<div class="bc-dash-tools"><button type="button" class="bc-scan-quick" data-a="openscan" aria-label="${bn?'বিসি স্ক্যানার (QR ও বারকোড স্ক্যান)':'BC Scanner (QR & Barcode Scan)'}" title="${bn?'বিসি স্ক্যানার':'BC Scanner'}">📷</button><button type="button" class="bc-calc-entry bc-calc-user" data-a="opencalc" aria-label="${bn?'স্মার্ট হিসাব ক্যালকুলেটর':'Smart Calculator'}"><span class="bc-calc-ic">🧮</span><span>${bn?'স্মার্ট হিসাব':'Smart Calc'}</span><span class="bc-calc-arr">›</span><span class="bc-calc-pro">PRO</span></button></div>`:'';return`<div class="ch${withCalc?' bc-has-calc':''}">${['today','week','month','year','all'].map(k=>`<button class="${RG.k==k?'on':''}" data-a="rg" data-id="${k}">${T({today:'Today',week:'This Week',month:'This Month',year:'This Year',all:'All'}[k])}</button>`).join('')}${dashTools}</div>`};
 function norm(s){if(!s||typeof s!='object'||Array.isArray(s))return blank();s.v=1;s.set=Object.assign(blank().set,s.set||{});s.biz=Array.isArray(s.biz)?s.biz.filter(x=>x&&typeof x.id=='string'):[];s.data=s.data&&typeof s.data=='object'?s.data:{};
 const mx=(L,p)=>Math.max(0,...L.map(x=>parseInt(String(x.id).replace(p,''))||0));
 s.biz.forEach(b=>{const d=s.data[b.id]=s.data[b.id]&&typeof s.data[b.id]=='object'?s.data[b.id]:{};if(!d.seq||typeof d.seq!='object')d.seq={};COLL.forEach(c=>{if(!Array.isArray(d[c]))d[c]=[]});if(!Array.isArray(d.act))d.act=[];
@@ -811,6 +850,192 @@ function findProductByCode(code){
     ||D.products.find(p=>String(p.sku||'').trim().toLowerCase()===q)
     ||D.products.find(p=>String(p.id||'').trim().toLowerCase()===q)||null;
 }
+const BC_SCAN_HIST_KEY='bc_scan_hist_v1';
+function bcScanHist(){try{const a=JSON.parse(localStorage.getItem(BC_SCAN_HIST_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.code):[]}catch{return[]}}
+function bcScanSaveHist(rec){try{const prev=bcScanHist().filter(x=>x.code!==rec.code);prev.unshift({code:String(rec.code),format:String(rec.format||''),engine:String(rec.engine||''),at:new Date().toISOString()});localStorage.setItem(BC_SCAN_HIST_KEY,JSON.stringify(prev.slice(0,30)))}catch{}}
+function bcScanClassify(code,fmt=''){
+  const v=String(code||'').trim();
+  if(/^https?:\/\/\S+/i.test(v))return{kind:'url',lbl:'URL / Website Link',bn:'ওয়েবসাইট লিংক',ic:'🌐'};
+  if(/^WIFI:/i.test(v))return{kind:'wifi',lbl:'Wi-Fi Config',bn:'ওয়াই-ফাই কোড',ic:'📶'};
+  if(/^upi:\/\//i.test(v))return{kind:'upi',lbl:'Payment QR',bn:'পেমেন্ট QR',ic:'💳'};
+  if(/^tel:/i.test(v)||/^[+]?\d[\d\s\-]{6,16}$/.test(v))return{kind:'tel',lbl:'Phone / Number',bn:'ফোন / নম্বর',ic:'📞'};
+  if(/^mailto:/i.test(v)||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return{kind:'mail',lbl:'Email',bn:'ইমেইল',ic:'✉️'};
+  if(fmt&&/qr/i.test(fmt))return{kind:'qr',lbl:'QR Code',bn:'QR কোড',ic:'⬛'};
+  if(/^\d{8,14}$/.test(v))return{kind:'barcode',lbl:(fmt||('Barcode ('+v.length+'d)')),bn:'বারকোড ('+v.length+' ডিজিট)',ic:'📊'};
+  return{kind:'text',lbl:fmt||'Code / Text',bn:fmt||'স্ক্যান করা তথ্য',ic:'🏷️'};
+}
+const __bcScanLibPromises={};
+function _bcLoadScanScript(key,urls){
+  if(__bcScanLibPromises[key])return __bcScanLibPromises[key];
+  __bcScanLibPromises[key]=new Promise(resolve=>{
+    let idx=0;
+    const tryNext=()=>{
+      if(idx>=urls.length)return resolve(false);
+      const s=document.createElement('script');
+      s.src=urls[idx++];s.async=true;
+      const done=ok=>{s.onload=s.onerror=null;if(ok)resolve(true);else{try{s.remove()}catch{}tryNext()}};
+      s.onload=()=>done(true);s.onerror=()=>done(false);
+      setTimeout(()=>{if(!s.dataset.bcDone)done(false)},4800);
+      s.addEventListener('load',()=>{s.dataset.bcDone='1'},{once:true});
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+  return __bcScanLibPromises[key];
+}
+function _bcGetScanEngines(){
+  if(window.__bcScanEnginesState)return window.__bcScanEnginesState;
+  const st={native:null,zxingReader:null,hasNative:false,hasZxing:false,hasJsQR:false,loading:false};
+  if('BarcodeDetector' in window){
+    try{
+      st.native=new window.BarcodeDetector({formats:['qr_code','ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','data_matrix','aztec','pdf417']});
+      st.hasNative=true;
+    }catch{try{st.native=new window.BarcodeDetector();st.hasNative=true}catch{}}
+  }
+  const initExt=()=>{
+    try{
+      if(typeof window.jsQR==='function')st.hasJsQR=true;
+      if(window.ZXing&&!st.zxingReader){
+        const Z=window.ZXing;
+        const hints=Z.DecodeHintType&&Z.Map?new Map():null;
+        if(hints&&Z.DecodeHintType.TRY_HARDER)hints.set(Z.DecodeHintType.TRY_HARDER,true);
+        if(Z.BrowserMultiFormatReader){
+          st.zxingReader=hints?new Z.BrowserMultiFormatReader(hints,120):new Z.BrowserMultiFormatReader();
+          st.hasZxing=true;
+        }else if(Z.MultiFormatReader){
+          const mr=new Z.MultiFormatReader();
+          if(hints&&mr.setHints)mr.setHints(hints);
+          st.zxingRaw=mr;st.hasZxing=true;
+        }
+      }
+    }catch{}
+  };
+  initExt();
+  window.__bcScanEnginesState=st;
+  if(!st.loading&&navigator.onLine){
+    st.loading=true;
+    Promise.all([
+      typeof window.jsQR==='function'?Promise.resolve(true):_bcLoadScanScript('jsqr',['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.min.js']),
+      window.ZXing?Promise.resolve(true):_bcLoadScanScript('zxing',['https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js','https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'])
+    ]).then(()=>{initExt();st.loading=false;if(typeof st.onReady==='function')st.onReady()}).catch(()=>{st.loading=false});
+  }
+  return st;
+}
+async function _bcDetectFromCanvas(canvas,ctx,st){
+  if(!canvas||!canvas.width||!canvas.height)return null;
+  if(st.native){
+    try{
+      const codes=await st.native.detect(canvas);
+      if(codes&&codes.length&&codes[0].rawValue)return{code:String(codes[0].rawValue),format:codes[0].format||'',engine:'Google BarcodeDetector'};
+    }catch{}
+  }
+  const w=canvas.width,h=canvas.height;
+  let idata=null;
+  const getID=()=>{if(!idata)idata=ctx.getImageData(0,0,w,h);return idata};
+  if(typeof window.jsQR==='function'){
+    try{
+      const qr=window.jsQR(getID().data,w,h,{inversionAttempts:'attemptBoth'});
+      if(qr&&qr.data)return{code:String(qr.data),format:'qr_code',engine:'jsQR Pro'};
+    }catch{}
+  }
+  if(window.ZXing){
+    try{
+      const Z=window.ZXing;
+      if(st.zxingReader&&typeof st.zxingReader.decodeFromCanvas==='function'){
+        try{
+          const res=st.zxingReader.decodeFromCanvas(canvas);
+          if(res&&res.getText&&res.getText())return{code:String(res.getText()),format:String(res.getBarcodeFormat?res.getBarcodeFormat():''),engine:'Google ZXing'};
+        }catch{}
+      }
+      if(!st._mr&&Z.MultiFormatReader){
+        const mr=new Z.MultiFormatReader();
+        if(Z.DecodeHintType){const hp=new Map();hp.set(Z.DecodeHintType.TRY_HARDER,true);if(mr.setHints)mr.setHints(hp)}
+        st._mr=mr;
+      }
+      const reader=st._mr||(st.zxingReader&&typeof st.zxingReader.decodeBitmap==='function'?{decode:b=>st.zxingReader.decodeBitmap(b)}:null);
+      if(reader&&Z.BinaryBitmap){
+        let lum=null;
+        if(Z.HTMLCanvasElementLuminanceSource){
+          try{lum=new Z.HTMLCanvasElementLuminanceSource(canvas)}catch{}
+        }
+        if(!lum&&Z.RGBLuminanceSource){
+          const d=getID().data,len=w*h,gray=new Uint8ClampedArray(len);
+          for(let i=0,j=0;i<len;i++,j+=4)gray[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+          lum=new Z.RGBLuminanceSource(gray,w,h);
+        }
+        if(lum){
+          for(const Bin of [Z.HybridBinarizer,Z.GlobalHistogramBinarizer]){
+            if(!Bin)continue;
+            try{
+              const res=reader.decode(new Z.BinaryBitmap(new Bin(lum)));
+              if(res&&res.getText&&res.getText())return{code:String(res.getText()),format:String(res.getBarcodeFormat?res.getBarcodeFormat():''),engine:'Google ZXing'};
+            }catch{}
+          }
+        }
+      }
+    }catch{}
+  }
+  return null;
+}
+function showScanResultModal(rawCode,meta={}){
+  const code=String(rawCode||'').trim();if(!code)return;
+  const bn=!!(S&&S.set&&S.set.lang==='bn');
+  const format=meta.format||'',engine=meta.engine||'BC Multi-Engine';
+  bcScanSaveHist({code,format,engine});
+  const cls=bcScanClassify(code,format);
+  const prod=findProductByCode(code);
+  const isUrl=cls.kind==='url';
+  const isTel=cls.kind==='tel';
+  const isMail=cls.kind==='mail';
+  const googleUrl='https://www.google.com/search?q='+encodeURIComponent(code);
+  const prodHtml=prod?`<div class="rw" style="margin:8px 0;border-color:var(--ac);cursor:default">${pimg(prod)}<div class="mid"><b>${esc(prod.name)}</b><small>${[prod.brand,prod.model,prod.sku?'SKU: '+prod.sku:''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="rt">${fm(prod.sale)}<br><small style="color:${prod.stock>0?'#16a34a':'#dc2626'}">${T('In Stock')}: ${prod.stock}</small></div></div>`:'';
+  const f=modal('📷 '+(bn?'বিসি স্ক্যানার ফলাফল':'BC Scanner Result'),`
+    <div class="bc-sc-tags">
+      <span class="bc-sc-tag">${cls.ic} ${esc(bn?cls.bn:cls.lbl)}</span>
+      <span class="bc-sc-tag" style="background:#dcfce7;color:#166534">⚡ ${esc(engine)}</span>
+    </div>
+    <div class="bc-sc-resbox">${esc(code)}</div>
+    ${prodHtml}
+    <div class="bc-sc-grid">
+      ${prod&&permOk('sales')?`<button type="button" class="b1" id="sc-r-sale">🛒 ${bn?'বিক্রয় করুন':'New Sale'}</button>`:''}
+      ${prod&&permOk('prod')?`<button type="button" class="b2" id="sc-r-edit">✏️ ${bn?'পণ্য দেখুন':'Edit Product'}</button>`:''}
+      ${prod&&canEditStock()&&!prod.a?`<button type="button" class="b2" id="sc-r-adj">📦 ${bn?'স্টক সমন্বয়':'Adjust Stock'}</button>`:''}
+      ${!prod&&permOk('prod')?`<button type="button" class="b1" id="sc-r-add">➕ ${bn?'নতুন পণ্য যোগ':'Add Product'}</button>`:''}
+      ${isUrl?`<button type="button" class="b1" id="sc-r-url">🌐 ${bn?'লিংক খুলুন':'Open Website'}</button>`:''}
+      ${isTel?`<button type="button" class="b1" id="sc-r-tel">📞 ${bn?'কল করুন':'Call Number'}</button>`:''}
+      ${isMail?`<button type="button" class="b1" id="sc-r-mail">✉️ ${bn?'ইমেইল করুন':'Send Email'}</button>`:''}
+      <button type="button" class="b2" id="sc-r-ggl">🔍 ${bn?'গুগলে খুঁজুন':'Google Scan'}</button>
+      <button type="button" class="b2" id="sc-r-cp">📋 ${bn?'কপি করুন':'Copy Text'}</button>
+      <button type="button" class="b1" id="sc-r-again" style="grid-column:1/-1">📷 ${bn?'আবার স্ক্যান করুন':'Scan Another'}</button>
+    </div>`,null,T('Close'));
+  const ov=f.closest('.ov');if(ov){const subBtn=ov.querySelector('button[type=submit]');if(subBtn)subBtn.style.display='none'}
+  const closeOv=()=>{if(ov)ov.remove();if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20)};
+  const bind=(id,fn)=>{const el=f.querySelector('#'+id);if(el)el.onclick=fn};
+  bind('sc-r-cp',async()=>{if(await msgCopyStr(code))toast(bn?'কপি হয়েছে':'Copied');else toast('Copy failed',1)});
+  bind('sc-r-ggl',()=>{const a=document.createElement('a');a.href=googleUrl;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove()});
+  bind('sc-r-url',()=>{const a=document.createElement('a');a.href=code;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove()});
+  bind('sc-r-tel',()=>{location.href=code.startsWith('tel:')?code:'tel:'+code.replace(/[^\d+]/g,'')});
+  bind('sc-r-mail',()=>{location.href=code.startsWith('mailto:')?code:'mailto:'+code});
+  bind('sc-r-sale',()=>{closeOv();docForm('sale',null,prod.id)});
+  bind('sc-r-edit',()=>{closeOv();editProd(prod.id)});
+  bind('sc-r-adj',()=>{closeOv();adj(prod.id)});
+  bind('sc-r-add',()=>{closeOv();editProd(null,code)});
+  bind('sc-r-again',()=>{closeOv();openUniversalScanner()});
+  if(cur==='scan')render();
+}
+function openUniversalScanner(opts={}){
+  const bn=!!(S&&S.set&&S.set.lang==='bn');
+  openBarcodeScanner({
+    continuous:false,
+    universal:true,
+    autoPhoto:!!opts.autoPhoto,
+    title:bn?'বিসি স্ক্যানার (QR ও বারকোড)':'BC Scanner (QR & Barcode)',
+    onCode(code,meta){
+      setTimeout(()=>showScanResultModal(code,meta),40);
+      return true;
+    }
+  });
+}
 function openBarcodeScanner(opts={}){
   if(window.__bcPermMgr&&!opts.__permOk&&!window.__bcPermMgr.isAllowed('camera')){
     window.__bcPermMgr.ensurePermission('camera').then(ok=>{if(ok)openBarcodeScanner({...opts,__permOk:true})});
@@ -821,114 +1046,183 @@ function openBarcodeScanner(opts={}){
   const onCode=typeof opts.onCode==='function'?opts.onCode:(()=>{});
   const title=opts.title||(bn?'বারকোড / QR স্ক্যানার':'Barcode / QR Scanner');
   document.querySelectorAll('.ov[data-sc]').forEach(x=>x.remove());
+  const stEng=_bcGetScanEngines();
   const ov=document.createElement('div');ov.className='ov';ov.dataset.sc='1';ov.style.zIndex='75';
   const hasCam=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
-  const hasDet='BarcodeDetector' in window;
   ov.innerHTML=`<div class="md" style="max-width:460px">
-    <h3 style="margin-top:0">📷 ${esc(title)}</h3>
+    <div class="md-hd"><h3>📷 ${esc(title)}</h3><button type="button" class="md-x" id="bc-sc-x" aria-label="${esc(T('Close'))}">✕</button></div>
     <div class="bc-sc-box" id="bc-sc-box">
       <video id="bc-sc-vid" class="bc-sc-vid" playsinline muted autoplay></video>
-      <div class="bc-sc-frame"><div class="bc-sc-laser"></div></div>
+      <div class="bc-sc-hud">
+        <span class="bc-sc-pill" id="bc-sc-eng">⚡ ${esc(bn?'মাল্টি-ইঞ্জিন প্রস্তুত':'Multi-Engine Ready')}</span>
+        <div class="bc-sc-hud-acts">
+          <button type="button" class="bc-sc-ico" id="bc-sc-flip" title="${esc(bn?'ক্যামেরা বদলান':'Switch Camera')}" hidden>🔄</button>
+          <button type="button" class="bc-sc-ico" id="bc-sc-torch" title="${esc(bn?'ফ্ল্যাশ':'Flash')}" hidden>🔦</button>
+        </div>
+      </div>
+      <div class="bc-sc-frame" id="bc-sc-frame"><div class="bc-sc-laser"></div></div>
       <div id="bc-sc-cammsg" style="position:relative;z-index:2;color:#e2e8f0;padding:16px;text-align:center;font-size:13px;line-height:1.5;display:none"></div>
     </div>
-    <div class="bc-sc-st" id="bc-sc-st">${esc(hasCam&&hasDet?(bn?'বারকোড বা QR কোড ফ্রেমের ভেতর ধরুন…':'Point camera at barcode or QR code…'):(bn?'লাইভ ক্যামেরা/স্ক্যানার সীমিত হলে নিচের ছবি বা কোড লিখে ব্যবহার করুন।':'Use Photo Scan or enter SKU/Barcode manually below.'))}</div>
+    <div class="bc-sc-zm" id="bc-sc-zm-row" hidden><span>🔍 <b id="bc-sc-zml">1.0×</b></span><input type="range" id="bc-sc-zm" min="1" max="3" step="0.2" value="1"></div>
+    <div class="bc-sc-st" id="bc-sc-st">${esc(hasCam?(bn?'যেকোনো QR বা বারকোড ফ্রেমের ভেতর ধরুন…':'Point camera at any QR code or barcode…'):(bn?'লাইভ ক্যামেরা না থাকলে নিচের ছবি বা কোড লিখে স্ক্যান করুন।':'Use Scan Photo or enter code manually below.'))}</div>
     <div class="bar" style="margin:6px 0">
-      <button type="button" class="b2" id="bc-sc-torch" hidden>🔦 ${bn?'ফ্ল্যাশ':'Flash'}</button>
-      <button type="button" class="b2" id="bc-sc-photo">🖼️ ${bn?'ছবি থেকে স্ক্যান':'Scan Photo'}</button>
-      <input type="file" id="bc-sc-file" accept="image/*" capture="environment" hidden>
+      <button type="button" class="b1" id="bc-sc-photo" style="flex:1">🖼️ ${bn?'ছবি / গ্যালারি থেকে স্ক্যান':'Scan Photo / Gallery'}</button>
+      <input type="file" id="bc-sc-file" accept="image/*" hidden>
     </div>
     <div class="bar" style="margin-top:8px">
-      <input id="bc-sc-man" placeholder="${esc(bn?'বারকোড / SKU লিখুন বা স্ক্যান করুন':'Type or scan barcode / SKU')}" autocomplete="off">
-      <button type="button" class="b1" id="bc-sc-apply">${bn?'প্রয়োগ':'Apply'}</button>
+      <input id="bc-sc-man" placeholder="${esc(bn?'বারকোড / QR / SKU লিখুন':'Type barcode, QR text or SKU')}" autocomplete="off">
+      <button type="button" class="b2" id="bc-sc-apply">${bn?'খুঁজুন':'Apply'}</button>
     </div>
     <div class="ac"><button type="button" class="b2" id="bc-sc-close">${bn?(continuous?'সম্পন্ন':'বন্ধ করুন'):(continuous?'Done':'Close')}</button></div>
   </div>`;
   document.body.append(ov);if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard();
-  const vid=ov.querySelector('#bc-sc-vid'),msg=ov.querySelector('#bc-sc-cammsg'),stEl=ov.querySelector('#bc-sc-st'),torchBtn=ov.querySelector('#bc-sc-torch'),fileIn=ov.querySelector('#bc-sc-file'),manIn=ov.querySelector('#bc-sc-man');
-  let stream=null,raf=0,closed=false,lastCode='',lastAt=0,torchOn=false,detector=null;
+  const vid=ov.querySelector('#bc-sc-vid'),msg=ov.querySelector('#bc-sc-cammsg'),stEl=ov.querySelector('#bc-sc-st'),engEl=ov.querySelector('#bc-sc-eng'),frameEl=ov.querySelector('#bc-sc-frame'),torchBtn=ov.querySelector('#bc-sc-torch'),flipBtn=ov.querySelector('#bc-sc-flip'),zmRow=ov.querySelector('#bc-sc-zm-row'),zmIn=ov.querySelector('#bc-sc-zm'),zmLbl=ov.querySelector('#bc-sc-zml'),fileIn=ov.querySelector('#bc-sc-file'),manIn=ov.querySelector('#bc-sc-man');
+  let stream=null,raf=0,closed=false,lastCode='',lastAt=0,torchOn=false,useFront=false,digZoom=1,hwZoom=false,curTrack=null,frameTick=0;
+  const roiCanvas=document.createElement('canvas'),roiCtx=roiCanvas.getContext('2d',{willReadFrequently:true});
+  const updEngBadge=()=>{
+    const active=[];
+    if(stEng.hasNative)active.push('Google');
+    if(stEng.hasZxing)active.push('ZXing');
+    if(stEng.hasJsQR)active.push('jsQR');
+    engEl.textContent='⚡ '+(active.length?active.join(' + '):(bn?'ইঞ্জিন লোড হচ্ছে…':'Loading Engines…'));
+  };
+  stEng.onReady=()=>{if(!closed)updEngBadge()};
+  updEngBadge();
   const setStatus=(txt,cls='')=>{stEl.className='bc-sc-st'+(cls?' '+cls:'');stEl.textContent=txt};
   const close=()=>{
-    if(closed)return;closed=true;
+    if(closed)return;closed=true;stEng.onReady=null;
     if(raf)cancelAnimationFrame(raf);
     if(stream){try{stream.getTracks().forEach(t=>t.stop())}catch{}}
     try{vid.srcObject=null}catch{}
     ov.remove();if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20);
   };
   ov.querySelector('#bc-sc-close').onclick=close;
+  ov.querySelector('#bc-sc-x').onclick=close;
   ov.onclick=e=>{if(e.target===ov)close()};
-  const handleCode=(raw)=>{
+  const handleCode=(raw,meta={})=>{
     const code=String(raw||'').trim();if(!code)return;
     const now=Date.now();
     if(continuous&&code===lastCode&&now-lastAt<1400)return;
     lastCode=code;lastAt=now;
-    const res=onCode(code,{setStatus,close});
+    frameEl.classList.add('hit');
+    setTimeout(()=>frameEl.classList.remove('hit'),350);
+    const res=onCode(code,{setStatus,close,format:meta.format||'',engine:meta.engine||''});
     if(res===false){bcBeep(false);return}
     bcBeep(true);
     if(!continuous)close();
   };
-  const makeDetector=()=>{
-    if(!hasDet)return null;
-    try{return new window.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code','itf','codabar','data_matrix']})}
-    catch{try{return new window.BarcodeDetector()}catch{return null}}
+  const applyZoom=(z)=>{
+    digZoom=Number(z)||1;
+    zmLbl.textContent=digZoom.toFixed(1)+'×';
+    if(hwZoom&&curTrack){
+      try{curTrack.applyConstraints({advanced:[{zoom:digZoom}]});vid.style.transform='scale(1)';return}catch{}
+    }
+    vid.style.transform=digZoom>1?`scale(${digZoom})`:'';
   };
-  detector=makeDetector();
+  zmIn.oninput=()=>applyZoom(zmIn.value);
   const startLive=async()=>{
-    if(!hasCam){msg.style.display='block';msg.textContent=bn?'এই ব্রাউজারে লাইভ ক্যামেরা সমর্থিত নয়। নিচের "ছবি থেকে স্ক্যান" বা ম্যানুয়াল বক্স ব্যবহার করুন।':'Live camera unavailable here. Use Scan Photo or manual input below.';return}
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    if(stream){try{stream.getTracks().forEach(t=>t.stop())}catch{};stream=null}
+    if(!hasCam){msg.style.display='block';msg.textContent=bn?'এই ব্রাউজারে লাইভ ক্যামেরা সমর্থিত নয়। নিচের "ছবি / গ্যালারি থেকে স্ক্যান" বা ম্যানুয়াল বক্স ব্যবহার করুন।':'Live camera unavailable here. Use Scan Photo or manual input below.';return}
     try{
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+      msg.style.display='none';
+      const facing=useFront?'user':{ideal:'environment'};
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720},focusMode:{ideal:'continuous'}},audio:false}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false}));
       if(closed){stream.getTracks().forEach(t=>t.stop());return}
       vid.srcObject=stream;await vid.play().catch(()=>{});
-      const tr=stream.getVideoTracks()[0];
-      if(tr&&tr.getCapabilities){
+      curTrack=stream.getVideoTracks()[0]||null;
+      try{
+        const devs=await navigator.mediaDevices.enumerateDevices();
+        flipBtn.hidden=devs.filter(d=>d.kind==='videoinput').length<2;
+      }catch{}
+      torchBtn.hidden=true;torchOn=false;hwZoom=false;zmRow.hidden=false;
+      if(curTrack&&curTrack.getCapabilities){
         try{
-          const caps=tr.getCapabilities();
+          const caps=curTrack.getCapabilities();
           if(caps&&caps.torch){
             torchBtn.hidden=false;
-            torchBtn.onclick=async()=>{try{torchOn=!torchOn;await tr.applyConstraints({advanced:[{torch:torchOn}]});torchBtn.textContent=torchOn?(bn?'🔦 ফ্ল্যাশ চালু':'🔦 Flash ON'):(bn?'🔦 ফ্ল্যাশ':'Flash')}catch{}};
+            torchBtn.classList.remove('on');
+            torchBtn.onclick=async()=>{try{torchOn=!torchOn;await curTrack.applyConstraints({advanced:[{torch:torchOn}]});torchBtn.classList.toggle('on',torchOn)}catch{}};
+          }
+          if(caps&&caps.zoom&&caps.zoom.max>caps.zoom.min){
+            hwZoom=true;zmIn.min=caps.zoom.min;zmIn.max=Math.min(4,caps.zoom.max);zmIn.step=caps.zoom.step||0.1;zmIn.value=Math.max(caps.zoom.min,1);applyZoom(zmIn.value);
           }
         }catch{}
       }
-      if(!detector){setStatus(bn?'ক্যামেরা চালু আছে, তবে অটো-ডিটেক্টর নেই — ম্যানুয়াল বক্স বা ছবি ব্যবহার করুন।':'Camera active, auto-detector unsupported here — use manual box or Scan Photo.','err');return}
-      let lastScan=0;
+      try{if(curTrack&&curTrack.applyConstraints)await curTrack.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
+      let lastScan=0,busy=false;
       const tick=async(ts)=>{
         if(closed)return;
-        if(ts-lastScan>=160&&vid.readyState>=2){
-          lastScan=ts;
-          try{const codes=await detector.detect(vid);if(codes&&codes.length&&codes[0].rawValue)handleCode(codes[0].rawValue)}catch{}
+        if(!busy&&ts-lastScan>=95&&vid.readyState>=2&&vid.videoWidth>0){
+          busy=true;lastScan=ts;frameTick++;
+          try{
+            let matched=null;
+            if(stEng.native&&digZoom<=1.05){
+              try{
+                const codes=await stEng.native.detect(vid);
+                if(codes&&codes.length&&codes[0].rawValue)matched={code:String(codes[0].rawValue),format:codes[0].format||'',engine:'Google BarcodeDetector'};
+              }catch{}
+            }
+            if(!matched&&(frameTick%2===0||!stEng.native||digZoom>1.05)){
+              const vw=vid.videoWidth,vh=vid.videoHeight;
+              const cropFrac=(digZoom>1.05)?(0.84/digZoom):0.82;
+              const sw=Math.max(120,Math.round(vw*cropFrac)),sh=Math.max(120,Math.round(vh*cropFrac));
+              const sx=Math.round((vw-sw)/2),sy=Math.round((vh-sh)/2);
+              const outW=Math.min(720,sw),outH=Math.max(120,Math.round(outW*(sh/sw)));
+              if(roiCanvas.width!==outW||roiCanvas.height!==outH){roiCanvas.width=outW;roiCanvas.height=outH}
+              roiCtx.filter=(frameTick%6===0)?'contrast(1.38) grayscale(0.4)':'none';
+              roiCtx.drawImage(vid,sx,sy,sw,sh,0,0,outW,outH);
+              roiCtx.filter='none';
+              matched=await _bcDetectFromCanvas(roiCanvas,roiCtx,stEng);
+            }
+            if(matched&&matched.code)handleCode(matched.code,matched);
+          }catch{}finally{busy=false}
         }
         raf=requestAnimationFrame(tick);
       };
       raf=requestAnimationFrame(tick);
     }catch(err){
       msg.style.display='block';
-      msg.textContent=bn?'ক্যামেরা চালু করা যায়নি ('+(err&&err.message?err.message:'Permission denied')+')। নিচের "ছবি থেকে স্ক্যান" বা ম্যানুয়াল বক্স ব্যবহার করুন।':'Could not open live camera. Allow camera permission or use Scan Photo / manual input below.';
+      msg.textContent=bn?'ক্যামেরা চালু করা যায়নি ('+(err&&err.message?err.message:'Permission denied')+')। নিচের "ছবি / গ্যালারি থেকে স্ক্যান" বা ম্যানুয়াল বক্স ব্যবহার করুন।':'Could not open live camera. Allow camera permission or use Scan Photo / manual input below.';
     }
   };
-  ov.querySelector('#bc-sc-photo').onclick=()=>{
-    if(window.__bcPermMgr&&!window.__bcPermMgr.isAllowed('camera')){
-      window.__bcPermMgr.ensurePermission('camera').then(ok=>{if(ok)fileIn.click()});
-      return;
-    }
-    fileIn.click();
-  };
+  flipBtn.onclick=()=>{useFront=!useFront;startLive()};
+  ov.querySelector('#bc-sc-photo').onclick=()=>{fileIn.click()};
   fileIn.onchange=async e=>{
     const file=e.target.files&&e.target.files[0];fileIn.value='';if(!file)return;
-    if(!detector)return setStatus(bn?'এই ডিভাইসে ছবি থেকে বারকোড রিডার সমর্থিত নয় — অনুগ্রহ করে কোডটি লিখে দিন।':'Photo barcode reading unsupported on this browser — please type SKU manually.','err');
+    setStatus(bn?'ছবি বিশ্লেষণ করা হচ্ছে…':'Analyzing photo with multi-engine scanner…');
     const url=URL.createObjectURL(file),img=new Image();
     img.onload=async()=>{
       try{
-        const codes=await detector.detect(img);
-        if(codes&&codes.length&&codes[0].rawValue)handleCode(codes[0].rawValue);
-        else{bcBeep(false);setStatus(bn?'ছবিতে কোনো বারকোড/QR পাওয়া যায়নি':'No barcode/QR found in photo','err')}
+        let matched=null;
+        if(stEng.native){
+          try{const cs=await stEng.native.detect(img);if(cs&&cs.length&&cs[0].rawValue)matched={code:String(cs[0].rawValue),format:cs[0].format||'',engine:'Google BarcodeDetector'}}catch{}
+        }
+        if(!matched){
+          const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+          const tryPass=async(scale,rot,flt)=>{
+            const w0=Math.round(Math.min(1600,img.naturalWidth*scale)),h0=Math.round(Math.min(1600,img.naturalHeight*scale));
+            cv.width=rot%180?h0:w0;cv.height=rot%180?w0:h0;
+            cx.save();cx.filter=flt||'none';cx.translate(cv.width/2,cv.height/2);cx.rotate(rot*Math.PI/180);
+            cx.drawImage(img,-w0/2,-h0/2,w0,h0);cx.restore();cx.filter='none';
+            return await _bcDetectFromCanvas(cv,cx,stEng);
+          };
+          matched=await tryPass(1,0,'none')
+            ||await tryPass(Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),0,'contrast(1.38)')
+            ||await tryPass(Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),90,'contrast(1.3)');
+        }
+        if(matched&&matched.code)handleCode(matched.code,matched);
+        else{bcBeep(false);setStatus(bn?'ছবিতে কোনো বারকোড বা QR কোড পাওয়া যায়নি — আরও স্পষ্ট ছবি দিন।':'No barcode/QR found in photo — try a clearer image.','err')}
       }catch{bcBeep(false);setStatus(bn?'ছবি স্ক্যান ব্যর্থ হয়েছে':'Could not decode image','err')}
       finally{URL.revokeObjectURL(url)}
     };
     img.onerror=()=>{URL.revokeObjectURL(url);setStatus(bn?'সঠিক ছবি নয়':'Invalid image','err')};
     img.src=url;
   };
-  ov.querySelector('#bc-sc-apply').onclick=()=>{const v=manIn.value.trim();if(v){handleCode(v);if(continuous)manIn.value=''}};
+  ov.querySelector('#bc-sc-apply').onclick=()=>{const v=manIn.value.trim();if(v){handleCode(v,{engine:bn?'ম্যানুয়াল ইনপুট':'Manual Input'});if(continuous)manIn.value=''}};
   manIn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ov.querySelector('#bc-sc-apply').click()}};
   startLive();
+  if(opts.autoPhoto)setTimeout(()=>{if(!closed)fileIn.click()},180);
 }
 function cashRegAll(){return(D&&Array.isArray(D.income)?D.income:[]).filter(x=>!!x.isCashReg).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))}
 function calcCashDay(dk){
@@ -1067,7 +1361,7 @@ function convertQuoteToSale(id){
 }
 const cashIn=r=>rd(sum(D.pay.filter(p=>p.type=='c'&&inR(p.date,r)),p=>p.amount)),cashOut=r=>rd(sum(D.pay.filter(p=>p.type=='s'&&inR(p.date,r)),p=>p.amount));
 // ---------- screens & dynamic no-code/RBAC helpers
-const NAV=[['dash','Dashboard','🏠','#2563eb'],['sales','Sales','🛒','#16a34a'],['prod','Products','📦','#f97316'],['inv','Inventory & Stock','🧊','#0ea5e9'],['pur','Purchases','🧾','#ec4899'],['rep','Service & Repair','🔧','#8b5cf6'],['tlr','Tailoring Orders','🧵','#d946ef'],['cus','Customers','👥','#14b8a6'],['sup','Suppliers','🚚','#eab308'],['ie','Income & Expenses','💰','#6366f1'],['pay','Payments & Dues','💳','#ef4444'],['rpt','Reports & Analytics','📊','#06b6d4'],['emp','Employees','🧑‍💼','#a855f7'],['ai','BC AI','◈','#002764'],['biz','Business Management','🏢','#10b981'],['notes','My Notes','📝','#f59e0b'],['dev','Linked Devices','📱','#3b82f6'],['sync','Cloud Sync','☁️','#0ea5e9'],['sub','Subscription & Billing','💎','#eab308'],['notif','Notifications & Updates','🔔','#f97316'],['bak','Backup & Restore','💾','#22c55e'],['set','Settings','⚙️','#94a3b8'],['msg','Message Setup','💬','#0d9488'],['calc','Calculator','🧮','#1d4ed8'],['con','Contact Us','✉️','#64748b'],['priv','Privacy Policy','🔒','#0ea5e9'],['abt','About Us','ℹ️','#64748b']];
+const NAV=[['dash','Dashboard','🏠','#2563eb'],['sales','Sales','🛒','#16a34a'],['prod','Products','📦','#f97316'],['inv','Inventory & Stock','🧊','#0ea5e9'],['pur','Purchases','🧾','#ec4899'],['rep','Service & Repair','🔧','#8b5cf6'],['tlr','Tailoring Orders','🧵','#d946ef'],['cus','Customers','👥','#14b8a6'],['sup','Suppliers','🚚','#eab308'],['ie','Income & Expenses','💰','#6366f1'],['pay','Payments & Dues','💳','#ef4444'],['rpt','Reports & Analytics','📊','#06b6d4'],['emp','Employees','🧑‍💼','#a855f7'],['ai','BC AI','◈','#002764'],['scan','BC Scanner','📷','#0284c7'],['biz','Business Management','🏢','#10b981'],['notes','My Notes','📝','#f59e0b'],['dev','Linked Devices','📱','#3b82f6'],['sync','Cloud Sync','☁️','#0ea5e9'],['sub','Subscription & Billing','💎','#eab308'],['notif','Notifications & Updates','🔔','#f97316'],['bak','Backup & Restore','💾','#22c55e'],['set','Settings','⚙️','#94a3b8'],['msg','Message Setup','💬','#0d9488'],['calc','Calculator','🧮','#1d4ed8'],['con','Contact Us','✉️','#64748b'],['priv','Privacy Policy','🔒','#0ea5e9'],['abt','About Us','ℹ️','#64748b']];
 window.__BC_CFG=(()=>{try{const livePv=JSON.parse(localStorage.getItem('bc_splash_live_override')||localStorage.getItem('bc_splash_live_preview_v1')||'null');const base=JSON.parse(localStorage.getItem('bc_app_cfg')||'null');if(livePv&&livePv.splashScreen&&(Date.now()-(Number(livePv.ts)||0)<86400000)){return Object.assign({},base||{},{splashScreen:livePv.splashScreen})}return base}catch{return null}})();
 const BC_SPLASH_BRAND_LOGO_DEF='https://i.postimg.cc/yxsvRXRd/Adyan_official_logo_.png';
 function getSplashBrandCfg(cfg){const c=cfg||window.__BC_CFG||{};const r=(c&&c.splashScreen&&typeof c.splashScreen==='object')?c.splashScreen:{};const clamp=(v,min,max,d)=>{const x=Number(v);return Number.isFinite(x)?Math.max(min,Math.min(max,x)):d};const rawUrl=String(r.logoUrl??BC_SPLASH_BRAND_LOGO_DEF).trim();const safeUrl=(!rawUrl||okimg(rawUrl)||/^https:\/\/[^\s<>"']{5,2000}$/i.test(rawUrl))?(rawUrl||BC_SPLASH_BRAND_LOGO_DEF):BC_SPLASH_BRAND_LOGO_DEF;return{brandName:String(r.brandName??'Adyan').trim().slice(0,48)||'Adyan',fromText:String(r.fromText??'from').trim().slice(0,24),logoUrl:safeUrl,sidebarTagline:String(r.sidebarTagline??'Innovating Today, Empowering Tomorrow').trim().slice(0,120),offsetX:clamp(r.offsetX,-38,38,0),offsetY:clamp(r.offsetY,-72,6,0),sidebarOffsetX:clamp(r.sidebarOffsetX,-28,28,0),sidebarOffsetY:clamp(r.sidebarOffsetY,-22,22,0),showSplashBrand:r.showSplashBrand!==false,showSidebarFooter:r.showSidebarFooter!==false}}
@@ -1084,15 +1378,15 @@ const staffPerms=()=>{const rm=window.__BC_ROLE_MAP&&S&&S.cur?window.__BC_ROLE_M
 const canViewCostProfit=()=>{const p=staffPerms();return!p||!!p.viewCostProfit};
 const canDeleteRec=()=>{const p=staffPerms();return!p||!!p.allowDelete};
 const canEditStock=()=>{const p=staffPerms();return!p||!!p.editStock};
-function permOk(k){if(k==='notes'||k==='calc'||k==='ai')return true;const rm=window.__BC_ROLE_MAP&&S&&S.cur?window.__BC_ROLE_MAP[S.cur]:null;if(rm&&rm.isOwner===false){const p=rm.permissions||{};if(k=='dash')return!!p.dashboard;if(k=='sales')return!!p.sales;if(k=='cus')return!!p.customers;if(k=='prod')return!!p.products;if(k=='inv')return!!p.inventory;if(k=='pur')return!!p.purchases;if(k=='sup')return!!p.suppliers;if(k=='rep')return!!p.repairs;if(k=='tlr')return!!p.tailoring;if(k=='ie')return!!p.accounting;if(k=='pay')return!!p.payments;if(k=='rpt')return!!p.reports;if(k=='emp')return!!(p.employees||p.employeeManagement);if(k=='biz')return!!p.businessProfile;if(k=='dev')return!!p.devices;if(k=='sync')return!!p.cloudSync;if(k=='sub')return!!p.subscription;if(k=='notif')return!!p.notifications;if(k=='bak')return!!p.backup;if(k=='set')return!!p.settings;if(k=='msg')return!!(p.customers||p.sales||p.payments||p.repairs||p.tailoring||p.settings);if(k=='con')return!!p.contactSupport;if(k=='priv'||k=='abt')return!!(p.settings||p.contactSupport);return false}if(k=='priv'||k=='abt'||k=='con'||k=='set'||k=='bak'||k=='msg')return true;const cfg=window.__BC_CFG;if(cfg&&cfg.features&&cfg.features[k]===false)return false;if(cfg&&Array.isArray(cfg.hiddenMenus)&&cfg.hiddenMenus.includes(k))return false;return true}
-const navList=()=>{const cfg=window.__BC_CFG;let L=[...NAV];if(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.length){const mp=new Map(cfg.menuOrder.map((id,i)=>[id,i]));L.sort((a,b)=>(mp.has(a[0])?mp.get(a[0]):999)-(mp.has(b[0])?mp.get(b[0]):999))}const nI=L.findIndex(x=>x[0]==='notes');if(nI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('notes'))){const[nItem]=L.splice(nI,1);const bI=L.findIndex(x=>x[0]==='biz'),dI=L.findIndex(x=>x[0]==='dev');L.splice(bI>=0?bI+1:(dI>=0?dI:nI),0,nItem)}const mI=L.findIndex(x=>x[0]==='msg');if(mI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('msg'))){const[mItem]=L.splice(mI,1);const sI=L.findIndex(x=>x[0]==='set');L.splice(sI>=0?sI+1:mI,0,mItem)}const cI=L.findIndex(x=>x[0]==='calc');if(cI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('calc'))){const[cItem]=L.splice(cI,1);const msgI=L.findIndex(x=>x[0]==='msg');L.splice(msgI>=0?msgI+1:cI,0,cItem)}const aiI=L.findIndex(x=>x[0]==='ai');if(aiI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('ai'))){const[aiItem]=L.splice(aiI,1);const eI=L.findIndex(x=>x[0]==='emp'),bI=L.findIndex(x=>x[0]==='biz');L.splice(eI>=0?eI+1:(bI>=0?bI:aiI),0,aiItem)}const pI=L.findIndex(x=>x[0]==='priv'),aI=L.findIndex(x=>x[0]==='abt');if(pI>=0&&aI>=0&&pI!==aI-1){const[pItem]=L.splice(pI,1);const nextA=L.findIndex(x=>x[0]==='abt');L.splice(nextA,0,pItem)}return L.filter(x=>navOk(x[0])&&permOk(x[0]))};
+function permOk(k){if(k==='notes'||k==='calc'||k==='ai'||k==='scan')return true;const rm=window.__BC_ROLE_MAP&&S&&S.cur?window.__BC_ROLE_MAP[S.cur]:null;if(rm&&rm.isOwner===false){const p=rm.permissions||{};if(k=='dash')return!!p.dashboard;if(k=='sales')return!!p.sales;if(k=='cus')return!!p.customers;if(k=='prod')return!!p.products;if(k=='inv')return!!p.inventory;if(k=='pur')return!!p.purchases;if(k=='sup')return!!p.suppliers;if(k=='rep')return!!p.repairs;if(k=='tlr')return!!p.tailoring;if(k=='ie')return!!p.accounting;if(k=='pay')return!!p.payments;if(k=='rpt')return!!p.reports;if(k=='emp')return!!(p.employees||p.employeeManagement);if(k=='biz')return!!p.businessProfile;if(k=='dev')return!!p.devices;if(k=='sync')return!!p.cloudSync;if(k=='sub')return!!p.subscription;if(k=='notif')return!!p.notifications;if(k=='bak')return!!p.backup;if(k=='set')return!!p.settings;if(k=='msg')return!!(p.customers||p.sales||p.payments||p.repairs||p.tailoring||p.settings);if(k=='con')return!!p.contactSupport;if(k=='priv'||k=='abt')return!!(p.settings||p.contactSupport);return false}if(k=='priv'||k=='abt'||k=='con'||k=='set'||k=='bak'||k=='msg')return true;const cfg=window.__BC_CFG;if(cfg&&cfg.features&&cfg.features[k]===false)return false;if(cfg&&Array.isArray(cfg.hiddenMenus)&&cfg.hiddenMenus.includes(k))return false;return true}
+const navList=()=>{const cfg=window.__BC_CFG;let L=[...NAV];if(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.length){const mp=new Map(cfg.menuOrder.map((id,i)=>[id,i]));L.sort((a,b)=>(mp.has(a[0])?mp.get(a[0]):999)-(mp.has(b[0])?mp.get(b[0]):999))}const nI=L.findIndex(x=>x[0]==='notes');if(nI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('notes'))){const[nItem]=L.splice(nI,1);const bI=L.findIndex(x=>x[0]==='biz'),dI=L.findIndex(x=>x[0]==='dev');L.splice(bI>=0?bI+1:(dI>=0?dI:nI),0,nItem)}const mI=L.findIndex(x=>x[0]==='msg');if(mI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('msg'))){const[mItem]=L.splice(mI,1);const sI=L.findIndex(x=>x[0]==='set');L.splice(sI>=0?sI+1:mI,0,mItem)}const cI=L.findIndex(x=>x[0]==='calc');if(cI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('calc'))){const[cItem]=L.splice(cI,1);const msgI=L.findIndex(x=>x[0]==='msg');L.splice(msgI>=0?msgI+1:cI,0,cItem)}const aiI=L.findIndex(x=>x[0]==='ai');if(aiI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('ai'))){const[aiItem]=L.splice(aiI,1);const eI=L.findIndex(x=>x[0]==='emp'),bI=L.findIndex(x=>x[0]==='biz');L.splice(eI>=0?eI+1:(bI>=0?bI:aiI),0,aiItem)}const scI=L.findIndex(x=>x[0]==='scan');if(scI>=0&&!(cfg&&Array.isArray(cfg.menuOrder)&&cfg.menuOrder.includes('scan'))){const[scItem]=L.splice(scI,1);const nxAi=L.findIndex(x=>x[0]==='ai'),bI=L.findIndex(x=>x[0]==='biz');L.splice(nxAi>=0?nxAi+1:(bI>=0?bI:scI),0,scItem)}const pI=L.findIndex(x=>x[0]==='priv'),aI=L.findIndex(x=>x[0]==='abt');if(pI>=0&&aI>=0&&pI!==aI-1){const[pItem]=L.splice(pI,1);const nextA=L.findIndex(x=>x[0]==='abt');L.splice(nextA,0,pItem)}return L.filter(x=>navOk(x[0])&&permOk(x[0]))};
 const bizOf=()=>S.biz.find(b=>b.id==S.cur)||{};
 const audOk=aud=>!aud||aud==='all'||(aud==='free'&&!window.__BC_PREM_ACTIVE)||(aud==='premium'&&!!window.__BC_PREM_ACTIVE);
 function activeCustomMenus(){if(isStaffMember())return[];const cfg=window.__BC_CFG||{};return(Array.isArray(cfg.customMenus)?cfg.customMenus:[]).filter(m=>m&&m.active!==false&&audOk(m.audience))}
 function activeCustomWidgets(){if(isStaffMember())return[];const cfg=window.__BC_CFG||{};return(Array.isArray(cfg.customWidgets)?cfg.customWidgets:[]).filter(w=>w&&w.active!==false&&audOk(w.audience))}
 function execCustomAction(item){if(!item)return;const at=item.actionType||'internal',tgt=String(item.target||'dash').trim();if(at==='url'&&/^https:\/\//i.test(tgt)){const a=document.createElement('a');a.href=tgt;a.target='_blank';a.rel='noopener noreferrer';a.style.display='none';document.body.appendChild(a);a.click();a.remove();return}if(at==='modal'){const bn=S&&S.set&&S.set.lang=='bn';modal((bn&&item.bnTitle||item.bnName)||item.enTitle||item.enName||'Info',`<div style="line-height:1.6;white-space:pre-wrap">${esc((bn&&item.bnDesc)||item.enDesc||tgt)}</div>`);return}const scr=tgt.toLowerCase();if(PG[scr]&&navOk(scr)&&permOk(scr)){A.go(scr)}else{toast('Destination unavailable',1)}}
 function buildSidebarFooterHtml(cfg){const sb=getSplashBrandCfg(cfg);if(!sb.showSidebarFooter)return'';const txStyle=(sb.sidebarOffsetX||sb.sidebarOffsetY)?` style="left:calc(50% + ${sb.sidebarOffsetX}%);top:calc(42% + ${sb.sidebarOffsetY}%)"`:'';return`<div class="sb-brand-foot"><div class="sb-bf-glow"></div><div class="sb-bf-inner"${txStyle}><div class="sb-bf-row">${sb.logoUrl?`<img class="sb-bf-logo" src="${esc(sb.logoUrl)}" alt="" onerror="this.style.display='none'">`:''}<span class="sb-bf-div"></span><span class="sb-bf-name">${esc(sb.brandName)}</span></div>${sb.sidebarTagline?`<div class="sb-bf-tag">${esc(sb.sidebarTagline)}</div>`:''}<div class="sb-bf-spark"><span></span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4Z" fill="#22d3ee"/></svg><span></span></div></div><svg class="sb-bf-wave" viewBox="0 0 270 36" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bcSbW1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0ea5e9" stop-opacity=".45"/><stop offset="50%" stop-color="#14b8a6" stop-opacity=".75"/><stop offset="100%" stop-color="#22d3ee" stop-opacity=".55"/></linearGradient><linearGradient id="bcSbW2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#06b6d4" stop-opacity=".35"/><stop offset="55%" stop-color="#2dd4bf" stop-opacity=".65"/><stop offset="100%" stop-color="#0284c7" stop-opacity=".4"/></linearGradient></defs><path d="M0,18 C52,4 110,32 176,16 C216,6 246,12 270,20 L270,36 L0,36 Z" fill="url(#bcSbW1)"/><path d="M0,25 C64,34 128,8 196,22 C228,28 250,26 270,17 L270,36 L0,36 Z" fill="url(#bcSbW2)"/></svg></div>`}
-function side(){const b=bizOf(),cfg=window.__BC_CFG||{},appNm=(cfg.branding&&cfg.branding.appName)||'Business Controller',subTxt=(cfg.branding&&cfg.branding.tagline)||T('Simplify Your Business.'),rawLg=cfg.branding&&cfg.branding.logoUrl,lg=(typeof rawLg==='string'&&(okimg(rawLg.trim())||/^https:\/\/[^\s<>"']{3,2000}$/i.test(rawLg.trim())))?rawLg.trim():LOGO,bn=S&&S.set&&S.set.lang=='bn';const cMenus=activeCustomMenus().map((cm,idx)=>`<div class="ni" data-a="cmenu" data-id="${idx}"><i style="background:#0ea5e9">${esc(cm.icon||'📌')}</i><span>${esc((bn&&cm.bnName)?cm.bnName:cm.enName)}</span>›</div>`).join('');const canBiz=permOk('biz');const signedIn=!!(window.BC_CLOUD&&window.BC_CLOUD.getUser&&window.BC_CLOUD.getUser());const loNav=signedIn?`<div class="ni sp" data-a="cloudlogout"><i style="background:#ef4444">🚪</i><span>${esc(T('Log Out'))}</span>›</div>`:'';$('#sd').innerHTML=`<div class="brand"><div class="brand-ic-wrap"><img src="${esc(lg)}" alt="BC" onerror="this.onerror=null;this.src='${LOGO_FALLBACK}'"></div><div><b>${esc(appNm)}</b><small>${esc(subTxt)}</small></div></div><div class="mb"${canBiz?' data-a="go" data-id="biz"':' style="cursor:default"'}>${okimg(b.logo)?`<img class="pi" src="${b.logo}" style="width:44px;height:44px">`:'<span style="font-size:30px">🏪</span>'}<div style="flex:1;min-width:0"><b>${esc(b.name||'—')}</b>${vBadgeHtml()}<br><small>${esc(b.cat||'')}</small></div>${canBiz?'›':''}</div>`+navList().map(([k,l,ic,c])=>{const div=(k=='con'?' sp':'');return`<div class="ni${k==cur?' on':''}${div}" data-a="go" data-id="${k}"><i style="background:${c}">${ic}</i><span>${T(NL(k,l))}</span>›</div>`}).join('')+cMenus+loNav+buildSidebarFooterHtml(cfg);const tl=$('#top-lg');if(tl){tl.src=lg;tl.onerror=function(){this.onerror=null;this.src=LOGO_FALLBACK}}}
+function side(){const b=bizOf(),cfg=window.__BC_CFG||{},appNm=(cfg.branding&&cfg.branding.appName)||'Business Controller',subTxt=(cfg.branding&&cfg.branding.tagline)||T('Simplify Your Business.'),rawLg=cfg.branding&&cfg.branding.logoUrl,lg=(typeof rawLg==='string'&&(okimg(rawLg.trim())||/^https:\/\/[^\s<>"']{3,2000}$/i.test(rawLg.trim())))?rawLg.trim():LOGO,bn=S&&S.set&&S.set.lang=='bn';const cMenus=activeCustomMenus().map((cm,idx)=>`<div class="ni" data-a="cmenu" data-id="${idx}"><i style="background:#0ea5e9">${esc(cm.icon||'📌')}</i><span>${esc((bn&&cm.bnName)?cm.bnName:cm.enName)}</span>›</div>`).join('');const canBiz=permOk('biz');const signedIn=!!(window.BC_CLOUD&&window.BC_CLOUD.getUser&&window.BC_CLOUD.getUser());const loNav=signedIn?`<div class="ni sp" data-a="cloudlogout"><i style="background:#ef4444">🚪</i><span>${esc(T('Log Out'))}</span>›</div>`:'';$('#sd').innerHTML=`<div class="brand"><div class="brand-ic-wrap"><img src="${esc(lg)}" alt="BC" onerror="this.onerror=null;this.src='${LOGO_FALLBACK}'"></div><div><b>${esc(appNm)}</b><small>${esc(subTxt)}</small></div><button type="button" class="sd-x" data-a="closeside" aria-label="${esc(bn?'মেনু বন্ধ করুন':'Close Menu')}" title="${esc(bn?'বন্ধ করুন':'Close')}">✕</button></div><div class="mb"${canBiz?' data-a="go" data-id="biz"':' style="cursor:default"'}>${okimg(b.logo)?`<img class="pi" src="${b.logo}" style="width:44px;height:44px">`:'<span style="font-size:30px">🏪</span>'}<div style="flex:1;min-width:0"><b>${esc(b.name||'—')}</b>${vBadgeHtml()}<br><small>${esc(b.cat||'')}</small></div>${canBiz?'›':''}</div>`+navList().map(([k,l,ic,c])=>{const div=(k=='con'?' sp':'');return`<div class="ni${k==cur?' on':''}${div}" data-a="go" data-id="${k}"><i style="background:${c}">${ic}</i><span>${T(NL(k,l))}</span>›</div>`}).join('')+cMenus+loNav+buildSidebarFooterHtml(cfg);const tl=$('#top-lg');if(tl){tl.src=lg;tl.onerror=function(){this.onerror=null;this.src=LOGO_FALLBACK}}}
 const PG={};
 function resolveDashTarget(spec){const parts=String(spec||'').split('|'),cands=parts[0].split(',').map(s=>s.trim()).filter(Boolean);const tgt=cands.find(id=>PG[id]&&navOk(id)&&permOk(id))||'';return{tgt,fk:parts[1]||'',fv:parts[2]||'',hk:parts[3]||''}}
 function renderWidgetsHtml(pos){const bn=S&&S.set&&S.set.lang=='bn',list=activeCustomWidgets().filter(w=>(w.position||'inline')===pos);if(!list.length)return'';return`<div class="bc-cw-grid">${list.map(w=>{const all=activeCustomWidgets();const idx=all.indexOf(w);return`<div class="bc-cw" data-a="cwid" data-id="${idx}"><b>${esc(w.icon||'✨')} ${esc((bn&&w.bnTitle)?w.bnTitle:w.enTitle)}</b><br><small style="color:var(--mu)">${esc((bn&&w.bnDesc)?w.bnDesc:(w.enDesc||''))}</small></div>`}).join('')}</div>`}
@@ -1149,7 +1443,7 @@ const METH=['Cash','bKash','Nagad','Bank','Card','Other'];
 const _PM_ALIAS={'cash':'Cash','নগদ':'Cash','নগদ টাকা':'Cash','bkash':'bKash','বিকাশ':'bKash','বিকাশ (bkash)':'bKash','nagad':'Nagad','নগদ (nagad)':'Nagad','bank':'Bank','ব্যাংক':'Bank','card':'Card','কার্ড':'Card','other':'Other','অন্যান্য':'Other','refund':'Refund','ফেরত':'Refund','unpaid':'Unpaid','বাকি':'Unpaid','অপরিশোধিত':'Unpaid'};
 function normPayMeth(m){const s=String(m??'').trim();if(!s)return'';return _PM_ALIAS[s.toLowerCase()]||s}
 function dispPayMeth(m){const c=normPayMeth(m);if(!c)return'';return(S&&S.set&&S.set.lang==='bn')?(c==='Unpaid'?'অপরিশোধিত':T(c)):c}
-function docForm(kind,editId){const isQuote=kind=='quote',sale=kind=='sale'||isQuote,bn=!!(S&&S.set&&S.set.lang==='bn'),pa=sale?D.customers:D.suppliers,ps=D.products.filter(p=>!p.a);
+function docForm(kind,editId,prePid){const isQuote=kind=='quote',sale=kind=='sale'||isQuote,bn=!!(S&&S.set&&S.set.lang==='bn'),pa=sale?D.customers:D.suppliers,ps=D.products.filter(p=>!p.a);
 if(!ps.length)return toast('Add a product first',1);
 const exQ=(isQuote&&editId)?D.sales.find(x=>x.id===editId&&x.st==='quote'):null;
 const po=ps.map(p=>`<option value="${p.id}" data-s="${p.sale}" data-c="${p.cost}">${esc(p.name)} (${p.stock})</option>`).join('');
@@ -1243,7 +1537,7 @@ f.querySelector('#sc-add').onclick=()=>openBarcodeScanner({
   }
 });
 f.addEventListener('input',calc);
-if(exQ&&Array.isArray(exQ.items)&&exQ.items.length){exQ.items.forEach(i=>add(i))}else{add(null,true)}}
+if(exQ&&Array.isArray(exQ.items)&&exQ.items.length){exQ.items.forEach(i=>add(i))}else if(prePid){add({pid:prePid,q:1})}else{add(null,true)}}
 
 function docTextSummary(kind,id){const d=(kind=='sale'?D.sales:D.purchases).find(x=>x.id==id);if(!d)return'';const isQ=d.st==='quote'||d.st==='converted',b=bizOf(),balVal=bal(id),cu=kind=='sale'?saleCu(d):null,party=kind=='sale'?cu.n:sn(d.party);return[b.name||'Business Controller',b.phone?`Tel: ${b.phone}`:'','--------------------------------',`${isQ?'QUOTATION / ESTIMATE':(kind=='sale'?'INVOICE':'PURCHASE')}: ${d.id}`,`Date: ${ft(d.date)}`,isQ&&d.validUntil?`Valid Until: ${fd(d.validUntil)}`:'',`${kind=='sale'?'Customer':'Supplier'}: ${party}`,cu&&cu.p?`Phone: ${cu.p}`:'',cu&&cu.a?`Address: ${cu.a}`:'','--------------------------------',...d.items.map(i=>`${i.name} (${i.q} x ${fm(i.price)}) = ${fm(i.q*i.price)}`),'--------------------------------',`Subtotal: ${fm(d.sub)}`,d.disc>0?`Discount: ${fm(d.disc)}`:'',`${isQ?'ESTIMATED TOTAL':'TOTAL'}: ${fm(d.total)}`,isQ?'':`Paid: ${fm(paid(id))}`,isQ?'':`Balance Due: ${fm(balVal)}`,(!isQ&&balVal>0&&d.dueDate)?`Due Date: ${fd(d.dueDate)}`:'','Thank you!'].filter(Boolean).join('\n')}
 function docThermalPrint(kind,id,widthMm=80){const d=(kind=='sale'?D.sales:D.purchases).find(x=>x.id==id);if(!d)return toast('Record not found',1);const isQ=d.st==='quote'||d.st==='converted',b=bizOf(),balVal=bal(id),cu=kind=='sale'?saleCu(d):null,party=kind=='sale'?cu.n:sn(d.party);
@@ -3159,7 +3453,7 @@ function cmEditCustomer(c){
 function cmemo(id){const d=D.sales.find(x=>x.id==id);if(!d||!isSaleDoc(d))return toast('Sale record not found',1);
 cmGo(id,saleCu(d)).catch(e=>toast(e.message,1))}
 
-const A={cmemo,opencalc(){if(cur&&cur!=='calc')_calcPrev=cur;_calc.mode='main';cur='calc';F={};$('#sd').classList.remove('o');render()},go(id){if(!PG[id]||!navOk(id)||!permOk(id))return toast('You do not have permission to open this section',1);if(id==='notif'&&cur!=='notif')window.__bcNotifPageTab=null;if(id==='calc'&&cur!=='calc'){_calcPrev=cur||'dash';_calc.mode='main'}cur=id;F={};$('#sd').classList.remove('o');render()},godash(spec){const{tgt,fk,fv,hk}=resolveDashTarget(spec);if(!tgt)return toast('You do not have permission to open this section',1);cur=tgt;F={};if(fk){let val=fv;if(val==='@rg')val=['today','week','month'].includes(RG.k)?RG.k:'all';if((fk==='df'&&(tgt==='sales'||tgt==='pur'))||(fk==='ik'&&tgt==='ie')||(fk==='pt'&&tgt==='pay'))F[fk]=val}const p4=String(spec||'').split('|')[4]||'';if(tgt==='pay'&&p4.startsWith('fu='))F.fu=p4.slice(3);$('#sd').classList.remove('o');render();try{window.scrollTo({top:0,behavior:'smooth'})}catch{window.scrollTo(0,0)}if(hk&&!hk.includes('=')){requestAnimationFrame(()=>{const el=document.querySelector(`[data-kpi="${hk}"]`);if(el){el.classList.remove('k-hl');void el.offsetWidth;el.classList.add('k-hl');el.scrollIntoView({behavior:'smooth',block:'nearest'})}})}},nop(){},cloudlogout:()=>window.BC_CLOUD&&window.BC_CLOUD.logoutCloudAccount&&window.BC_CLOUD.logoutCloudAccount(),flt(v){const[k,x]=v.split('|');F[k]=x;render()},rg(k){RG={k};render()},newsale:()=>docForm('sale'),newquote:()=>docForm('quote'),equote:id=>docForm('quote',id),dquote:deleteQuote,q2sale:convertQuoteToSale,setdue:openDueDateModal,cashreg:()=>openCashRegisterModal(),scanprod(){const bn=!!(S&&S.set&&S.set.lang==='bn');openBarcodeScanner({continuous:false,title:bn?'বারকোড দিয়ে পণ্য খুঁজুন':'Scan Product Barcode',async onCode(code){const p=findProductByCode(code);if(p){F.q=code;render();editProd(p.id);toast((bn?'পাওয়া গেছে: ':'Found: ')+p.name)}else{F.q=code;render();if(permOk('prod')&&(await uiConfirm(bn?'পণ্য পাওয়া যায়নি':'Product Not Found',(bn?`"${code}" বারকোডের কোনো পণ্য নেই। নতুন পণ্য হিসেবে যোগ করবেন?`:`No product matches "${code}". Add a new product with this SKU?`),bn?'পণ্য যোগ করুন':'Add Product',bn?'শুধু খুঁজুন':'Search Only'))){editProd(null,code)}}}})},scaninv(){const bn=!!(S&&S.set&&S.set.lang==='bn');if(!canEditStock())return toast(bn?'পণ্যের পরিমাণ পরিবর্তনের জন্য মালিকের অনুমতি প্রয়োজন':'Owner permission required to edit stock quantity',1);openBarcodeScanner({continuous:false,title:bn?'স্টক সমন্বয়ের জন্য স্ক্যান':'Scan Barcode for Stock',onCode(code){const p=findProductByCode(code);if(p&&!p.a){F.q=code;render();adj(p.id);toast((bn?'পাওয়া গেছে: ':'Found: ')+p.name)}else{F.q=code;render();toast((bn?'সক্রিয় পণ্য পাওয়া যায়নি: ':'No active product for code: ')+code,1)}}})},newpur:()=>docForm('pur'),vsale:id=>docView('sale',id),vpur:id=>docView('pur',id),pay:payForm,undo,editprod:editProd,adj,newrep:newRep,redit(id){const r=D.repairs.find(x=>x.id==id),E=RF.filter(x=>!['est','adv'].includes(x[0]));modal('Edit repair '+id,E.map(x=>fld(x,r[x[0]])).join(''),async(f,fd)=>{const v=getF(fd,E);await commit(()=>Object.assign(r,v));toast('Saved');render();repView(id)})},vrep:repView,cedit,addie,bedit,fbopen:()=>window.BC_CLOUD&&window.BC_CLOUD.openModal(),
+const A={cmemo,closeside(){$('#sd').classList.remove('o');if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20)},openscan(id){$('#sd').classList.remove('o');if(id==='photo')openUniversalScanner({autoPhoto:true});else openUniversalScanner()},scanhist(idx){const h=bcScanHist()[Number(idx)];if(h)showScanResultModal(h.code,{format:h.format,engine:h.engine})},scanclr(){try{localStorage.removeItem(BC_SCAN_HIST_KEY)}catch{};if(cur==='scan')render();toast(S&&S.set&&S.set.lang==='bn'?'স্ক্যান ইতিহাস মুছে ফেলা হয়েছে':'Scan history cleared')},opencalc(){if(cur&&cur!=='calc')_calcPrev=cur;_calc.mode='main';cur='calc';F={};$('#sd').classList.remove('o');render()},go(id){if(!PG[id]||!navOk(id)||!permOk(id))return toast('You do not have permission to open this section',1);if(id==='notif'&&cur!=='notif')window.__bcNotifPageTab=null;if(id==='calc'&&cur!=='calc'){_calcPrev=cur||'dash';_calc.mode='main'}cur=id;F={};$('#sd').classList.remove('o');render();if(id==='scan')setTimeout(()=>openUniversalScanner(),40)},godash(spec){const{tgt,fk,fv,hk}=resolveDashTarget(spec);if(!tgt)return toast('You do not have permission to open this section',1);cur=tgt;F={};if(fk){let val=fv;if(val==='@rg')val=['today','week','month'].includes(RG.k)?RG.k:'all';if((fk==='df'&&(tgt==='sales'||tgt==='pur'))||(fk==='ik'&&tgt==='ie')||(fk==='pt'&&tgt==='pay'))F[fk]=val}const p4=String(spec||'').split('|')[4]||'';if(tgt==='pay'&&p4.startsWith('fu='))F.fu=p4.slice(3);$('#sd').classList.remove('o');render();try{window.scrollTo({top:0,behavior:'smooth'})}catch{window.scrollTo(0,0)}if(hk&&!hk.includes('=')){requestAnimationFrame(()=>{const el=document.querySelector(`[data-kpi="${hk}"]`);if(el){el.classList.remove('k-hl');void el.offsetWidth;el.classList.add('k-hl');el.scrollIntoView({behavior:'smooth',block:'nearest'})}})}},nop(){},cloudlogout:()=>window.BC_CLOUD&&window.BC_CLOUD.logoutCloudAccount&&window.BC_CLOUD.logoutCloudAccount(),flt(v){const[k,x]=v.split('|');F[k]=x;render()},rg(k){RG={k};render()},newsale:()=>docForm('sale'),newquote:()=>docForm('quote'),equote:id=>docForm('quote',id),dquote:deleteQuote,q2sale:convertQuoteToSale,setdue:openDueDateModal,cashreg:()=>openCashRegisterModal(),scanprod(){const bn=!!(S&&S.set&&S.set.lang==='bn');openBarcodeScanner({continuous:false,title:bn?'বারকোড দিয়ে পণ্য খুঁজুন':'Scan Product Barcode',async onCode(code){const p=findProductByCode(code);if(p){F.q=code;render();editProd(p.id);toast((bn?'পাওয়া গেছে: ':'Found: ')+p.name)}else{F.q=code;render();if(permOk('prod')&&(await uiConfirm(bn?'পণ্য পাওয়া যায়নি':'Product Not Found',(bn?`"${code}" বারকোডের কোনো পণ্য নেই। নতুন পণ্য হিসেবে যোগ করবেন?`:`No product matches "${code}". Add a new product with this SKU?`),bn?'পণ্য যোগ করুন':'Add Product',bn?'শুধু খুঁজুন':'Search Only'))){editProd(null,code)}}}})},scaninv(){const bn=!!(S&&S.set&&S.set.lang==='bn');if(!canEditStock())return toast(bn?'পণ্যের পরিমাণ পরিবর্তনের জন্য মালিকের অনুমতি প্রয়োজন':'Owner permission required to edit stock quantity',1);openBarcodeScanner({continuous:false,title:bn?'স্টক সমন্বয়ের জন্য স্ক্যান':'Scan Barcode for Stock',onCode(code){const p=findProductByCode(code);if(p&&!p.a){F.q=code;render();adj(p.id);toast((bn?'পাওয়া গেছে: ':'Found: ')+p.name)}else{F.q=code;render();toast((bn?'সক্রিয় পণ্য পাওয়া যায়নি: ':'No active product for code: ')+code,1)}}})},newpur:()=>docForm('pur'),vsale:id=>docView('sale',id),vpur:id=>docView('pur',id),pay:payForm,undo,editprod:editProd,adj,newrep:newRep,redit(id){const r=D.repairs.find(x=>x.id==id),E=RF.filter(x=>!['est','adv'].includes(x[0]));modal('Edit repair '+id,E.map(x=>fld(x,r[x[0]])).join(''),async(f,fd)=>{const v=getF(fd,E);await commit(()=>Object.assign(r,v));toast('Saved');render();repView(id)})},vrep:repView,cedit,addie,bedit,fbopen:()=>window.BC_CLOUD&&window.BC_CLOUD.openModal(),
 async rst(id){const r=D.repairs.find(x=>x.id==id),s=$('#rs').value;if(s==r.st)return toast('Status unchanged',1);if(s=='Delivered'&&bal(id)>0&&!(await uiConfirm('Unpaid Balance','Balance '+fm(bal(id))+' is unpaid. Deliver anyway?','Deliver','Cancel')))return;await commit(()=>{const now=new Date().toISOString();r.st=s;r.hist.push({st:s,date:now});if(s=='Delivered')r.dd=now;if(s=='Cancelled'&&!r.restored){r.parts.forEach(x=>mv(x.pid,x.q,'repair-cancel',r.id));r.restored=1}recordAct('Repair Status',r.id,s)});toast('Status updated');render();repView(id)},
 async rbill(id){const v=$('#rb').value;if(v===''||n(v)<0)return toast('Invalid bill',1);if(n(v)<paid(id))return toast('Bill cannot be less than the amount already paid ('+fm(paid(id))+')',1);await commit(()=>D.repairs.find(x=>x.id==id).bill=n(v));toast('Bill set');render();repView(id)},
 async rpart(id){const pid=$('#pp')?.value,q=n($('#pq').value);if(!pid||!(q>0))return toast('Choose part and quantity',1);await commit(()=>{const r=D.repairs.find(x=>x.id==id),p=D.products.find(x=>x.id==pid);mv(pid,-q,'repair',id);r.parts.push({pid,name:p.name,q,cost:p.cost,date:new Date().toISOString()})});toast('Part used');render();repView(id)},
@@ -5636,6 +5930,32 @@ function bcAiMountEvents(){
   bcAiScrollEnd();
 }
 PG.ai={head:()=>bcAiRenderShell(),list:()=>''};
+PG.scan={head(){
+  const bn=!!(S&&S.set&&S.set.lang==='bn');
+  return`<div class="bc-scan-hero">
+    <div class="bc-scan-hero-top">
+      <div class="bc-scan-hero-ic">📷</div>
+      <div>
+        <h3>${bn?'বিসি স্ক্যানার':'BC Scanner'}</h3>
+        <p>${bn?'Google BarcodeDetector + ZXing Pro + jsQR মাল্টি-ইঞ্জিনে যেকোনো QR, বারকোড ও পণ্য ১০০% নির্ভুল ও সুপার-ফাস্ট স্ক্যান করুন।':'Ultra-fast 100% accurate QR, barcode & product scanner powered by Google BarcodeDetector, ZXing Pro & jsQR.'}</p>
+      </div>
+    </div>
+    <div class="bc-scan-btns">
+      <button type="button" class="bc-scan-cta pri" data-a="openscan">📷 ${bn?'ক্যামেরা স্ক্যানার':'Open Live Scanner'}</button>
+      <button type="button" class="bc-scan-cta sec" data-a="openscan" data-id="photo">🖼️ ${bn?'ছবি থেকে স্ক্যান':'Scan Photo'}</button>
+    </div>
+  </div>`;
+},list(){
+  const bn=!!(S&&S.set&&S.set.lang==='bn');
+  const h=bcScanHist();
+  if(!h.length)return`<div class="em">${bn?'এখনো কোনো স্ক্যান ইতিহাস নেই — উপরের বাটনে ট্যাপ করে স্ক্যান শুরু করুন।':'No recent scans yet — tap Open Live Scanner above to begin.'}</div>`;
+  return`<div class="card"><div class="card-hd"><b>🕒 ${bn?'সাম্প্রতিক স্ক্যান':'Recent Scans'} (${h.length})</b><button type="button" class="b2" style="padding:4px 10px;font-size:12px" data-a="scanclr">${T('Clear')}</button></div>`+h.map((x,i)=>{
+    const cls=bcScanClassify(x.code,x.format);
+    const p=findProductByCode(x.code);
+    const sub=(p?('📦 '+p.name+' · '):'')+(bn?cls.bn:cls.lbl)+(x.engine?' · '+x.engine:'');
+    return`<div class="rw" data-a="scanhist" data-id="${i}"><span style="font-size:22px;flex:none">${cls.ic}</span><div class="mid"><b>${esc(x.code)}</b><small>${esc(sub)}</small></div><div class="rt"><small style="color:var(--mu)">${ft(x.at)}</small></div></div>`;
+  }).join('')+`</div>`;
+}};
 
 // ---------- Dashboard Smart Search
 const DSL=()=>S&&S.set.lang=='bn'?{ph:'এখানে খুঁজুন',prod:'পণ্য',rep:'মেরামত',arc:'আর্কাইভ',none:'কোনো মিল পাওয়া যায়নি',sp:'পণ্য',sr:'মেরামত জব',stock:'স্টক',due:'বকেয়া',more:'আরও ফলাফল আছে — আরও নির্দিষ্টভাবে লিখুন',clr:'মুছুন'}:{ph:'Search here',prod:'Product',rep:'Repair Job',arc:'Archived',none:'No matching records found',sp:'Products',sr:'Repair Jobs',stock:'Stock',due:'Due',more:'More results exist — type more to narrow down',clr:'Clear'};
