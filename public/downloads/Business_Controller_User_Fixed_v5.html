@@ -2866,7 +2866,7 @@ function msgRefreshSetupPreview(){
   if(enTa&&enPr)enPr.textContent=msgRenderTemplate(enTa.value,sampleCtx,'en');
 }
 // ---------- render / actions
-function render(){if(!navOk(cur)||!permOk(cur)){const nl=navList();cur=(nl[0]&&nl[0][0])||''}side();if(!cur){const rmCur=S&&S.cur&&window.__BC_ROLE_MAP?window.__BC_ROLE_MAP[S.cur]:null;const uCur=window.BC_CLOUD&&window.BC_CLOUD.getUser&&window.BC_CLOUD.getUser();const curBiz=(S&&Array.isArray(S.biz)&&S.cur)?S.biz.find(b=>b&&b.id===S.cur):null;const curBizOwned=!!(uCur&&curBiz&&(!curBiz.ownerUid||curBiz.ownerUid===uCur.uid)&&(!curBiz.ownerEmail||!uCur.email||String(curBiz.ownerEmail).trim().toLowerCase()===String(uCur.email).trim().toLowerCase()));if(uCur&&rmCur&&rmCur.isOwner===false&&['denied','revoked','suspended','missing'].includes(rmCur.status)&&!(curBizOwned&&rmCur.status==='denied'&&!rmCur.ownerUid)){if(window.BC_CLOUD&&typeof window.BC_CLOUD.recoverRestrictedForeignState==='function'){window.BC_CLOUD.recoverRestrictedForeignState().catch(()=>{})}$('#tt').textContent=T('Business Controller');$('#main').innerHTML=`<div id="bc-global-strips"></div><div class="card"><b>🔄 ${esc(T('Checking your account…'))}</b><p style="color:var(--mu)">${esc('এই ডিভাইসের পুরোনো বা সীমাবদ্ধ বিজনেস ক্যাশ পরিষ্কার করে আপনার অ্যাকাউন্ট লোড করা হচ্ছে…')}</p><button type="button" class="b3" data-a="cloudlogout">🚪 ${esc(T('Log Out'))}</button></div>`;document.documentElement.lang=S.set.lang;if(window.BC_CLOUD&&window.BC_CLOUD.afterRender)window.BC_CLOUD.afterRender('restricted');bellUpd();clockTick();return}$('#tt').textContent=T('Restricted');$('#main').innerHTML=`<div id="bc-global-strips"></div><div class="card"><b>🔒 ${esc(T('No Modules Assigned'))}</b><p style="color:var(--mu)">${esc(T('Ask your business owner to grant at least one module permission for your account.'))}</p><button type="button" class="b3" data-a="cloudlogout">🚪 ${esc(T('Log Out'))}</button></div>`;document.documentElement.lang=S.set.lang;if(window.BC_CLOUD&&window.BC_CLOUD.afterRender)window.BC_CLOUD.afterRender('restricted');bellUpd();clockTick();return}const L0=NAV.find(x=>x[0]==cur)||NAV[0],L=[L0[0],NL(L0[0],L0[1])];$('#tt').textContent=T(L[1]);const p=PG[cur];$('#main').innerHTML=`<div id="bc-global-strips"></div><div id="bc-bnr-top" class="bc-bnr-slot"></div>${cur==='calc'||cur==='ai'?'':`<h2>${T(L[1])}</h2>`}`+p.head()+`<div id="bc-bnr-mid" class="bc-bnr-slot"></div><div id="lst">${p.list()}</div>`+(cur=='emp'?'<div id="bc-emp-cloud"></div>':'')+`<div id="bc-bnr-bot" class="bc-bnr-slot"></div>`;document.documentElement.lang=S.set.lang;if(cur=='dash')dsMount();if(cur=='calc')calcMountEvents();if(cur=='ai')bcAiMountEvents();if(window.BC_CLOUD&&window.BC_CLOUD.afterRender)window.BC_CLOUD.afterRender(cur);bellUpd();clockTick();if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard()}
+function render(){if(!navOk(cur)||!permOk(cur)){const nl=navList();cur=(nl[0]&&nl[0][0])||''}side();if(!cur){const rmCur=S&&S.cur&&window.__BC_ROLE_MAP?window.__BC_ROLE_MAP[S.cur]:null;const uCur=window.BC_CLOUD&&window.BC_CLOUD.getUser&&window.BC_CLOUD.getUser();const curBiz=(S&&Array.isArray(S.biz)&&S.cur)?S.biz.find(b=>b&&b.id===S.cur):null;const curBizOwned=!!(uCur&&curBiz&&(!curBiz.ownerUid||curBiz.ownerUid===uCur.uid)&&(!curBiz.ownerEmail||!uCur.email||String(curBiz.ownerEmail).trim().toLowerCase()===String(uCur.email).trim().toLowerCase()));if(uCur&&rmCur&&rmCur.isOwner===false&&['denied','revoked','suspended','missing'].includes(rmCur.status)&&!(curBizOwned&&rmCur.status==='denied'&&!rmCur.ownerUid)){if(window.BC_CLOUD&&typeof window.BC_CLOUD.recoverRestrictedForeignState==='function'){window.BC_CLOUD.recoverRestrictedForeignState().catch(()=>{})}$('#tt').textContent=T('Business Controller');$('#main').innerHTML=`<div id="bc-global-strips"></div><div class="card"><b>🔄 ${esc(T('Checking your account…'))}</b><p style="color:var(--mu)">${esc('এই ডিভাইসের পুরোনো বা সীমাবদ্ধ বিজনেস ক্যাশ পরিষ্কার করে আপনার অ্যাকাউন্ট লোড করা হচ্ছে…')}</p><button type="button" class="b3" data-a="cloudlogout">🚪 ${esc(T('Log Out'))}</button></div>`;document.documentElement.lang=S.set.lang;if(window.BC_CLOUD&&window.BC_CLOUD.afterRender)window.BC_CLOUD.afterRender('restricted');bellUpd();clockTick();return}$('#tt').textContent=T('Restricted');$('#main').innerHTML=`<div id="bc-global-strips"></div><div class="card"><b>🔒 ${esc(T('No Modules Assigned'))}</b><p style="color:var(--mu)">${esc(T('Ask your business owner to grant at least one module permission for your account.'))}</p><button type="button" class="b3" data-a="cloudlogout">🚪 ${esc(T('Log Out'))}</button></div>`;document.documentElement.lang=S.set.lang;if(window.BC_CLOUD&&window.BC_CLOUD.afterRender)window.BC_CLOUD.afterRender('restricted');bellUpd();clockTick();return}const L0=NAV.find(x=>x[0]==cur)||NAV[0],L=[L0[0],NL(L0[0],L0[1])];$('#tt').textContent=T(L[1]);const p=PG[cur];$('#main').innerHTML=`<div id="bc-global-strips"></div><div id="bc-bnr-top" class="bc-bnr-slot"></div>${cur==='calc'||cur==='ai'?'':`<h2>${T(L[1])}</h2>`}`+p.head()+`<div id="bc-bnr-mid" class="bc-bnr-slot"></div><div id="lst">${p.list()}</div>`+(cur=='emp'?'<div id="bc-emp-cloud"></div>':'')+`<div id="bc-bnr-bot" class="bc-bnr-slot"></div>`;document.documentElement.lang=S.set.lang;if(cur=='dash')dsMount();if(cur=='calc')calcMountEvents();if(cur=='ai')bcAiMountEvents();if(window.BC_CLOUD&&window.BC_CLOUD.afterRender)window.BC_CLOUD.afterRender(cur);bellUpd();clockTick();if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard();if(window.__bcPendingDeepLinkScreen&&typeof window.__bcFlushPendingDeepLink==='function'){setTimeout(()=>window.__bcFlushPendingDeepLink(),0)}}
 // ---------- Cash Memo: printable / shareable, read-only view of an EXISTING sale (only side effect: per-sale print counter in D.cm)
 const CMW=794,CMH=1121;
 const CMCSS=`.cm{position:relative;width:794px;height:1121px;overflow:hidden;background:#ffffff;color:#002764;font:13.5px/1.25 Arial,Helvetica,'Noto Sans Bengali',sans-serif;display:flex;flex-direction:column;padding:0 28px;box-sizing:border-box;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -3505,6 +3505,9 @@ window.__bcOnBusinessLoaded=()=>{
   closeOnboardingLoadingModal();
   closeOnboardingAuthModal();
   closeOnboardingSetupModal();
+  if(window.__bcPendingDeepLinkScreen&&typeof window.__bcFlushPendingDeepLink==='function'){
+    setTimeout(()=>window.__bcFlushPendingDeepLink(),80);
+  }
 };
 window.__bcOnZeroCloudBiz=()=>{
   if(S&&S.biz&&S.biz.length)return;
@@ -4652,6 +4655,74 @@ document.getElementById('bl').onclick=bellOpen;
   if(window.bcReady&&typeof window.bcReady.then==='function'){
     window.bcReady.then(()=>setTimeout(()=>{checkBusinessAlerts();refreshPushUi();refreshPermUi();scheduleFirstLaunchPermModal()},700));
   }
+  const resolveDeepLinkScreen=rawUrl=>{
+    try{
+      const raw=String(rawUrl||'').trim();
+      if(!raw)return'';
+      let token='',screenParam='';
+      try{
+        const u=new URL(raw,location.href);
+        screenParam=String(u.searchParams.get('screen')||u.searchParams.get('target')||u.searchParams.get('open')||'').trim().toLowerCase();
+        const hostTok=String(u.hostname||'').trim().toLowerCase();
+        const pathTok=String(u.pathname||'').replace(/^\/+|\/+$/g,'').trim().toLowerCase();
+        const hashTok=String(u.hash||'').replace(/^#\/?/,'').trim().toLowerCase();
+        if(screenParam)token=screenParam;
+        else if(pathTok&&pathTok!=='open'&&pathTok!=='app'&&pathTok!=='user-app'&&!pathTok.endsWith('.html'))token=pathTok;
+        else if(hostTok&&hostTok!=='open'&&hostTok!==location.hostname.toLowerCase())token=hostTok;
+        else if(hashTok)token=hashTok;
+      }catch{
+        const m=raw.match(/^[a-z0-9._+-]+:\/\/([^/?#]+)/i);
+        if(m&&m[1])token=m[1].toLowerCase();
+      }
+      if(!token)return'';
+      if(['support','support-ticket','support_ticket','ticket','tickets','contact','contact-us','con'].includes(token))return'con';
+      if(['notif','notification','notifications','alerts'].includes(token))return'notif';
+      if(['notes','note','mynotes'].includes(token))return'notes';
+      if(['sub','subscription','billing'].includes(token))return'sub';
+      if(['dash','home','dashboard'].includes(token))return'dash';
+      if(typeof PG==='object'&&PG&&PG[token])return token;
+      return'';
+    }catch{return'';}
+  };
+  const applyPendingDeepLink=()=>{
+    const scr=window.__bcPendingDeepLinkScreen;
+    if(!scr)return false;
+    try{
+      if(typeof hideSpl==='function')hideSpl();
+      if(typeof PG!=='object'||!PG||!PG[scr])return false;
+      if(!S||!Array.isArray(S.biz)||!S.biz.length)return false;
+      if(typeof _bcIsAuthOverlayBlocked==='function'&&_bcIsAuthOverlayBlocked())return false;
+      if(typeof navOk==='function'&&!navOk(scr))return false;
+      if(typeof permOk==='function'&&!permOk(scr))return false;
+      window.__bcPendingDeepLinkScreen=null;
+      if(typeof A!=='undefined'&&A&&typeof A.go==='function'){
+        A.go(scr);
+        if(scr==='con'){
+          setTimeout(()=>{
+            const root=document.getElementById('bc-sup-root');
+            if(root)root.scrollIntoView({behavior:'smooth',block:'nearest'});
+          },140);
+        }
+        return true;
+      }
+    }catch{}
+    return false;
+  };
+  const handleIncomingDeepLink=rawUrl=>{
+    const scr=resolveDeepLinkScreen(rawUrl);
+    if(!scr)return;
+    window.__bcPendingDeepLinkScreen=scr;
+    if(!applyPendingDeepLink()){
+      if(window.bcReady&&typeof window.bcReady.then==='function'){
+        window.bcReady.then(()=>setTimeout(()=>applyPendingDeepLink(),120));
+      }
+    }
+  };
+  window.__bcFlushPendingDeepLink=applyPendingDeepLink;
+  window.__bcHandleDeepLinkUrl=handleIncomingDeepLink;
+  try{
+    if(location.search||location.hash)handleIncomingDeepLink(location.href);
+  }catch{}
   const initCapAppBridge=()=>{
     const capApp=getCapApp();
     if(capApp&&typeof capApp.addListener==='function'&&!window.__bcCapBackBound){
@@ -4661,6 +4732,21 @@ document.getElementById('bl').onclick=bellOpen;
           if(typeof _bcHandleHardwareBack==='function'&&_bcHandleHardwareBack())return;
           try{capApp.exitApp()}catch{}
         });
+      }catch{}
+    }
+    if(capApp&&typeof capApp.addListener==='function'&&!window.__bcCapUrlBound){
+      window.__bcCapUrlBound=true;
+      try{
+        capApp.addListener('appUrlOpen',ev=>{
+          if(ev&&ev.url)handleIncomingDeepLink(ev.url);
+        });
+      }catch{}
+      try{
+        if(typeof capApp.getLaunchUrl==='function'){
+          Promise.resolve(capApp.getLaunchUrl()).then(res=>{
+            if(res&&res.url)handleIncomingDeepLink(res.url);
+          }).catch(()=>{});
+        }
       }catch{}
     }
     if(canUseNativeFcm())bindCapacitorPushListeners();

@@ -143,6 +143,8 @@ export interface WebsitePortalConfig {
     apkReleaseNotesBn: string;
     userAppUrl: string;
     playStoreUrl: string;
+    androidPackageId: string;
+    preferPlayStoreOnMissingApp: boolean;
     websiteBaseUrl: string;
   };
   support: {
@@ -589,6 +591,8 @@ export const DEFAULT_WEBSITE_PORTAL_CONFIG = (): WebsitePortalConfig => ({
     apkReleaseNotesBn: 'রয়েছে অ্যাপ বন্ধ থাকলেও তাৎক্ষণিক পুশ অ্যালার্ট, শুদ্ধ সাদা ওপেনিং স্ক্রিন, অ্যাকশন লিংক ও অফলাইন নোটস।',
     userAppUrl: '/user-app',
     playStoreUrl: '',
+    androidPackageId: 'com.adyan.businesscontroller',
+    preferPlayStoreOnMissingApp: false,
     websiteBaseUrl: 'https://business-controller-rlqt.onrender.com',
   },
   support: {
@@ -851,7 +855,15 @@ export function normalizeWebsitePortalConfig(raw: unknown): WebsitePortalConfig 
           ? r.phoneSection.screens
           : def.phoneSection.screens,
     },
-    appLinks: { ...def.appLinks, ...(r.appLinks || {}) },
+    appLinks: {
+      ...def.appLinks,
+      ...(r.appLinks || {}),
+      androidPackageId:
+        typeof r.appLinks?.androidPackageId === 'string' && r.appLinks.androidPackageId.trim()
+          ? r.appLinks.androidPackageId.trim()
+          : def.appLinks.androidPackageId,
+      preferPlayStoreOnMissingApp: Boolean(r.appLinks?.preferPlayStoreOnMissingApp),
+    },
     support: { ...def.support, ...(r.support || {}) },
     testimonials: Array.isArray(r.testimonials) && r.testimonials.length ? r.testimonials : def.testimonials,
     faqs: Array.isArray(r.faqs) && r.faqs.length ? r.faqs : def.faqs,

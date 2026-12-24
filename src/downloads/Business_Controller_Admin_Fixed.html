@@ -4579,6 +4579,8 @@ const DEFAULT_WEBSITE_PORTAL_CFG = () => ({
     apkReleaseNotesBn: 'রয়েছে অ্যাপ বন্ধ থাকলেও তাৎক্ষণিক পুশ অ্যালার্ট, শুদ্ধ সাদা ওপেনিং স্ক্রিন, অ্যাকশন লিংক ও অফলাইন নোটস।',
     userAppUrl: '/user-app',
     playStoreUrl: '',
+    androidPackageId: 'com.adyan.businesscontroller',
+    preferPlayStoreOnMissingApp: false,
     websiteBaseUrl: 'https://business-controller-rlqt.onrender.com'
   },
   support: {
@@ -4630,7 +4632,12 @@ function normalizeWebsitePortalCfg(raw) {
       subtitleBn: r.phoneSection?.subtitleBn || def.phoneSection.subtitleBn,
       screens: Array.isArray(r.phoneSection?.screens) && r.phoneSection.screens.length ? JSON.parse(JSON.stringify(r.phoneSection.screens)) : def.phoneSection.screens
     },
-    appLinks: { ...def.appLinks, ...(r.appLinks || {}) },
+    appLinks: {
+      ...def.appLinks,
+      ...(r.appLinks || {}),
+      androidPackageId: (r.appLinks && typeof r.appLinks.androidPackageId === 'string' && r.appLinks.androidPackageId.trim()) ? r.appLinks.androidPackageId.trim() : def.appLinks.androidPackageId,
+      preferPlayStoreOnMissingApp: Boolean(r.appLinks && r.appLinks.preferPlayStoreOnMissingApp)
+    },
     support: { ...def.support, ...(r.support || {}) },
     testimonials: Array.isArray(r.testimonials) && r.testimonials.length ? JSON.parse(JSON.stringify(r.testimonials)) : def.testimonials,
     faqs: Array.isArray(r.faqs) && r.faqs.length ? JSON.parse(JSON.stringify(r.faqs)) : def.faqs
@@ -8145,7 +8152,14 @@ PG.website_mgmt = () => {
         <label>${esc(T('Displayed APK Version', 'APK ভার্সন'))}<input id="wm-al-ver" value="${esc(wp.appLinks.apkVersion)}" placeholder="2.27.21"></label>
         <label>${esc(T('Direct APK / GitHub Release URL (https://...)', 'ডাইরেক্ট APK ডাউনলোড লিংক (https://...)'))}<input id="wm-al-apk" value="${esc(wp.appLinks.apkDownloadUrl)}" placeholder="https://.../Business-Controller.apk"></label>
         <label>${esc(T('User Web App Path / URL', 'ইউজার ওয়েব অ্যাপ লিংক'))}<input id="wm-al-usr" value="${esc(wp.appLinks.userAppUrl)}" placeholder="/user-app"></label>
-        <label>${esc(T('Play Store URL (Optional)', 'প্লে-স্টোর লিংক (ঐচ্ছিক)'))}<input id="wm-al-ps" value="${esc(wp.appLinks.playStoreUrl)}" placeholder="https://play.google.com/..."></label>
+        <label>${esc(T('Play Store URL (Optional)', 'প্লে-স্টোর লিংক (ঐচ্ছিক)'))}<input id="wm-al-ps" value="${esc(wp.appLinks.playStoreUrl)}" placeholder="https://play.google.com/store/apps/details?id=com.adyan.businesscontroller"></label>
+        <label>${esc(T('Android Package ID (Deep Link & Play Store)', 'অ্যান্ড্রয়েড প্যাকেজ আইডি (ডিপ-লিংক ও প্লে-স্টোর)'))}<input id="wm-al-pkg" value="${esc(wp.appLinks.androidPackageId || 'com.adyan.businesscontroller')}" placeholder="com.adyan.businesscontroller"></label>
+        <label>${esc(T('Support Link Action if App Not Installed', 'ফোনে অ্যাপ ইনস্টল না থাকলে সাপোর্ট বাটনে কী দেখাবে'))}
+          <select id="wm-al-psf">
+            <option value="apk" ${!wp.appLinks.preferPlayStoreOnMissingApp ? 'selected' : ''}>${esc(T('Latest APK Download First (Recommended before Play Store)', 'সর্বশেষ APK ডাউনলোড আগে দেখাবে (বর্তমানের জন্য সেরা)'))}</option>
+            <option value="playstore" ${wp.appLinks.preferPlayStoreOnMissingApp ? 'selected' : ''}>${esc(T('Google Play Store First (When Play Store URL is Live)', 'সরাসরি Google Play Store-এ নিয়ে যাবে (প্লে-স্টোরে রিলিজ হলে)'))}</option>
+          </select>
+        </label>
         <label>${esc(T('Official Website Public URL (https://...)', 'ওয়েবসাইটের আসল HTTPS লিংক'))}
           <div class="row" style="margin:4px 0 0;gap:6px">
             <input id="wm-al-web" value="${esc(wp.appLinks.websiteBaseUrl)}" placeholder="https://your-site.run.app" style="flex:1">
@@ -12258,6 +12272,11 @@ function wireWebsiteEvents(m) {
   bindVal('#wm-al-apk', v => { wp.appLinks.apkDownloadUrl = v.trim().slice(0, 1500); });
   bindVal('#wm-al-usr', v => { wp.appLinks.userAppUrl = v.trim().slice(0, 600); });
   bindVal('#wm-al-ps', v => { wp.appLinks.playStoreUrl = v.trim().slice(0, 1500); });
+  bindVal('#wm-al-pkg', v => { wp.appLinks.androidPackageId = v.trim().slice(0, 120) || 'com.adyan.businesscontroller'; });
+  m.querySelector('#wm-al-psf')?.addEventListener('change', e => {
+    wp.appLinks.preferPlayStoreOnMissingApp = e.target.value === 'playstore';
+    markWmDirty();
+  });
   bindVal('#wm-al-web', v => { wp.appLinks.websiteBaseUrl = v.trim().replace(/\/+$/, '').slice(0, 600); });
   bindVal('#wm-al-nen', v => { wp.appLinks.apkReleaseNotesEn = v; });
   bindVal('#wm-al-nbn', v => { wp.appLinks.apkReleaseNotesBn = v; });

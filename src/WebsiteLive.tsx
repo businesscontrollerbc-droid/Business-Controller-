@@ -167,6 +167,8 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [apkModalOpen, setApkModalOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [supportLaunchState, setSupportLaunchState] = useState<'idle' | 'launching' | 'missing'>('idle');
+  const supportLaunchTimerRef = useRef<number | null>(null);
   const [legalModalKind, setLegalModalKind] = useState<'privacy' | 'terms' | 'security' | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -198,6 +200,29 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       },
     });
     return unsub;
+  }, []);
+
+  // Automatically surface APK / Play Store install prompt if Android Intent fallback lands back on ?install_apk=support
+  useEffect(() => {
+    try {
+      const u = new URL(window.location.href);
+      const installParam = u.searchParams.get('install_apk');
+      const fallbackParam = u.searchParams.get('support_fallback');
+      if (installParam === 'support' || fallbackParam === '1') {
+        u.searchParams.delete('install_apk');
+        u.searchParams.delete('support_fallback');
+        window.history.replaceState({}, '', u.toString());
+        setSupportLaunchState('missing');
+        setSupportOpen(true);
+      }
+    } catch {
+      // ignore URL errors
+    }
+    return () => {
+      if (supportLaunchTimerRef.current) {
+        window.clearTimeout(supportLaunchTimerRef.current);
+      }
+    };
   }, []);
 
   // Clamp slider indices cleanly if Admin reduces items dynamically
@@ -318,13 +343,31 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
     }, 80);
   };
 
+  const openSupportDesk = (initialState: 'idle' | 'missing' = 'idle') => {
+    if (supportLaunchTimerRef.current) {
+      window.clearTimeout(supportLaunchTimerRef.current);
+      supportLaunchTimerRef.current = null;
+    }
+    setSupportLaunchState(initialState);
+    setSupportOpen(true);
+  };
+
+  const closeSupportDesk = () => {
+    if (supportLaunchTimerRef.current) {
+      window.clearTimeout(supportLaunchTimerRef.current);
+      supportLaunchTimerRef.current = null;
+    }
+    setSupportLaunchState('idle');
+    setSupportOpen(false);
+  };
+
   const executeWebsiteAction = (actionType: string, target: string) => {
     if (actionType === 'apk') {
       setApkModalOpen(true);
       return;
     }
     if (actionType === 'support') {
-      setSupportOpen(true);
+      openSupportDesk('idle');
       return;
     }
     if (actionType === 'section') {
@@ -362,6 +405,89 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
   const effectiveApkUrl = resolveSafeUrl(cfg.appLinks.apkDownloadUrl || versionMeta.updateUrl || '', true);
   const effectiveUserAppUrl = resolveSafeUrl(cfg.appLinks.userAppUrl || '/user-app', true) || '/user-app';
   const effectivePlayStoreUrl = resolveSafeUrl(cfg.appLinks.playStoreUrl || '', false);
+  const effectivePackageId = (cfg.appLinks.androidPackageId || 'com.adyan.businesscontroller').trim() || 'com.adyan.businesscontroller';
+  const preferPlayStoreFallback = Boolean(cfg.appLinks.preferPlayStoreOnMissingApp && effectivePlayStoreUrl);
+
+  const launchNativeSupportApp = () => {
+    if (supportLaunchTimerRef.current) {
+      window.clearTimeout(supportLaunchTimerRef.current);
+      supportLaunchTimerRef.current = null;
+    }
+    setSupportLaunchState('launching');
+
+    const fallbackSiteUrl = (() => {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('install_apk', 'support');
+        return u.toString();
+      } catch {
+        return `${window.location.origin}/?install_apk=support`;
+      }
+    })();
+
+    const browserFallbackTarget = preferPlayStoreFallback && effectivePlayStoreUrl ? effectivePlayStoreUrl : fallbackSiteUrl;
+    const customSchemeUri = `${effectivePackageId}://support`;
+    const androidIntentUri = `intent://support#Intent;scheme=${encodeURIComponent(effectivePackageId)};package=${encodeURIComponent(effectivePackageId)};S.browser_fallback_url=${encodeURIComponent(browserFallbackTarget)};end`;
+    const isAndroid = /android/i.test(navigator.userAgent || '');
+
+    let appOpened = false;
+    const cleanup = () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', markOpened);
+      window.removeEventListener('blur', markOpened);
+    };
+    const markOpened = () => {
+      appOpened = true;
+      if (supportLaunchTimerRef.current) {
+        window.clearTimeout(supportLaunchTimerRef.current);
+        supportLaunchTimerRef.current = null;
+      }
+      cleanup();
+      setSupportLaunchState('idle');
+    };
+    const onVisibility = () => {
+      if (document.hidden) markOpened();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', markOpened);
+    window.addEventListener('blur', markOpened);
+
+    if (isAndroid) {
+      try {
+        window.location.href = androidIntentUri;
+      } catch {
+        // fallback handled by timer below
+      }
+      supportLaunchTimerRef.current = window.setTimeout(() => {
+        cleanup();
+        if (!appOpened && !document.hidden) {
+          if (preferPlayStoreFallback && effectivePlayStoreUrl) {
+            window.open(effectivePlayStoreUrl, '_blank', 'noopener,noreferrer');
+            setSupportLaunchState('missing');
+          } else {
+            setSupportLaunchState('missing');
+          }
+        }
+      }, 2100);
+    } else {
+      try {
+        const frame = document.createElement('iframe');
+        frame.style.display = 'none';
+        frame.src = customSchemeUri;
+        document.body.appendChild(frame);
+        window.setTimeout(() => frame.remove(), 1200);
+      } catch {
+        // ignore scheme frame failure
+      }
+      supportLaunchTimerRef.current = window.setTimeout(() => {
+        cleanup();
+        if (!appOpened && !document.hidden) {
+          setSupportLaunchState('missing');
+        }
+      }, 1300);
+    }
+  };
   const supportEmailHref = cfg.support.email ? `mailto:${encodeURIComponent(cfg.support.email)}` : '';
   const supportPhoneHref = cfg.support.phone ? `tel:${cfg.support.phone.replace(/[^\d+]/g, '')}` : '';
   const supportWhatsappHref = cfg.support.whatsapp
@@ -428,7 +554,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       id: 'help',
       title: lang === 'en' ? 'Support & Policies' : 'সহায়তা ও নীতিমালা',
       items: [
-        { label: lang === 'en' ? 'Help & Contact Support' : 'সহায়তা ও যোগাযোগ', action: () => setSupportOpen(true) },
+        { label: lang === 'en' ? 'Help & Contact Support' : 'সহায়তা ও যোগাযোগ', action: () => openSupportDesk('idle') },
         { label: lang === 'en' ? 'Frequently Asked Questions' : 'সচরাচর জিজ্ঞাসিত প্রশ্ন', action: () => goHome('faq') },
         { label: lang === 'en' ? 'Privacy Policy' : 'গোপনীয়তা নীতি', action: () => setLegalModalKind('privacy') },
       ],
@@ -980,7 +1106,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               { id: 'features', label: lang === 'en' ? 'Features' : 'ফিচারসমূহ', active: false, action: () => goHome('coverflow') },
               { id: 'articles', label: lang === 'en' ? 'News & Guides' : 'সংবাদ ও গাইড', active: pageMode === 'article', action: () => openArticle(articles[0]?.id || '') },
               { id: 'apk', label: lang === 'en' ? 'Download APK' : 'অ্যাপ ডাউনলোড', active: false, action: () => goHome('phones') },
-              { id: 'support', label: lang === 'en' ? 'Support' : 'সহায়তা', active: false, action: () => setSupportOpen(true) },
+              { id: 'support', label: lang === 'en' ? 'Support' : 'সহায়তা', active: false, action: () => openSupportDesk('idle') },
             ].map((navItem) => (
               <motion.button
                 key={navItem.id}
@@ -1412,7 +1538,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                   type="button"
                   whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.94 }}
-                  onClick={() => setSupportOpen(true)}
+                  onClick={() => openSupportDesk('idle')}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 cursor-pointer"
                 >
                   <Headphones className="w-3.5 h-3.5" style={{ color: primaryColor }} />
@@ -1571,7 +1697,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
           type="button"
           whileHover={{ y: -2, scale: 1.04 }}
           whileTap={{ scale: 0.92 }}
-          onClick={() => setSupportOpen(true)}
+          onClick={() => openSupportDesk('idle')}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-white text-xs font-bold shadow-lg hover:opacity-95 cursor-pointer"
           style={{ backgroundColor: primaryColor }}
         >
@@ -1676,7 +1802,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                     type="button"
                     onClick={() => {
                       setDrawerOpen(false);
-                      setSupportOpen(true);
+                      openSupportDesk('idle');
                     }}
                     className="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-bold text-[#0A192F] hover:bg-[#EEF4FF] cursor-pointer"
                   >
@@ -1867,7 +1993,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.88 }}
-                  onClick={() => setSupportOpen(false)}
+                  onClick={closeSupportDesk}
                   className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -1877,8 +2003,8 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               <div className="p-5 space-y-3">
                 <p className="text-xs text-slate-600 leading-relaxed">
                   {lang === 'en'
-                    ? 'Reach our official support team via email, WhatsApp, or inside the User App Support Center.'
-                    : 'সরাসরি ইমেইল, হোয়াটসঅ্যাপ কিংবা ইউজার অ্যাপের সাপোর্ট সেন্টারের মাধ্যমে আমাদের টিমের সাথে যোগাযোগ করুন।'}
+                    ? 'Reach our official support team via email, WhatsApp, or jump straight into your installed Business Controller Android app.'
+                    : 'সরাসরি ইমেইল, হোয়াটসঅ্যাপ কিংবা আপনার ফোনে ইনস্টল করা বিজনেস কন্ট্রোলার অ্যাপের সাপোর্ট টিকেট সেকশন থেকে যোগাযোগ করুন।'}
                 </p>
 
                 {supportEmailHref && (
@@ -1940,14 +2066,122 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                   </motion.a>
                 )}
 
-                <motion.a
-                  whileTap={{ scale: 0.96 }}
-                  href={effectiveUserAppUrl}
-                  className="block w-full py-2.5 rounded-xl text-white text-xs font-bold text-center hover:opacity-95 mt-2"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  {lang === 'en' ? 'Open In-App Support Ticket Center' : 'অ্যাপের ভেতরে সাপোর্ট টিকেট পাঠান'}
-                </motion.a>
+                {supportLaunchState === 'missing' ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18 }}
+                    className="mt-2 p-4 rounded-xl bg-[#F4F8FF] border border-slate-200 space-y-3"
+                  >
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-[#0A192F] inline-flex items-center gap-1.5">
+                        <Smartphone className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
+                        <span>
+                          {lang === 'en'
+                            ? 'Business Controller app not detected'
+                            : 'আপনার ফোনে বিজনেস কন্ট্রোলার অ্যাপটি পাওয়া যায়নি'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {lang === 'en'
+                          ? `Install the official Android app (v${effectiveApkVersion}) to open Contact Us & Support Tickets directly on your phone.`
+                          : `সরাসরি ফোনে সাপোর্ট টিকেট সেকশন খুলতে অফিসিয়াল অ্যান্ড্রয়েড অ্যাপ (v${effectiveApkVersion}) ইনস্টল করুন।`}
+                      </p>
+                      {(lang === 'en' ? cfg.appLinks.apkReleaseNotesEn : cfg.appLinks.apkReleaseNotesBn) && (
+                        <p className="text-[11px] text-slate-500 leading-relaxed">
+                          {lang === 'en' ? cfg.appLinks.apkReleaseNotesEn : cfg.appLinks.apkReleaseNotesBn}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      {preferPlayStoreFallback && effectivePlayStoreUrl && (
+                        <motion.a
+                          whileTap={{ scale: 0.96 }}
+                          href={effectivePlayStoreUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full py-2.5 px-4 rounded-xl text-white text-xs font-bold hover:opacity-95 inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                          style={{ backgroundColor: primaryColor }}
+                        >
+                          <ExternalLink className="w-4 h-4 shrink-0" />
+                          <span>{lang === 'en' ? 'Get it on Google Play' : 'গুগল প্লে স্টোর থেকে ইনস্টল করুন'}</span>
+                        </motion.a>
+                      )}
+
+                      {effectiveApkUrl && (
+                        <motion.a
+                          whileTap={{ scale: 0.96 }}
+                          href={effectiveApkUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap ${
+                            preferPlayStoreFallback && effectivePlayStoreUrl
+                              ? 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                              : 'text-white hover:opacity-95'
+                          }`}
+                          style={preferPlayStoreFallback && effectivePlayStoreUrl ? undefined : { backgroundColor: primaryColor }}
+                        >
+                          <Download className="w-4 h-4 shrink-0" />
+                          <span>
+                            {lang === 'en'
+                              ? `Download Latest APK (v${effectiveApkVersion})`
+                              : `সর্বশেষ এপিকে ডাউনলোড (v${effectiveApkVersion})`}
+                          </span>
+                        </motion.a>
+                      )}
+
+                      {!preferPlayStoreFallback && effectivePlayStoreUrl && (
+                        <motion.a
+                          whileTap={{ scale: 0.96 }}
+                          href={effectivePlayStoreUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                        >
+                          <ExternalLink className="w-4 h-4 shrink-0" />
+                          <span>{lang === 'en' ? 'Get it on Google Play' : 'গুগল প্লে স্টোর থেকে নিন'}</span>
+                        </motion.a>
+                      )}
+
+                      {!effectiveApkUrl && !effectivePlayStoreUrl && (
+                        <p className="text-xs text-slate-600 bg-white border border-slate-200 rounded-lg p-3 leading-relaxed">
+                          {lang === 'en'
+                            ? 'No APK download link is published yet. Please reach us directly using the official Email or Phone helpline above.'
+                            : 'এই মুহূর্তে কোনো ডাইরেক্ট APK ডাউনলোড লিংক সেট করা নেই। অনুগ্রহ করে উপরের অফিসিয়াল ইমেইল বা ফোন হেল্পলাইনে যোগাযোগ করুন।'}
+                        </p>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={launchNativeSupportApp}
+                        className="w-full py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                      >
+                        {lang === 'en' ? 'Already installed? Try opening app again' : 'আগে থেকেই ইনস্টল আছে? আবার অ্যাপ খুলুন'}
+                      </button>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    onClick={launchNativeSupportApp}
+                    disabled={supportLaunchState === 'launching'}
+                    className="w-full py-2.5 px-4 rounded-xl text-white text-xs font-bold text-center hover:opacity-95 mt-2 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-80 whitespace-nowrap"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    <Smartphone className="w-4 h-4 shrink-0" />
+                    <span>
+                      {supportLaunchState === 'launching'
+                        ? lang === 'en'
+                          ? 'Opening Business Controller App…'
+                          : 'অ্যাপ ওপেন হচ্ছে…'
+                        : lang === 'en'
+                          ? 'Open In-App Support Ticket Center'
+                          : 'অ্যাপের ভেতরে সাপোর্ট টিকেট পাঠান'}
+                    </span>
+                  </motion.button>
+                )}
               </div>
             </motion.div>
           </motion.div>
