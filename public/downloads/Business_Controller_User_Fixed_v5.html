@@ -1044,7 +1044,7 @@ function _bcCheckScannerOnline(){
   return true;
 }
 function _bcCanvasToVisualData(source){
-  const maxSide=1024;
+  const maxSide=768;
   const sw=source.videoWidth||source.naturalWidth||source.width||640;
   const sh=source.videoHeight||source.naturalHeight||source.height||480;
   const scale=Math.min(1,maxSide/Math.max(sw,sh,1));
@@ -1053,7 +1053,7 @@ function _bcCanvasToVisualData(source){
   const cx=cv.getContext('2d');
   cx.fillStyle='#ffffff';cx.fillRect(0,0,dw,dh);
   cx.drawImage(source,0,0,dw,dh);
-  const dataUrl=cv.toDataURL('image/jpeg',0.84);
+  const dataUrl=cv.toDataURL('image/jpeg',0.76);
   const base64=dataUrl.split(',')[1]||'';
   return{dataUrl,mimeType:'image/jpeg',base64};
 }
@@ -1069,10 +1069,10 @@ async function _bcCallVisualScan(base64,mimeType,codeHint,onProgress){
   let lastCode='UNAVAILABLE';
   for(const ep of eps){
     for(let attempt=0;attempt<2;attempt++){
-      if(attempt===1&&typeof onProgress==='function')onProgress(bn?'সার্ভারে পুনরায় সংযোগ করা হচ্ছে…':'Waking server & retrying…');
+      if(attempt===1&&typeof onProgress==='function')onProgress(bn?'দ্রুত পুনরায় সংযোগ করা হচ্ছে…':'Reconnecting quickly…');
       const tStart=Date.now();
       const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-      const timer=ctrl?setTimeout(()=>ctrl.abort(),65000):null;
+      const timer=ctrl?setTimeout(()=>ctrl.abort(),15000):null;
       try{
         const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
         const res=await fetch(ep,{method:'POST',mode:isCross?'cors':'same-origin',credentials:isCross?'omit':'same-origin',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl?ctrl.signal:undefined});
@@ -1080,7 +1080,7 @@ async function _bcCallVisualScan(base64,mimeType,codeHint,onProgress){
         if(res.status===401||res.status===403){lastCode='RESTRICTED';break}
         if((res.status===502||res.status===503||res.status===504)&&attempt===0){
           lastCode='UNAVAILABLE';
-          await new Promise(r=>setTimeout(r,2000));
+          await new Promise(r=>setTimeout(r,900));
           continue;
         }
         const data=await res.json().catch(()=>null);
@@ -1089,7 +1089,7 @@ async function _bcCallVisualScan(base64,mimeType,codeHint,onProgress){
         break;
       }catch{
         lastCode='NETWORK';
-        if(attempt===0&&(Date.now()-tStart)<25000){await new Promise(r=>setTimeout(r,1500));continue}
+        if(attempt===0&&(Date.now()-tStart)<11000){await new Promise(r=>setTimeout(r,700));continue}
         break;
       }finally{if(timer)clearTimeout(timer)}
     }
@@ -1230,9 +1230,13 @@ async function _bcStartVisualScanFlow(payload,codeHint=''){
   const close=()=>{cancelled=true;try{ov.remove()}catch{}if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20)};
   ov.querySelector('#vs-ld-x').onclick=close;
   document.body.append(ov);if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard();
-  const res=await _bcCallVisualScan(payload.base64,payload.mimeType,codeHint,msg=>{
-    const el=ov.querySelector('#vs-ld-msg');if(el)el.textContent=msg;
-  });
+  const stageTimer=setTimeout(()=>{const el=ov.querySelector('#vs-ld-msg');if(el&&!cancelled)el.textContent=bn?'মিল পাওয়া ছবি ও তথ্য সংগ্রহ করা হচ্ছে…':'Fetching matching photos & details…'},1600);
+  let res;
+  try{
+    res=await _bcCallVisualScan(payload.base64,payload.mimeType,codeHint,msg=>{
+      const el=ov.querySelector('#vs-ld-msg');if(el)el.textContent=msg;
+    });
+  }finally{clearTimeout(stageTimer)}
   if(cancelled)return;
   try{ov.remove()}catch{}
   if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20);
@@ -1299,6 +1303,7 @@ function showScanResultModal(rawCode,meta={}){
 }
 function openUniversalScanner(opts={}){
   const bn=!!(S&&S.set&&S.set.lang==='bn');
+  try{if(typeof bcAiWarmupServer==='function')bcAiWarmupServer(true)}catch{}
   if(!_bcCheckScannerOnline()&&opts.autoPhoto)return;
   openBarcodeScanner({
     continuous:false,
