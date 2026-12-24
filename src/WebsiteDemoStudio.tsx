@@ -526,6 +526,10 @@ export default function WebsiteDemoStudio({
   const [supportContact, setSupportContact] = useState('');
   const [supportMsg, setSupportMsg] = useState('');
   const [supportSent, setSupportSent] = useState(false);
+  const [demoScroll, setDemoScroll] = useState<{ showTop: boolean; expandTop: boolean }>({
+    showTop: false,
+    expandTop: false,
+  });
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const phoneShowcaseRef = useRef<HTMLDivElement>(null);
@@ -537,6 +541,20 @@ export default function WebsiteDemoStudio({
     setVideoPlatform(currentArticle.defaultPlatform);
     setVideoPlaying(false);
   }, [currentArticle.id, currentArticle.defaultPlatform]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      const showTop = y > 160;
+      const expandTop = y > 340;
+      setDemoScroll((prev) =>
+        prev.showTop === showTop && prev.expandTop === expandTop ? prev : { showTop, expandTop }
+      );
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Smooth auto-slide on Hero Carousel while on home view
   useEffect(() => {
@@ -880,30 +898,37 @@ export default function WebsiteDemoStudio({
                     </p>
                   </div>
 
-                  {/* Quick-Action Row */}
+                  {/* Quick-Action Single-Row Tab Strip */}
                   <div
-                    className={`grid gap-2.5 sm:gap-3 ${
-                      isCompactLayout ? 'grid-cols-3' : 'grid-cols-5'
-                    }`}
+                    className={
+                      isCompactLayout
+                        ? 'flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2 pb-0.5'
+                        : 'grid grid-cols-5 gap-3'
+                    }
                   >
                     {quickActions.map((qa, i) => {
                       const Icon = qa.icon;
                       return (
-                        <button
+                        <motion.button
                           key={qa.id}
                           type="button"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: i * 0.04, duration: 0.28 }}
+                          whileHover={{ y: -3, scale: 1.02 }}
+                          whileTap={{ scale: 0.93 }}
                           onClick={qa.onClick}
-                          className={`group flex flex-col items-center justify-center gap-2 p-3 sm:p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-[#002764]/40 hover:shadow-md active:scale-[0.98] transition-all cursor-pointer ${
-                            isCompactLayout && i >= 3 ? 'col-span-1' : ''
+                          className={`group flex flex-col items-center justify-center gap-2 p-2.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-[#002764]/40 hover:shadow-md transition-colors cursor-pointer ${
+                            isCompactLayout ? 'min-w-[80px] flex-1 snap-start' : ''
                           }`}
                         >
-                          <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#002764] group-hover:bg-[#002764] group-hover:text-white flex items-center justify-center transition-colors">
-                            <Icon className="w-5 h-5" />
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#EEF4FF] text-[#002764] group-hover:bg-[#002764] group-hover:text-white flex items-center justify-center transition-colors">
+                            <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                           </div>
-                          <span className="text-xs font-semibold text-slate-800 text-center leading-tight">
+                          <span className="text-[11px] sm:text-xs font-semibold text-slate-800 text-center leading-tight line-clamp-2">
                             {lang === 'en' ? qa.en : qa.bn}
                           </span>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -911,12 +936,12 @@ export default function WebsiteDemoStudio({
               </section>
 
               {/* Smooth Sliding Hero Banner Carousel */}
-              <section className="px-4 sm:px-6 pt-6">
+              <section className="px-4 sm:px-6 pt-5">
                 <div className="max-w-6xl mx-auto">
                   <div className="relative rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-lg">
                     <div
                       className={`relative w-full bg-white ${
-                        isCompactLayout ? 'h-[310px]' : isTabletLayout ? 'h-[340px]' : 'h-[400px]'
+                        isCompactLayout ? 'h-[235px]' : isTabletLayout ? 'h-[330px]' : 'h-[400px]'
                       }`}
                     >
                       <AnimatePresence mode="wait">
@@ -1040,10 +1065,10 @@ export default function WebsiteDemoStudio({
 
                       const isCenter = offset === 0;
                       const isAdjacent = Math.abs(offset) === 1;
-                      const translateX = offset * (isCompactLayout ? 145 : isTabletLayout ? 210 : 265);
+                      const translateX = offset * (isCompactLayout ? 105 : isTabletLayout ? 185 : 238);
                       const scale = isCenter ? 1 : isAdjacent ? 0.87 : 0.74;
-                      const rotateY = offset * -14;
-                      const opacity = isCenter ? 1 : isAdjacent ? 0.78 : 0;
+                      const rotateY = offset * -11;
+                      const opacity = isCenter ? 1 : isAdjacent ? 0.65 : 0.34;
                       const zIndex = isCenter ? 30 : isAdjacent ? 20 : 10;
 
                       return (
@@ -1242,26 +1267,34 @@ export default function WebsiteDemoStudio({
                   </div>
 
                   {/* Action Buttons Below Mockup */}
-                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                    <button
+                  <div className="grid grid-cols-1 sm:grid-cols-2 max-w-xl mx-auto gap-3 pt-1">
+                    <motion.button
                       type="button"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => setApkModalOpen(true)}
-                      className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#002764] text-white text-xs sm:text-sm font-bold hover:bg-[#0A3A86] active:scale-[0.98] transition-all shadow-md cursor-pointer"
+                      className="relative overflow-hidden inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-[#002764] text-white text-xs sm:text-sm font-bold hover:bg-[#0A3A86] shadow-md cursor-pointer"
                     >
-                      <Download className="w-4 h-4" />
-                      <span>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent bc-shimmer-sweep"
+                      />
+                      <Download className="w-4 h-4 relative z-10" />
+                      <span className="relative z-10">
                         {lang === 'en' ? 'Download Android APK (v2.27.21)' : 'অ্যান্ড্রয়েড এপিকে ডাউনলোড (v2.27.21)'}
                       </span>
-                    </button>
+                    </motion.button>
 
-                    <button
+                    <motion.button
                       type="button"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => onOpenUserLivePreview?.()}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs sm:text-sm font-bold hover:bg-slate-50 active:scale-[0.98] transition-all cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl border-[1.75px] border-[#002764]/40 bg-[#F8FAFC] text-slate-900 text-xs sm:text-sm font-bold hover:bg-white cursor-pointer"
                     >
                       <ExternalLink className="w-4 h-4 text-[#002764]" />
                       <span>{lang === 'en' ? 'Try Interactive App UI' : 'সরাসরি অ্যাপ ব্যবহার করে দেখুন'}</span>
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
               </section>
@@ -1576,30 +1609,46 @@ export default function WebsiteDemoStudio({
                     const isOpen = openFooterSection === group.id;
                     return (
                       <div key={group.id}>
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={{ scale: 0.99 }}
                           onClick={() => setOpenFooterSection(isOpen ? null : group.id)}
                           className="w-full py-3.5 flex items-center justify-between text-sm font-bold text-[#0A192F] cursor-pointer"
                         >
                           <span>{group.title}</span>
-                          <ChevronDown
-                            className={`w-4 h-4 text-[#002764] transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                          />
-                        </button>
-                        {isOpen && (
-                          <div className="pb-3.5 space-y-2 pl-1">
-                            {group.items.map((item) => (
-                              <button
-                                key={item.label}
-                                type="button"
-                                onClick={item.action}
-                                className="block text-xs text-slate-600 hover:text-[#002764] text-left py-0.5 cursor-pointer"
-                              >
-                                {item.label}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                          <motion.span
+                            animate={{ rotate: isOpen ? 180 : 0 }}
+                            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                          >
+                            <ChevronDown className="w-4 h-4 text-[#002764]" />
+                          </motion.span>
+                        </motion.button>
+                        <AnimatePresence initial={false}>
+                          {isOpen && (
+                            <motion.div
+                              key="demo-footer-acc"
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                              className="overflow-hidden"
+                            >
+                              <div className="pb-3.5 space-y-2 pl-1">
+                                {group.items.map((item) => (
+                                  <motion.button
+                                    key={item.label}
+                                    type="button"
+                                    whileTap={{ scale: 0.96 }}
+                                    onClick={item.action}
+                                    className="block text-xs text-slate-600 hover:text-[#002764] text-left py-0.5 cursor-pointer"
+                                  >
+                                    {item.label}
+                                  </motion.button>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     );
                   })}
@@ -1636,25 +1685,55 @@ export default function WebsiteDemoStudio({
           </div>
         </footer>
 
-        {/* ======================== FLOATING BACK-TO-TOP & SUPPORT BUTTONS ======================== */}
-        <div className="sticky bottom-4 z-30 px-4 pointer-events-none flex items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={scrollPreviewTop}
-            aria-label="Scroll to top"
-            className="pointer-events-auto w-10 h-10 rounded-xl bg-white border border-slate-300 shadow-lg text-[#002764] hover:bg-slate-50 flex items-center justify-center cursor-pointer"
-          >
-            <ArrowUp className="w-4 h-4" />
-          </button>
+        {/* ======================== SCROLL-MORPHING BACK-TO-TOP & SUPPORT DOCK ======================== */}
+        <div className="sticky bottom-4 z-30 px-4 pointer-events-none flex flex-col items-end gap-2">
+          <AnimatePresence>
+            {demoScroll.showTop && (
+              <motion.button
+                key="demo-morph-top"
+                layout
+                type="button"
+                initial={{ opacity: 0, y: 14, scale: 0.84 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 14, scale: 0.84 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+                whileHover={{ y: -2, scale: 1.03 }}
+                whileTap={{ scale: 0.92 }}
+                onClick={scrollPreviewTop}
+                aria-label={lang === 'en' ? 'Back to top' : 'উপরে যান'}
+                className={`pointer-events-auto h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg text-[#002764] hover:bg-white inline-flex items-center justify-center gap-1.5 cursor-pointer overflow-hidden ${
+                  demoScroll.expandTop ? 'px-3.5' : 'w-10 px-0'
+                }`}
+              >
+                <ArrowUp className="w-4 h-4 shrink-0" />
+                <AnimatePresence initial={false}>
+                  {demoScroll.expandTop && (
+                    <motion.span
+                      key="demo-top-label"
+                      initial={{ opacity: 0, width: 0 }}
+                      animate={{ opacity: 1, width: 'auto' }}
+                      exit={{ opacity: 0, width: 0 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="text-xs font-extrabold whitespace-nowrap overflow-hidden"
+                    >
+                      {lang === 'en' ? 'Back to top' : 'উপরে যান'}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            )}
+          </AnimatePresence>
 
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -2, scale: 1.04 }}
+            whileTap={{ scale: 0.92 }}
             onClick={() => setSupportOpen(true)}
-            className="pointer-events-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002764] text-white text-xs font-bold shadow-lg hover:bg-[#0A3A86] active:scale-95 transition-all cursor-pointer"
+            className="pointer-events-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#002764] text-white text-xs font-bold shadow-lg hover:bg-[#0A3A86] cursor-pointer"
           >
             <Headphones className="w-4 h-4" />
             <span>{lang === 'en' ? 'Help & Support' : 'সহায়তা'}</span>
-          </button>
+          </motion.button>
         </div>
 
         {/* ======================== HAMBURGER NAVIGATION DRAWER ======================== */}

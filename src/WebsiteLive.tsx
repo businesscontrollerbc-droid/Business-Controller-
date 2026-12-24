@@ -171,6 +171,11 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [openFooterGroup, setOpenFooterGroup] = useState<string | null>('company');
+  const [scrollState, setScrollState] = useState<{ elevated: boolean; showTop: boolean; expandTop: boolean }>({
+    elevated: false,
+    showTop: false,
+    expandTop: false,
+  });
 
   const coverflowRef = useRef<HTMLElement>(null);
   const bentoRef = useRef<HTMLElement>(null);
@@ -210,19 +215,25 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
     return () => window.clearInterval(t);
   }, [pageMode, cfg.tickerItems.length]);
 
-  // Smooth article reading progress tracker
+  // Smooth scroll choreography: header elevation, morphing Back-to-Top button, and article reading progress
   useEffect(() => {
-    if (pageMode !== 'article') {
-      setReadProgress(0);
-      return;
-    }
     const onScroll = () => {
-      const h = document.documentElement.scrollHeight - window.innerHeight;
-      if (h <= 0) {
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      const nextElevated = y > 12;
+      const nextShowTop = y > 170;
+      const nextExpandTop = y > 360;
+      setScrollState((prev) =>
+        prev.elevated === nextElevated && prev.showTop === nextShowTop && prev.expandTop === nextExpandTop
+          ? prev
+          : { elevated: nextElevated, showTop: nextShowTop, expandTop: nextExpandTop }
+      );
+
+      if (pageMode === 'article') {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        setReadProgress(h > 0 ? Math.min(100, Math.max(0, Math.round((y / h) * 100))) : 0);
+      } else {
         setReadProgress(0);
-        return;
       }
-      setReadProgress(Math.min(100, Math.max(0, Math.round((window.scrollY / h) * 100))));
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -437,32 +448,44 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               >
                 {lang === 'en' ? 'LIVE NOTICE' : 'সর্বশেষ আপডেট'}
               </span>
-              <button
-                type="button"
-                onClick={() => executeWebsiteAction(ticker.actionType, ticker.target)}
-                className="text-xs sm:text-[13px] font-medium text-slate-700 hover:text-[#002764] truncate text-left cursor-pointer"
-              >
-                {lang === 'en' ? ticker.textEn : ticker.textBn}
-              </button>
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <AnimatePresence mode="wait">
+                  <motion.button
+                    key={`${ticker.id}-${tickerIdx}-${lang}`}
+                    type="button"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    whileTap={{ scale: 0.99 }}
+                    onClick={() => executeWebsiteAction(ticker.actionType, ticker.target)}
+                    className="block w-full text-xs sm:text-[13px] font-medium text-slate-700 hover:text-[#002764] truncate text-left cursor-pointer"
+                  >
+                    {lang === 'en' ? ticker.textEn : ticker.textBn}
+                  </motion.button>
+                </AnimatePresence>
+              </div>
             </div>
             {cfg.tickerItems.length > 1 && (
               <div className="flex items-center gap-1 shrink-0">
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.85 }}
                   onClick={() => setTickerIdx((p) => (p - 1 + cfg.tickerItems.length) % cfg.tickerItems.length)}
                   aria-label="Previous notice"
                   className="p-1 text-slate-400 hover:text-[#002764] cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.85 }}
                   onClick={() => setTickerIdx((p) => (p + 1) % cfg.tickerItems.length)}
                   aria-label="Next notice"
                   className="p-1 text-slate-400 hover:text-[#002764] cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
-                </button>
+                </motion.button>
               </div>
             )}
           </div>
@@ -471,45 +494,70 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
     }
 
     if (key === 'quick' && cfg.sections.showQuickActions) {
+      const qaCount = cfg.quickActions.length;
       return (
         <section
           key="quick"
-          className="bg-gradient-to-b from-white via-[#F4F8FF] to-[#F8FAFC] pt-8 pb-7 px-4 sm:px-6 border-b border-slate-200/70"
+          className="bg-gradient-to-b from-white via-[#F4F8FF] to-[#F8FAFC] pt-5 pb-5 sm:pt-7 sm:pb-6 px-4 sm:px-6 border-b border-slate-200/70"
         >
-          <div className="max-w-6xl mx-auto space-y-7">
-            <div className="text-center max-w-2xl mx-auto space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: accentColor }}>
+          <div className="max-w-6xl mx-auto space-y-5">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              className="text-center max-w-2xl mx-auto space-y-2"
+            >
+              <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em]" style={{ color: accentColor }}>
                 {lang === 'en' ? cfg.heroIntro.eyebrowEn : cfg.heroIntro.eyebrowBn}
               </p>
-              <h1 className="font-display font-extrabold tracking-tight text-[#0A192F] text-[27px] sm:text-[38px] md:text-[44px] leading-[1.14] text-balance">
+              <h1 className="font-display font-extrabold tracking-tight text-[#0A192F] text-[24px] sm:text-[36px] md:text-[42px] leading-[1.15] text-balance">
                 {lang === 'en' ? cfg.heroIntro.headlineEn : cfg.heroIntro.headlineBn}
               </h1>
-              <p className="text-sm sm:text-[15.5px] text-slate-600 leading-relaxed">
+              <p className="text-xs sm:text-[15px] text-slate-600 leading-relaxed">
                 {lang === 'en' ? cfg.heroIntro.subtitleEn : cfg.heroIntro.subtitleBn}
               </p>
-            </div>
+            </motion.div>
 
-            {cfg.quickActions.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3.5">
-                {cfg.quickActions.map((qa) => {
+            {qaCount > 0 && (
+              <div
+                className={
+                  qaCount <= 4
+                    ? 'grid grid-cols-4 gap-2 sm:gap-3.5 max-w-4xl mx-auto'
+                    : 'flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2 sm:grid sm:grid-cols-5 sm:gap-3.5 pb-0.5'
+                }
+              >
+                {cfg.quickActions.map((qa, qaIdx) => {
                   const Icon = QA_ICON_MAP[qa.icon] || BookOpen;
                   return (
-                    <button
+                    <motion.button
                       key={qa.id}
                       type="button"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        delay: qaIdx * 0.04,
+                        duration: 0.3,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      whileHover={{ y: -3, scale: 1.02 }}
+                      whileTap={{ scale: 0.93 }}
                       onClick={() => executeWebsiteAction(qa.actionType, qa.target)}
-                      className="group flex flex-col items-center justify-center gap-2.5 p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-[#002764]/45 hover:shadow-md active:scale-[0.98] transition-all cursor-pointer"
+                      className={`group flex flex-col items-center justify-center gap-2 p-2.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-[#002764]/45 hover:shadow-md transition-colors cursor-pointer ${
+                        qaCount > 4 ? 'min-w-[82px] flex-1 snap-start sm:min-w-0' : ''
+                      }`}
                     >
-                      <div
-                        className="w-10 h-10 rounded-xl bg-[#EEF4FF] flex items-center justify-center transition-colors group-hover:text-white"
+                      <motion.div
+                        whileHover={{ rotate: [0, -6, 6, 0] }}
+                        transition={{ duration: 0.35 }}
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#EEF4FF] flex items-center justify-center transition-colors group-hover:shadow-xs"
                         style={{ color: primaryColor }}
                       >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-xs font-semibold text-slate-800 text-center leading-tight">
+                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </motion.div>
+                      <span className="text-[11px] sm:text-xs font-semibold text-slate-800 text-center leading-tight line-clamp-2">
                         {lang === 'en' ? qa.labelEn : qa.labelBn}
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -547,6 +595,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
           accentColor={accentColor}
           fallbackImg={heroRetailImg}
           onAction={executeWebsiteAction}
+          onBrowseAll={() => goHome('articles')}
         />
       );
     }
@@ -555,20 +604,30 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       return (
         <section key="bento" ref={bentoRef} className="px-4 sm:px-6 pt-12 scroll-mt-24">
           <div className="max-w-6xl mx-auto space-y-6">
-            <div>
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            >
               <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: accentColor }}>
                 {lang === 'en' ? 'CORE CAPABILITIES' : 'কেন ব্যবহার করবেন'}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0A192F] tracking-tight mt-1">
                 {lang === 'en' ? 'Engineered for Speed, Precision & Privacy' : 'দ্রুতগতি, নিখুঁত হিসাব ও পূর্ণাঙ্গ নিরাপত্তা'}
               </h2>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {cfg.bentoCards.map((b) => (
-                <div
+              {cfg.bentoCards.map((b, bIdx) => (
+                <motion.div
                   key={b.id}
-                  className={`rounded-2xl bg-white border border-slate-200 p-6 flex flex-col justify-between gap-4 hover:border-[#002764]/35 transition-colors ${
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.18 }}
+                  transition={{ delay: bIdx * 0.05, duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ y: -3 }}
+                  className={`rounded-2xl bg-white border border-slate-200 p-6 flex flex-col justify-between gap-4 hover:border-[#002764]/35 hover:shadow-md transition-colors ${
                     b.spanWide ? 'md:col-span-2' : 'md:col-span-1'
                   }`}
                 >
@@ -584,7 +643,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                   <div className="pt-3 border-t border-slate-100 text-xs font-bold" style={{ color: primaryColor }}>
                     {lang === 'en' ? b.statEn : b.statBn}
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -620,32 +679,34 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               </div>
             </div>
 
-            {/* Category Filter Strip */}
+            {/* Liquid Sliding Category Tab Bar */}
             {categories.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setArticleCategory('ALL')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    articleCategory === 'ALL' ? 'text-white' : 'bg-white border border-slate-200 text-slate-600'
-                  }`}
-                  style={articleCategory === 'ALL' ? { backgroundColor: primaryColor } : undefined}
-                >
-                  {lang === 'en' ? 'All Stories' : 'সকল সংবাদ'}
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setArticleCategory(cat)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      articleCategory === cat ? 'text-white' : 'bg-white border border-slate-200 text-slate-600'
-                    }`}
-                    style={articleCategory === cat ? { backgroundColor: primaryColor } : undefined}
-                  >
-                    {cat}
-                  </button>
-                ))}
+                {['ALL', ...categories].map((cat) => {
+                  const isActive = articleCategory === cat;
+                  const label = cat === 'ALL' ? (lang === 'en' ? 'All Stories' : 'সকল সংবাদ') : cat;
+                  return (
+                    <motion.button
+                      key={cat}
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => setArticleCategory(cat)}
+                      className={`relative px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                        isActive ? 'text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="liveArticleCategoryPill"
+                          transition={{ type: 'spring', stiffness: 430, damping: 32 }}
+                          className="absolute inset-0 rounded-xl shadow-xs"
+                          style={{ backgroundColor: primaryColor }}
+                        />
+                      )}
+                      <span className="relative z-10">{label}</span>
+                    </motion.button>
+                  );
+                })}
               </div>
             )}
 
@@ -656,10 +717,17 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredArticles.map((art, idx) => (
-                  <article
+                  <motion.article
                     key={art.id}
+                    layout
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.12 }}
+                    transition={{ delay: Math.min(idx * 0.04, 0.2), duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                    whileHover={{ y: -4 }}
+                    whileTap={{ scale: 0.985 }}
                     onClick={() => openArticle(art.id)}
-                    className={`group bg-white rounded-2xl border border-slate-200 overflow-hidden hover:border-[#002764]/45 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`group bg-white rounded-2xl border border-slate-200 overflow-hidden hover:border-[#002764]/45 hover:shadow-lg transition-colors cursor-pointer flex flex-col justify-between ${
                       idx === 0 && filteredArticles.length >= 2 ? 'lg:col-span-2' : ''
                     }`}
                   >
@@ -703,9 +771,11 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                             ? 'Full Editorial Story'
                             : 'বিস্তারিত প্রতিবেদন'}
                       </span>
-                      <span>{(lang === 'en' ? art.meta.readTimeEn : art.meta.readTimeBn)} →</span>
+                      <span className="group-hover:translate-x-0.5 transition-transform">
+                        {(lang === 'en' ? art.meta.readTimeEn : art.meta.readTimeBn)} →
+                      </span>
                     </div>
-                  </article>
+                  </motion.article>
                 ))}
               </div>
             )}
@@ -736,28 +806,38 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               accentColor={accentColor}
             />
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button
+            {/* Dual Cirkle-style Equal-Width Store/App Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 max-w-xl mx-auto gap-3 pt-1">
+              <motion.button
                 type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => setApkModalOpen(true)}
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl text-white text-xs sm:text-sm font-bold hover:opacity-95 active:scale-[0.98] transition-all shadow-md cursor-pointer"
+                className="relative overflow-hidden inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer"
                 style={{ backgroundColor: primaryColor }}
               >
-                <Download className="w-4 h-4" />
-                <span>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent bc-shimmer-sweep"
+                />
+                <Download className="w-4 h-4 relative z-10" />
+                <span className="relative z-10">
                   {lang === 'en'
                     ? `Download Android APK (v${effectiveApkVersion})`
                     : `অ্যান্ড্রয়েড এপিকে ডাউনলোড (v${effectiveApkVersion})`}
                 </span>
-              </button>
+              </motion.button>
 
-              <a
+              <motion.a
                 href={effectiveUserAppUrl}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs sm:text-sm font-bold hover:bg-slate-50 active:scale-[0.98] transition-all"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
+                className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl border-[1.75px] bg-[#F8FAFC] text-slate-900 text-xs sm:text-sm font-bold hover:bg-white transition-colors"
+                style={{ borderColor: `${primaryColor}55` }}
               >
                 <ExternalLink className="w-4 h-4" style={{ color: primaryColor }} />
                 <span>{lang === 'en' ? 'Open User App Online' : 'অনলাইন ইউজার অ্যাপ খুলুন'}</span>
-              </a>
+              </motion.a>
             </div>
           </div>
         </section>
@@ -778,10 +858,15 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {cfg.testimonials.map((t) => (
-                <div
+              {cfg.testimonials.map((t, tIdx) => (
+                <motion.div
                   key={t.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-4"
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.18 }}
+                  transition={{ delay: tIdx * 0.05, duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ y: -3 }}
+                  className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow"
                 >
                   <div className="space-y-3">
                     <Quote className="w-5 h-5 text-slate-300" />
@@ -793,7 +878,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                     <p className="text-xs font-bold text-[#0A192F]">{lang === 'en' ? t.nameEn : t.nameBn}</p>
                     <p className="text-[11px] text-slate-500 mt-0.5">{lang === 'en' ? t.roleEn : t.roleBn}</p>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -819,23 +904,39 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                 const isOpen = openFaqId === f.id;
                 return (
                   <div key={f.id}>
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.992 }}
                       onClick={() => setOpenFaqId(isOpen ? null : f.id)}
                       className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors cursor-pointer"
                     >
                       <span className="text-sm font-bold text-[#0A192F]">
                         {lang === 'en' ? f.questionEn : f.questionBn}
                       </span>
-                      <ChevronDown
-                        className={`w-4 h-4 shrink-0 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="px-5 pb-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        {lang === 'en' ? f.answerEn : f.answerBn}
-                      </div>
-                    )}
+                      <motion.span
+                        animate={{ rotate: isOpen ? 180 : 0 }}
+                        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                        className="shrink-0 text-slate-500"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </motion.span>
+                    </motion.button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          key="faq-body"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-5 pb-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            {lang === 'en' ? f.answerEn : f.answerBn}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -858,7 +959,11 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
   return (
     <div className={`min-h-screen bg-[#F8FAFC] text-slate-900 ${lang === 'bn' ? 'font-bengali' : ''}`}>
       {/* ======================== FIXED ALWAYS-ON-TOP HEADER (IDENTICAL EN & বাং) ======================== */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 shadow-2xs">
+      <header
+        className={`fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 transition-shadow duration-300 ${
+          scrollState.elevated ? 'shadow-md' : 'shadow-2xs'
+        }`}
+      >
         <div className="max-w-6xl mx-auto h-16 sm:h-[72px] flex items-center justify-between gap-3">
           {/* Left: [BC Logo] | Business Controller — ZERO subtitles! */}
           <BcHeaderLogo
@@ -868,76 +973,79 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
             onClick={() => goHome('top')}
           />
 
-          {/* Center Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-7" aria-label="Main Navigation">
-            <button
-              type="button"
-              onClick={() => goHome('top')}
-              className={`text-sm font-semibold transition-colors cursor-pointer ${
-                pageMode === 'home' ? 'text-[#002764]' : 'text-slate-600 hover:text-[#002764]'
-              }`}
-            >
-              {lang === 'en' ? 'Home' : 'হোম'}
-            </button>
-            <button
-              type="button"
-              onClick={() => goHome('coverflow')}
-              className="text-sm font-semibold text-slate-600 hover:text-[#002764] transition-colors cursor-pointer"
-            >
-              {lang === 'en' ? 'Features' : 'ফিচারসমূহ'}
-            </button>
-            <button
-              type="button"
-              onClick={() => openArticle(articles[0]?.id || '')}
-              className={`text-sm font-semibold transition-colors cursor-pointer ${
-                pageMode === 'article' ? 'text-[#002764]' : 'text-slate-600 hover:text-[#002764]'
-              }`}
-            >
-              {lang === 'en' ? 'News & Guides' : 'সংবাদ ও গাইড'}
-            </button>
-            <button
-              type="button"
-              onClick={() => goHome('phones')}
-              className="text-sm font-semibold text-slate-600 hover:text-[#002764] transition-colors cursor-pointer"
-            >
-              {lang === 'en' ? 'Download APK' : 'অ্যাপ ডাউনলোড'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSupportOpen(true)}
-              className="text-sm font-semibold text-slate-600 hover:text-[#002764] transition-colors cursor-pointer"
-            >
-              {lang === 'en' ? 'Support' : 'সহায়তা'}
-            </button>
+          {/* Center Desktop Navigation Tabs */}
+          <nav className="hidden lg:flex items-center gap-6" aria-label="Main Navigation">
+            {[
+              { id: 'home', label: lang === 'en' ? 'Home' : 'হোম', active: pageMode === 'home', action: () => goHome('top') },
+              { id: 'features', label: lang === 'en' ? 'Features' : 'ফিচারসমূহ', active: false, action: () => goHome('coverflow') },
+              { id: 'articles', label: lang === 'en' ? 'News & Guides' : 'সংবাদ ও গাইড', active: pageMode === 'article', action: () => openArticle(articles[0]?.id || '') },
+              { id: 'apk', label: lang === 'en' ? 'Download APK' : 'অ্যাপ ডাউনলোড', active: false, action: () => goHome('phones') },
+              { id: 'support', label: lang === 'en' ? 'Support' : 'সহায়তা', active: false, action: () => setSupportOpen(true) },
+            ].map((navItem) => (
+              <motion.button
+                key={navItem.id}
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.94 }}
+                onClick={navItem.action}
+                className={`relative py-2 text-sm font-semibold transition-colors cursor-pointer ${
+                  navItem.active ? 'text-[#002764]' : 'text-slate-600 hover:text-[#002764]'
+                }`}
+              >
+                <span>{navItem.label}</span>
+                {navItem.active && (
+                  <motion.span
+                    layoutId="liveHeaderNavUnderline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full"
+                    style={{ backgroundColor: primaryColor }}
+                  />
+                )}
+              </motion.button>
+            ))}
           </nav>
 
           {/* Right: [EN / বাং] Toggle Box + Three-Line Navy Hamburger */}
           <div className="flex items-center gap-3 shrink-0">
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.9 }}
               onClick={() => {
                 setLang((prev) => (prev === 'en' ? 'bn' : 'en'));
                 setArticleCategory('ALL');
               }}
               aria-label="Toggle Website Language"
-              className="min-w-[46px] h-8 px-2.5 inline-flex items-center justify-center rounded-[7px] border-[1.75px] bg-white text-[14px] font-extrabold text-slate-950 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
+              className="min-w-[46px] h-8 px-2.5 inline-flex items-center justify-center rounded-[7px] border-[1.75px] bg-white text-[14px] font-extrabold text-slate-950 hover:bg-slate-50 cursor-pointer overflow-hidden"
               style={{ borderColor: primaryColor }}
             >
-              {lang === 'en' ? 'EN' : 'বাং'}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={lang}
+                  initial={{ y: 8, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -8, opacity: 0 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  {lang === 'en' ? 'EN' : 'বাং'}
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.88 }}
               onClick={() => setDrawerOpen(true)}
               aria-label="Open Navigation Menu"
-              className="p-1.5 rounded-lg hover:bg-slate-100 active:scale-95 transition-all cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
             >
               <div className="w-7 flex flex-col gap-[5px]">
                 <span className="block h-[2.5px] w-full rounded-full" style={{ backgroundColor: primaryColor }} />
                 <span className="block h-[2.5px] w-full rounded-full" style={{ backgroundColor: primaryColor }} />
                 <span className="block h-[2.5px] w-full rounded-full" style={{ backgroundColor: primaryColor }} />
               </div>
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -981,49 +1089,54 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
               {/* Clean Editorial Utility Bar */}
               <div className="bg-[#F4F8FF] border-b border-slate-200 px-4 sm:px-6 py-3">
                 <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2">
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={{ x: -2 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => goHome('top')}
                     className="inline-flex items-center gap-1.5 text-xs font-bold hover:underline cursor-pointer"
                     style={{ color: primaryColor }}
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>{lang === 'en' ? 'Back to Website Home' : 'মূল পাতায় ফিরে যান'}</span>
-                  </button>
+                  </motion.button>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => setReaderScale('sm')}
-                        className={`px-2 py-1 text-[11px] font-bold cursor-pointer ${readerScale === 'sm' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
-                      >
-                        A-
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setReaderScale('md')}
-                        className={`px-2 py-1 text-[11px] font-bold cursor-pointer ${readerScale === 'md' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
-                      >
-                        A
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setReaderScale('lg')}
-                        className={`px-2 py-1 text-[11px] font-bold cursor-pointer ${readerScale === 'lg' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
-                      >
-                        A+
-                      </button>
+                    <div className="inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5">
+                      {(['sm', 'md', 'lg'] as const).map((sz) => {
+                        const active = readerScale === sz;
+                        return (
+                          <motion.button
+                            key={sz}
+                            type="button"
+                            whileTap={{ scale: 0.92 }}
+                            onClick={() => setReaderScale(sz)}
+                            className={`relative px-2.5 py-1 text-[11px] font-bold rounded-md cursor-pointer ${
+                              active ? 'text-white' : 'text-slate-600'
+                            }`}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId="liveReaderScalePill"
+                                transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                                className="absolute inset-0 rounded-md bg-slate-900"
+                              />
+                            )}
+                            <span className="relative z-10">{sz === 'sm' ? 'A-' : sz === 'lg' ? 'A+' : 'A'}</span>
+                          </motion.button>
+                        );
+                      })}
                     </div>
 
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.93 }}
                       onClick={copyArticleUrl}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
                       {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
                       <span>{copiedLink ? (lang === 'en' ? 'Copied Link' : 'লিংক কপি হয়েছে') : (lang === 'en' ? 'Share' : 'শেয়ার')}</span>
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
               </div>
@@ -1235,16 +1348,20 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
 
                 {/* Reader Bottom CTAs */}
                 <div className="max-w-2xl flex flex-wrap items-center justify-between gap-3 pt-2">
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={{ x: -2 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => goHome('top')}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>{lang === 'en' ? 'Website Home' : 'হোম পেজে যান'}</span>
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => setApkModalOpen(true)}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold hover:opacity-95 cursor-pointer"
                     style={{ backgroundColor: primaryColor }}
@@ -1253,7 +1370,7 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                     <span>
                       {lang === 'en' ? `Get App v${effectiveApkVersion}` : `অ্যাপ ডাউনলোড (v${effectiveApkVersion})`}
                     </span>
-                  </button>
+                  </motion.button>
                 </div>
               </article>
             </motion.div>
@@ -1280,27 +1397,31 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                 <span>{lang === 'en' ? cfg.support.addressEn : cfg.support.addressBn}</span>
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => setApkModalOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-bold hover:opacity-95 cursor-pointer"
                   style={{ backgroundColor: primaryColor }}
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{lang === 'en' ? `Get APK v${effectiveApkVersion}` : 'অ্যাপ ডাউনলোড'}</span>
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => setSupportOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 cursor-pointer"
                 >
                   <Headphones className="w-3.5 h-3.5" style={{ color: primaryColor }} />
                   <span>{lang === 'en' ? 'Help Desk' : 'হেল্প ডেস্ক'}</span>
-                </button>
+                </motion.button>
               </div>
             </div>
 
-            {/* Desktop Grid vs Mobile Accordion */}
+            {/* Desktop Grid vs Mobile Smooth Accordion */}
             <div className="hidden md:grid grid-cols-4 gap-6 flex-1 lg:pl-10">
               {footerGroups.map((group) => (
                 <div key={group.id} className="space-y-3">
@@ -1310,13 +1431,15 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                   <ul className="space-y-2">
                     {group.items.map((item) => (
                       <li key={item.label}>
-                        <button
+                        <motion.button
                           type="button"
+                          whileHover={{ x: 2 }}
+                          whileTap={{ scale: 0.96 }}
                           onClick={item.action}
                           className="text-xs text-slate-600 hover:text-[#002764] text-left cursor-pointer"
                         >
                           {item.label}
-                        </button>
+                        </motion.button>
                       </li>
                     ))}
                   </ul>
@@ -1329,28 +1452,46 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
                 const isOpen = openFooterGroup === group.id;
                 return (
                   <div key={group.id}>
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.99 }}
                       onClick={() => setOpenFooterGroup(isOpen ? null : group.id)}
                       className="w-full py-3.5 flex items-center justify-between text-sm font-bold text-[#0A192F] cursor-pointer"
                     >
                       <span>{group.title}</span>
-                      <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    {isOpen && (
-                      <div className="pb-3.5 space-y-2 pl-1">
-                        {group.items.map((item) => (
-                          <button
-                            key={item.label}
-                            type="button"
-                            onClick={item.action}
-                            className="block text-xs text-slate-600 hover:text-[#002764] text-left py-0.5 cursor-pointer"
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                      <motion.span
+                        animate={{ rotate: isOpen ? 180 : 0 }}
+                        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </motion.span>
+                    </motion.button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          key="footer-acc"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pb-3.5 space-y-2 pl-1">
+                            {group.items.map((item) => (
+                              <motion.button
+                                key={item.label}
+                                type="button"
+                                whileTap={{ scale: 0.96 }}
+                                onClick={item.action}
+                                className="block text-xs text-slate-600 hover:text-[#002764] text-left py-0.5 cursor-pointer"
+                              >
+                                {item.label}
+                              </motion.button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -1386,26 +1527,57 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
         </div>
       </footer>
 
-      {/* ======================== FLOATING BACK-TO-TOP & SUPPORT BUTTONS ======================== */}
-      <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2.5">
-        <button
+      {/* ======================== SCROLL-MORPHING BACK-TO-TOP & SUPPORT DOCK ======================== */}
+      <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+        <AnimatePresence>
+          {scrollState.showTop && (
+            <motion.button
+              key="morph-back-to-top"
+              layout
+              type="button"
+              initial={{ opacity: 0, y: 16, scale: 0.84 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.84 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+              whileHover={{ y: -2, scale: 1.03 }}
+              whileTap={{ scale: 0.92 }}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label={lang === 'en' ? 'Back to top' : 'উপরে যান'}
+              className={`h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg hover:bg-white inline-flex items-center justify-center gap-1.5 cursor-pointer overflow-hidden ${
+                scrollState.expandTop ? 'px-3.5' : 'w-10 px-0'
+              }`}
+              style={{ color: primaryColor }}
+            >
+              <ArrowUp className="w-4 h-4 shrink-0" />
+              <AnimatePresence initial={false}>
+                {scrollState.expandTop && (
+                  <motion.span
+                    key="top-label"
+                    initial={{ opacity: 0, width: 0 }}
+                    animate={{ opacity: 1, width: 'auto' }}
+                    exit={{ opacity: 0, width: 0 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-xs font-extrabold whitespace-nowrap overflow-hidden"
+                  >
+                    {lang === 'en' ? 'Back to top' : 'উপরে যান'}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        <motion.button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label="Scroll to top"
-          className="w-10 h-10 rounded-xl bg-white border border-slate-300 shadow-lg hover:bg-slate-50 flex items-center justify-center cursor-pointer"
-          style={{ color: primaryColor }}
-        >
-          <ArrowUp className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
+          whileHover={{ y: -2, scale: 1.04 }}
+          whileTap={{ scale: 0.92 }}
           onClick={() => setSupportOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg hover:opacity-95 active:scale-95 transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-white text-xs font-bold shadow-lg hover:opacity-95 cursor-pointer"
           style={{ backgroundColor: primaryColor }}
         >
           <Headphones className="w-4 h-4" />
           <span>{lang === 'en' ? 'Help & Support' : 'সহায়তা'}</span>
-        </button>
+        </motion.button>
       </div>
 
       {/* ======================== SLIDE-OVER NAVIGATION DRAWER ======================== */}
@@ -1558,247 +1730,301 @@ export default function WebsiteLive({ onOpenWorkspace }: WebsiteLiveProps) {
       </AnimatePresence>
 
       {/* ======================== APK DOWNLOAD MODAL ======================== */}
-      {apkModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src={resolveMediaSrc(cfg.brand.logoUrl, '/icons/bc-icon-512.png')}
-                  alt="BC"
-                  className="w-7 h-6 object-contain"
-                />
-                <h4 className="font-display font-bold text-[#0A192F] text-base">
-                  {lang === 'en' ? `Download ${cfg.brand.title}` : `${cfg.brand.title} ডাউনলোড`}
-                </h4>
+      <AnimatePresence>
+        {apkModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+            >
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={resolveMediaSrc(cfg.brand.logoUrl, '/icons/bc-icon-512.png')}
+                    alt="BC"
+                    className="w-7 h-6 object-contain"
+                  />
+                  <h4 className="font-display font-bold text-[#0A192F] text-base">
+                    {lang === 'en' ? `Download ${cfg.brand.title}` : `${cfg.brand.title} ডাউনলোড`}
+                  </h4>
+                </div>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={() => setApkModalOpen(false)}
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </motion.button>
               </div>
-              <button
-                type="button"
-                onClick={() => setApkModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="p-5 space-y-4">
-              <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-slate-200 space-y-1.5">
-                <p className="text-xs font-bold" style={{ color: primaryColor }}>
-                  {lang === 'en'
-                    ? `Latest Official Version · v${effectiveApkVersion}`
-                    : `সর্বশেষ অফিসিয়াল ভার্সন · v${effectiveApkVersion}`}
-                </p>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {lang === 'en' ? cfg.appLinks.apkReleaseNotesEn : cfg.appLinks.apkReleaseNotesBn}
-                </p>
-              </div>
+              <div className="p-5 space-y-4">
+                <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-slate-200 space-y-1">
+                  <p className="text-xs font-bold" style={{ color: primaryColor }}>
+                    {lang === 'en'
+                      ? `Latest Official Version · v${effectiveApkVersion}`
+                      : `সর্বশেষ অফিসিয়াল ভার্সন · v${effectiveApkVersion}`}
+                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {lang === 'en' ? cfg.appLinks.apkReleaseNotesEn : cfg.appLinks.apkReleaseNotesBn}
+                  </p>
+                </div>
 
-              <div className="space-y-2.5">
-                {effectiveApkUrl && (
-                  <a
-                    href={effectiveApkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full py-3 rounded-xl text-white text-xs font-bold hover:opacity-95 inline-flex items-center justify-center gap-2"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>
-                      {lang === 'en'
-                        ? `Download Android APK (v${effectiveApkVersion})`
-                        : `অ্যান্ড্রয়েড এপিকে ডাউনলোড (v${effectiveApkVersion})`}
-                    </span>
-                  </a>
-                )}
+                <div className="space-y-2.5">
+                  {effectiveApkUrl && (
+                    <motion.a
+                      whileTap={{ scale: 0.96 }}
+                      href={effectiveApkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-3 rounded-xl text-white text-xs font-bold hover:opacity-95 inline-flex items-center justify-center gap-2"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>
+                        {lang === 'en'
+                          ? `Download Android APK (v${effectiveApkVersion})`
+                          : `অ্যান্ড্রয়েড এপিকে ডাউনলোড (v${effectiveApkVersion})`}
+                      </span>
+                    </motion.a>
+                  )}
 
-                {effectivePlayStoreUrl && (
-                  <a
-                    href={effectivePlayStoreUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  {effectivePlayStoreUrl && (
+                    <motion.a
+                      whileTap={{ scale: 0.96 }}
+                      href={effectivePlayStoreUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center gap-2"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>{lang === 'en' ? 'Open on Google Play' : 'গুগল প্লে স্টোর'}</span>
+                    </motion.a>
+                  )}
+
+                  <motion.a
+                    whileTap={{ scale: 0.96 }}
+                    href={effectiveUserAppUrl}
                     className="w-full py-2.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center gap-2"
                   >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>{lang === 'en' ? 'Open on Google Play' : 'গুগল প্লে স্টোর'}</span>
-                  </a>
-                )}
+                    <Smartphone className="w-4 h-4" />
+                    <span>{lang === 'en' ? 'Use Web App Directly (/user-app)' : 'সরাসরি ওয়েব অ্যাপ ব্যবহার করুন'}</span>
+                  </motion.a>
 
-                <a
-                  href={effectiveUserAppUrl}
-                  className="w-full py-2.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 inline-flex items-center justify-center gap-2"
-                >
-                  <Smartphone className="w-4 h-4" />
-                  <span>{lang === 'en' ? 'Use Web App Directly (/user-app)' : 'সরাসরি ওয়েব অ্যাপ ব্যবহার করুন'}</span>
-                </a>
-
-                {!effectiveApkUrl && onOpenWorkspace && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setApkModalOpen(false);
-                      onOpenWorkspace();
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer"
-                  >
-                    {lang === 'en'
-                      ? 'Owner: Download User HTML or Add APK Link in Admin'
-                      : 'মালিক: প্যাকেজ ডাউনলোড বা অ্যাডমিনে APK লিংক সেট করুন'}
-                  </button>
-                )}
+                  {!effectiveApkUrl && onOpenWorkspace && (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => {
+                        setApkModalOpen(false);
+                        onOpenWorkspace();
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer"
+                    >
+                      {lang === 'en'
+                        ? 'Owner: Download User HTML or Add APK Link in Admin'
+                        : 'মালিক: প্যাকেজ ডাউনলোড বা অ্যাডমিনে APK লিংক সেট করুন'}
+                    </motion.button>
+                  )}
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ======================== SUPPORT & CONTACT MODAL ======================== */}
-      {supportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h4 className="font-display font-bold text-[#0A192F] text-base inline-flex items-center gap-2">
-                <Headphones className="w-4 h-4" style={{ color: primaryColor }} />
-                <span>{lang === 'en' ? `${cfg.brand.companyEn} Support Desk` : `${cfg.brand.companyBn} সাপোর্ট ডেস্ক`}</span>
-              </h4>
-              <button
-                type="button"
-                onClick={() => setSupportOpen(false)}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-3">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {lang === 'en'
-                  ? 'Reach our official support team via email, WhatsApp, or inside the User App Support Center.'
-                  : 'সরাসরি ইমেইল, হোয়াটসঅ্যাপ কিংবা ইউজার অ্যাপের সাপোর্ট সেন্টারের মাধ্যমে আমাদের টিমের সাথে যোগাযোগ করুন।'}
-              </p>
-
-              {supportEmailHref && (
-                <a
-                  href={supportEmailHref}
-                  className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
+      <AnimatePresence>
+        {supportOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+            >
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h4 className="font-display font-bold text-[#0A192F] text-base inline-flex items-center gap-2">
+                  <Headphones className="w-4 h-4" style={{ color: primaryColor }} />
+                  <span>{lang === 'en' ? `${cfg.brand.companyEn} Support Desk` : `${cfg.brand.companyBn} সাপোর্ট ডেস্ক`}</span>
+                </h4>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={() => setSupportOpen(false)}
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-3">
-                    <Mail className="w-4 h-4" style={{ color: primaryColor }} />
-                    <span>
-                      <span className="block text-xs font-bold text-[#0A192F]">
-                        {lang === 'en' ? 'Official Support Email' : 'অফিসিয়াল সাপোর্ট ইমেইল'}
-                      </span>
-                      <span className="block text-xs text-slate-500">{cfg.support.email}</span>
-                    </span>
-                  </span>
-                  <ExternalLink className="w-4 h-4 text-slate-400" />
-                </a>
-              )}
+                  <X className="w-4 h-4" />
+                </motion.button>
+              </div>
 
-              {supportWhatsappHref && (
-                <a
-                  href={supportWhatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 transition-colors"
+              <div className="p-5 space-y-3">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {lang === 'en'
+                    ? 'Reach our official support team via email, WhatsApp, or inside the User App Support Center.'
+                    : 'সরাসরি ইমেইল, হোয়াটসঅ্যাপ কিংবা ইউজার অ্যাপের সাপোর্ট সেন্টারের মাধ্যমে আমাদের টিমের সাথে যোগাযোগ করুন।'}
+                </p>
+
+                {supportEmailHref && (
+                  <motion.a
+                    whileTap={{ scale: 0.97 }}
+                    href={supportEmailHref}
+                    className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <Mail className="w-4 h-4" style={{ color: primaryColor }} />
+                      <span>
+                        <span className="block text-xs font-bold text-[#0A192F]">
+                          {lang === 'en' ? 'Official Support Email' : 'অফিসিয়াল সাপোর্ট ইমেইল'}
+                        </span>
+                        <span className="block text-xs text-slate-500">{cfg.support.email}</span>
+                      </span>
+                    </span>
+                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                  </motion.a>
+                )}
+
+                {supportWhatsappHref && (
+                  <motion.a
+                    whileTap={{ scale: 0.97 }}
+                    href={supportWhatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <MessageCircle className="w-4 h-4 text-emerald-700" />
+                      <span>
+                        <span className="block text-xs font-bold text-[#0A192F]">
+                          {lang === 'en' ? 'WhatsApp Support' : 'হোয়াটসঅ্যাপ সাপোর্ট'}
+                        </span>
+                        <span className="block text-xs text-emerald-800">{cfg.support.whatsapp}</span>
+                      </span>
+                    </span>
+                    <ExternalLink className="w-4 h-4 text-emerald-600" />
+                  </motion.a>
+                )}
+
+                {supportPhoneHref && (
+                  <motion.a
+                    whileTap={{ scale: 0.97 }}
+                    href={supportPhoneHref}
+                    className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <Phone className="w-4 h-4" style={{ color: primaryColor }} />
+                      <span>
+                        <span className="block text-xs font-bold text-[#0A192F]">
+                          {lang === 'en' ? 'Phone Helpline' : 'ফোন হেল্পলাইন'}
+                        </span>
+                        <span className="block text-xs text-slate-500">{cfg.support.phone}</span>
+                      </span>
+                    </span>
+                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                  </motion.a>
+                )}
+
+                <motion.a
+                  whileTap={{ scale: 0.96 }}
+                  href={effectiveUserAppUrl}
+                  className="block w-full py-2.5 rounded-xl text-white text-xs font-bold text-center hover:opacity-95 mt-2"
+                  style={{ backgroundColor: primaryColor }}
                 >
-                  <span className="inline-flex items-center gap-3">
-                    <MessageCircle className="w-4 h-4 text-emerald-700" />
-                    <span>
-                      <span className="block text-xs font-bold text-[#0A192F]">
-                        {lang === 'en' ? 'WhatsApp Support' : 'হোয়াটসঅ্যাপ সাপোর্ট'}
-                      </span>
-                      <span className="block text-xs text-emerald-800">{cfg.support.whatsapp}</span>
-                    </span>
-                  </span>
-                  <ExternalLink className="w-4 h-4 text-emerald-600" />
-                </a>
-              )}
-
-              {supportPhoneHref && (
-                <a
-                  href={supportPhoneHref}
-                  className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
-                >
-                  <span className="inline-flex items-center gap-3">
-                    <Phone className="w-4 h-4" style={{ color: primaryColor }} />
-                    <span>
-                      <span className="block text-xs font-bold text-[#0A192F]">
-                        {lang === 'en' ? 'Phone Helpline' : 'ফোন হেল্পলাইন'}
-                      </span>
-                      <span className="block text-xs text-slate-500">{cfg.support.phone}</span>
-                    </span>
-                  </span>
-                  <ExternalLink className="w-4 h-4 text-slate-400" />
-                </a>
-              )}
-
-              <a
-                href={effectiveUserAppUrl}
-                className="block w-full py-2.5 rounded-xl text-white text-xs font-bold text-center hover:opacity-95 mt-2"
-                style={{ backgroundColor: primaryColor }}
-              >
-                {lang === 'en' ? 'Open In-App Support Ticket Center' : 'অ্যাপের ভেতরে সাপোর্ট টিকেট পাঠান'}
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
+                  {lang === 'en' ? 'Open In-App Support Ticket Center' : 'অ্যাপের ভেতরে সাপোর্ট টিকেট পাঠান'}
+                </motion.a>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ======================== LEGAL POLICY MODAL ======================== */}
-      {legalModalKind && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h4 className="font-display font-bold text-[#0A192F] text-base inline-flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4" style={{ color: primaryColor }} />
-                <span>
+      <AnimatePresence>
+        {legalModalKind && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+            >
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h4 className="font-display font-bold text-[#0A192F] text-base inline-flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4" style={{ color: primaryColor }} />
+                  <span>
+                    {legalModalKind === 'privacy'
+                      ? lang === 'en'
+                        ? 'Privacy Policy'
+                        : 'গোপনীয়তা নীতি'
+                      : legalModalKind === 'terms'
+                        ? lang === 'en'
+                          ? 'Terms of Use'
+                          : 'ব্যবহারের শর্তাবলী'
+                        : lang === 'en'
+                          ? 'Data Security'
+                          : 'ডেটা নিরাপত্তা'}
+                  </span>
+                </h4>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.88 }}
+                  onClick={() => setLegalModalKind(null)}
+                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </motion.button>
+              </div>
+              <div className="p-5 space-y-4">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
                   {legalModalKind === 'privacy'
                     ? lang === 'en'
-                      ? 'Privacy Policy'
-                      : 'গোপনীয়তা নীতি'
+                      ? cfg.support.privacyEn
+                      : cfg.support.privacyBn
                     : legalModalKind === 'terms'
                       ? lang === 'en'
-                        ? 'Terms of Use'
-                        : 'ব্যবহারের শর্তাবলী'
+                        ? cfg.support.termsEn
+                        : cfg.support.termsBn
                       : lang === 'en'
-                        ? 'Data Security'
-                        : 'ডেটা নিরাপত্তা'}
-                </span>
-              </h4>
-              <button
-                type="button"
-                onClick={() => setLegalModalKind(null)}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-4">
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
-                {legalModalKind === 'privacy'
-                  ? lang === 'en'
-                    ? cfg.support.privacyEn
-                    : cfg.support.privacyBn
-                  : legalModalKind === 'terms'
-                    ? lang === 'en'
-                      ? cfg.support.termsEn
-                      : cfg.support.termsBn
-                    : lang === 'en'
-                      ? cfg.support.securityEn
-                      : cfg.support.securityBn}
-              </p>
-              <button
-                type="button"
-                onClick={() => setLegalModalKind(null)}
-                className="w-full py-2.5 rounded-xl text-white text-xs font-bold cursor-pointer"
-                style={{ backgroundColor: primaryColor }}
-              >
-                {lang === 'en' ? 'Close' : 'বন্ধ করুন'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                        ? cfg.support.securityEn
+                        : cfg.support.securityBn}
+                </p>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setLegalModalKind(null)}
+                  className="w-full py-2.5 rounded-xl text-white text-xs font-bold cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {lang === 'en' ? 'Close' : 'বন্ধ করুন'}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

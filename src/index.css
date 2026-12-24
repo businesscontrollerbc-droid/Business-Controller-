@@ -17,3 +17,40 @@
 .font-bengali {
   font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes bc-cta-shimmer {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  45%,
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.bc-shimmer-sweep {
+  animation: bc-cta-shimmer 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .bc-shimmer-sweep {
+    animation: none;
+  }
+}

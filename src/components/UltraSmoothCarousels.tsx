@@ -407,10 +407,12 @@ function SwipeableBarStrip({
             aria-label={`${labelPrefix} ${idx + 1}`}
             className="h-5 flex items-center justify-center px-0.5 cursor-pointer focus:outline-none"
           >
-            <span
-              className="block h-2 rounded-full transition-all duration-300 ease-out"
+            <motion.span
+              layout
+              transition={{ type: 'spring', stiffness: 430, damping: 32 }}
+              className="block h-2 rounded-full"
               style={{
-                width: isActive ? '34px' : '9px',
+                width: isActive ? 34 : 9,
                 backgroundColor: isActive ? primaryColor : '#CBD5E1',
               }}
             />
@@ -471,16 +473,17 @@ function HeroSlideCard({
   return (
     <motion.div
       style={{ x, scale, rotateY, opacity, zIndex, willChange: 'transform, opacity' }}
+      whileTap={{ scale: 0.985 }}
       onClick={() => {
         if (isCenter) onActivate();
         else onSelect();
       }}
-      className={`absolute w-[86vw] sm:w-[74vw] md:w-[66vw] max-w-[840px] rounded-3xl overflow-hidden bg-white border transition-shadow duration-300 select-none cursor-grab active:cursor-grabbing ${
-        isCenter ? 'border-slate-200 shadow-2xl' : 'border-slate-200/70 shadow-md'
+      className={`absolute w-[91vw] sm:w-[76vw] md:w-[68vw] max-w-[850px] rounded-2xl sm:rounded-3xl overflow-hidden bg-white border transition-shadow duration-300 select-none cursor-grab active:cursor-grabbing ${
+        isCenter ? 'border-slate-200/90 shadow-xl' : 'border-slate-200/60 shadow-sm'
       }`}
     >
       {/* Pure, Crystal-Clear Poster Canvas — ZERO navy tint / gradient scrim */}
-      <div className="relative w-full h-[330px] sm:h-[400px] md:h-[455px] bg-white flex items-center justify-center overflow-hidden">
+      <div className="relative w-full h-[250px] sm:h-[360px] md:h-[430px] bg-white flex items-center justify-center overflow-hidden">
         <img
           src={resolveMediaSrc(slide.imageUrl, fallbackImg)}
           alt={title || 'Business Controller Poster'}
@@ -547,7 +550,7 @@ export function UltraWideHeroCarousel({
   fallbackImg: string;
   onAction: (actionType: string, target: string) => void;
 }) {
-  const stepWidth = useContainerStepWidth({ mobile: 332, tablet: 560, desktop: 840 });
+  const stepWidth = useContainerStepWidth({ mobile: 356, tablet: 585, desktop: 865 });
   const engine = useCircularSwipeEngine(slides.length, activeIdx, onChange, stepWidth, 5800);
 
   if (slides.length === 0) return null;
@@ -560,13 +563,13 @@ export function UltraWideHeroCarousel({
   );
 
   return (
-    <section className="w-full pt-5 sm:pt-7 pb-3 overflow-x-clip">
+    <section className="w-full pt-4 sm:pt-6 pb-2 overflow-x-clip">
       <div
         {...engine.swipeHandlers}
         className={`relative w-full flex items-center justify-center touch-pan-y [perspective:1400px] ${
           hasAnyFooterText
-            ? 'h-[450px] sm:h-[515px] md:h-[565px]'
-            : 'h-[350px] sm:h-[420px] md:h-[475px]'
+            ? 'h-[365px] sm:h-[470px] md:h-[535px]'
+            : 'h-[268px] sm:h-[378px] md:h-[448px]'
         }`}
       >
         {slides.map((slide, idx) => (
@@ -592,22 +595,26 @@ export function UltraWideHeroCarousel({
 
         {slides.length > 1 && (
           <>
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.07 }}
+              whileTap={{ scale: 0.92 }}
               onClick={() => engine.stepBy(-1)}
               aria-label="Previous Poster"
-              className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white items-center justify-center transition-transform active:scale-95 cursor-pointer"
+              className="hidden lg:flex absolute left-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white items-center justify-center cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.07 }}
+              whileTap={{ scale: 0.92 }}
               onClick={() => engine.stepBy(1)}
               aria-label="Next Poster"
-              className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white items-center justify-center transition-transform active:scale-95 cursor-pointer"
+              className="hidden lg:flex absolute right-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 rounded-full bg-white/95 border border-slate-200 shadow-lg text-slate-800 hover:bg-white items-center justify-center cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" />
-            </button>
+            </motion.button>
           </>
         )}
       </div>
@@ -661,9 +668,10 @@ function ShowcaseDeckCard({
   });
 
   const x = useTransform(rel, (r) => r * stepWidth);
-  const scale = useTransform(rel, [-2, -1, 0, 1, 2], [0.76, 0.88, 1, 0.88, 0.76]);
-  const rotateY = useTransform(rel, [-2, -1, 0, 1, 2], [18, 10, 0, -10, -18]);
-  const opacity = useTransform(rel, [-2.3, -1.8, -1, 0, 1, 1.8, 2.3], [0, 0.55, 0.88, 1, 0.88, 0.55, 0]);
+  const y = useTransform(rel, [-2, -1, 0, 1, 2], [14, 6, 0, 6, 14]);
+  const scale = useTransform(rel, [-2, -1, 0, 1, 2], [0.74, 0.87, 1, 0.87, 0.74]);
+  const rotateY = useTransform(rel, [-2, -1, 0, 1, 2], [18, 9, 0, -9, -18]);
+  const opacity = useTransform(rel, [-2.35, -2, -1, 0, 1, 2, 2.35], [0, 0.36, 0.65, 1, 0.65, 0.36, 0]);
   const zIndex = useTransform(rel, (r) => Math.round(40 - Math.abs(r) * 10));
 
   const isCenter = idx === activeIdx;
@@ -674,17 +682,18 @@ function ShowcaseDeckCard({
 
   return (
     <motion.div
-      style={{ x, scale, rotateY, opacity, zIndex, willChange: 'transform, opacity' }}
+      style={{ x, y, scale, rotateY, opacity, zIndex, willChange: 'transform, opacity' }}
+      whileTap={{ scale: isCenter ? 0.98 : 0.92 }}
       onClick={() => {
         if (isCenter) onActivate();
         else onSelect();
       }}
-      className={`absolute w-[285px] sm:w-[330px] md:w-[360px] rounded-3xl overflow-hidden bg-white border transition-shadow duration-300 select-none cursor-grab active:cursor-grabbing ${
-        isCenter ? 'border-[#002764]/20 shadow-2xl' : 'border-slate-200/80 shadow-md'
+      className={`absolute w-[244px] sm:w-[295px] md:w-[330px] rounded-3xl overflow-hidden bg-white border transition-shadow duration-300 select-none cursor-grab active:cursor-grabbing ${
+        isCenter ? 'border-[#002764]/20 shadow-[0_22px_50px_-14px_rgba(10,25,47,0.22)]' : 'border-slate-200/80 shadow-md'
       }`}
     >
       {/* Pure crisp image surface — ZERO dark navy wash, ZERO opacity-85, ZERO overlapping badge */}
-      <div className="w-full h-48 sm:h-52 relative overflow-hidden bg-white border-b border-slate-100">
+      <div className="w-full h-40 sm:h-48 relative overflow-hidden bg-white border-b border-slate-100">
         <img
           src={resolveMediaSrc(card.imageUrl, fallbackImg)}
           alt={titleText || 'Showcase Card'}
@@ -694,7 +703,7 @@ function ShowcaseDeckCard({
         />
       </div>
 
-      <div className="p-5 space-y-2.5 bg-white">
+      <div className="p-4 sm:p-5 space-y-2 bg-white">
         {(tagText || metricText) && (
           <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 truncate">
             {tagText}
@@ -702,7 +711,7 @@ function ShowcaseDeckCard({
             {metricText}
           </p>
         )}
-        <h3 className="font-display text-lg font-bold text-[#0A192F] leading-snug line-clamp-1">
+        <h3 className="font-display text-base sm:text-lg font-bold text-[#0A192F] leading-snug line-clamp-1">
           {titleText}
         </h3>
         <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 min-h-[34px]">
@@ -730,6 +739,7 @@ export function UltraWideShowcaseCarousel({
   accentColor,
   fallbackImg,
   onAction,
+  onBrowseAll,
 }: {
   sectionRef?: React.RefObject<HTMLElement | null>;
   cards: WebsiteFeatureCard[];
@@ -740,50 +750,68 @@ export function UltraWideShowcaseCarousel({
   accentColor: string;
   fallbackImg: string;
   onAction: (actionType: string, target: string) => void;
+  onBrowseAll?: () => void;
 }) {
-  const stepWidth = useContainerStepWidth({ mobile: 255, tablet: 310, desktop: 350 });
+  const stepWidth = useContainerStepWidth({ mobile: 108, tablet: 185, desktop: 238 });
   const engine = useCircularSwipeEngine(cards.length, activeIdx, onChange, stepWidth);
 
   if (cards.length === 0) return null;
 
   return (
-    <section ref={sectionRef} className="w-full pt-12 sm:pt-14 scroll-mt-24 overflow-x-clip">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-end justify-between gap-3 mb-5">
-        <div>
+    <section ref={sectionRef} className="w-full pt-10 sm:pt-14 scroll-mt-24 overflow-x-clip">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
+        <div className="text-center sm:text-left">
           <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: accentColor }}>
             {lang === 'en' ? 'EDITORIAL STORIES & MODULES' : 'নির্বাচিত আর্টিকেল ও ফিচার'}
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0A192F] tracking-tight mt-1">
             {lang === 'en' ? 'Explore What Drives Business Controller' : 'ব্যবসা নিয়ন্ত্রণের আধুনিক ফিচারসমূহ'}
           </h2>
+          {onBrowseAll && (
+            <motion.button
+              type="button"
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={onBrowseAll}
+              className="mt-1.5 inline-flex items-center gap-1 text-xs sm:text-sm font-bold cursor-pointer"
+              style={{ color: accentColor }}
+            >
+              <span>{lang === 'en' ? 'Browse all guides' : 'সব গাইড দেখুন'}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </motion.button>
+          )}
         </div>
 
-        <div className="hidden sm:flex items-center gap-2">
-          <button
+        <div className="hidden md:flex items-center gap-2">
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.07 }}
+            whileTap={{ scale: 0.92 }}
             onClick={() => engine.stepBy(-1)}
             className="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center cursor-pointer"
             style={{ color: primaryColor }}
             aria-label="Previous Showcase Card"
           >
             <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.07 }}
+            whileTap={{ scale: 0.92 }}
             onClick={() => engine.stepBy(1)}
             className="w-9 h-9 rounded-full border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center cursor-pointer"
             style={{ color: primaryColor }}
             aria-label="Next Showcase Card"
           >
             <ChevronRight className="w-4 h-4" />
-          </button>
+          </motion.button>
         </div>
       </div>
 
-      {/* Ultra-Wide Full-Viewport 3D Swipe Stage */}
+      {/* Ultra-Wide Full-Viewport 3D Pyramid Fan Stage */}
       <div
         {...engine.swipeHandlers}
-        className="relative w-full h-[395px] sm:h-[420px] flex items-center justify-center touch-pan-y [perspective:1400px]"
+        className="relative w-full h-[365px] sm:h-[405px] flex items-center justify-center touch-pan-y [perspective:1400px]"
       >
         {cards.map((card, idx) => (
           <ShowcaseDeckCard
@@ -854,18 +882,20 @@ function PhoneMockupCard({
   });
 
   const x = useTransform(rel, (r) => r * stepWidth);
-  const scale = useTransform(rel, [-2, -1, 0, 1, 2], [0.76, 0.86, 1, 0.86, 0.76]);
-  const rotateY = useTransform(rel, [-2, -1, 0, 1, 2], [14, 8, 0, -8, -14]);
-  const opacity = useTransform(rel, [-2, -1.35, -1, 0, 1, 1.35, 2], [0, 0.5, 0.82, 1, 0.82, 0.5, 0]);
+  const y = useTransform(rel, [-2, -1, 0, 1, 2], [16, 7, 0, 7, 16]);
+  const scale = useTransform(rel, [-2, -1, 0, 1, 2], [0.72, 0.86, 1, 0.86, 0.72]);
+  const rotateY = useTransform(rel, [-2, -1, 0, 1, 2], [16, 8, 0, -8, -16]);
+  const opacity = useTransform(rel, [-2.35, -2, -1, 0, 1, 2, 2.35], [0, 0.4, 0.75, 1, 0.75, 0.4, 0]);
   const zIndex = useTransform(rel, (r) => Math.round(40 - Math.abs(r) * 10));
 
   const isCenter = idx === activeIdx;
 
   return (
     <motion.div
-      style={{ x, scale, rotateY, opacity, zIndex, willChange: 'transform, opacity' }}
+      style={{ x, y, scale, rotateY, opacity, zIndex, willChange: 'transform, opacity' }}
+      whileTap={{ scale: isCenter ? 0.98 : 0.92 }}
       onClick={onSelect}
-      className={`absolute w-[200px] sm:w-[224px] rounded-[28px] border-[6px] border-[#0F172A] bg-white shadow-2xl overflow-hidden text-left select-none cursor-grab active:cursor-grabbing ${
+      className={`absolute w-[196px] sm:w-[222px] rounded-[28px] border-[6px] border-[#0F172A] bg-white shadow-2xl overflow-hidden text-left select-none cursor-grab active:cursor-grabbing ${
         isCenter ? 'ring-2 ring-[#0284C7]/40' : ''
       }`}
     >
@@ -923,7 +953,7 @@ export function UltraWidePhoneCarousel({
   primaryColor: string;
   accentColor: string;
 }) {
-  const stepWidth = useContainerStepWidth({ mobile: 165, tablet: 205, desktop: 235 });
+  const stepWidth = useContainerStepWidth({ mobile: 72, tablet: 116, desktop: 150 });
   const engine = useCircularSwipeEngine(screens.length, activeIdx, onChange, stepWidth);
 
   if (screens.length === 0) return null;
