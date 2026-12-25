@@ -1,0 +1,23 @@
+name: Keep Render Server Awake
+
+on:
+  schedule:
+    # Pings /api/health every 10 minutes to reduce Render Free tier cold starts
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Wake and check Business Controller server
+        run: |
+          URL="https://business-controller-rlqt.onrender.com/api/health"
+          echo "Pinging $URL ..."
+          curl -sfS --max-time 60 --retry 2 --retry-delay 5 "$URL"
+          echo ""
+          echo "Server is awake and healthy."

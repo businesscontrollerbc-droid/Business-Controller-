@@ -698,6 +698,46 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 .bc-vs-hl li{margin-bottom:3px}
 .bc-vs-shimmer{padding:18px 12px;text-align:center;border:1px dashed var(--ac);border-radius:14px;background:var(--in);margin:8px 0}
 .bc-vs-spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(37,99,235,.22);border-top-color:var(--ac);margin:0 auto 10px;animation:bcSpin .75s linear infinite}
+.bc-vs-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:4px;margin:8px 0 10px;position:sticky;top:0;z-index:3}
+.bc-vs-tab{border:0;background:transparent;color:var(--mu);font-size:12px;font-weight:800;padding:8px 4px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:all .15s;white-space:nowrap}
+.bc-vs-tab.on{background:var(--cd);color:var(--ac);box-shadow:0 2px 8px rgba(15,23,42,.1)}
+[data-t=dark] .bc-vs-tab.on{background:#172554;color:#60a5fa}
+.bc-vs-pane{display:none}
+.bc-vs-pane.on{display:block}
+.bc-vs-mbadge{position:absolute;top:6px;left:6px;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:.2px;backdrop-filter:blur(6px)}
+.bc-vs-mbadge.exact{background:rgba(22,163,74,.92);color:#fff}
+.bc-vs-mbadge.close{background:rgba(2,132,199,.92);color:#fff}
+.bc-vs-mbadge.similar{background:rgba(15,23,42,.78);color:#e2e8f0}
+.bc-vs-reason{background:rgba(2,132,199,.09);border-left:3px solid #0284c7;border-radius:8px;padding:8px 10px;margin:6px 0 8px;font-size:12px;line-height:1.45;color:var(--tx)}
+[data-t=dark] .bc-vs-reason{background:rgba(14,165,233,.14);border-left-color:#38bdf8}
+.bc-vs-seemore{width:100%;margin:9px 0 4px;padding:10px 12px;border-radius:11px;border:1.5px solid var(--ac);background:rgba(37,99,235,.07);color:var(--ac);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:all .14s}
+.bc-vs-seemore:active{transform:scale(.98)}
+.bc-vs-alts{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.bc-vs-alt{background:var(--in);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.bc-vs-alt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;color:var(--tx)}
+.bc-vs-alt-pct{font-size:11px;font-weight:800;color:var(--ac);flex:none}
+.bc-vs-alt-diff{font-size:11.5px;color:var(--mu);line-height:1.35}
+.bc-vs-flt{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 9px}
+.bc-vs-fbtn{border:1px solid var(--bd);background:var(--in);color:var(--mu);font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:8px;cursor:pointer}
+.bc-vs-fbtn.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.bc-vs-ai-box{display:flex;flex-direction:column;gap:8px}
+.bc-vs-ai-chips{display:flex;gap:6px;flex-wrap:wrap}
+.bc-vs-ai-chip{border:1px solid var(--ac);background:rgba(37,99,235,.07);color:var(--ac);border-radius:9px;padding:6px 9px;font-size:11.5px;font-weight:700;cursor:pointer;text-align:left;line-height:1.3}
+.bc-vs-ai-chip:active{transform:scale(.97)}
+.bc-vs-ai-log{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding:2px 0}
+.bc-vs-ai-msg{border-radius:11px;padding:9px 11px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.bc-vs-ai-msg.u{align-self:flex-end;background:var(--ac);color:#fff;max-width:86%}
+.bc-vs-ai-msg.a{align-self:flex-start;background:var(--in);border:1px solid var(--bd);color:var(--tx);max-width:96%}
+.bc-vs-ai-form{display:flex;gap:6px;align-items:center;margin-top:2px}
+.bc-vs-ai-form input{flex:1;margin:0;padding:9px 11px;font-size:13px;border-radius:10px}
+.bc-vs-ai-form button{flex:none;padding:9px 13px;border-radius:10px;font-weight:800;font-size:12.5px}
+.bc-vs-conf{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:7px;font-size:11px;font-weight:800}
+.bc-vs-conf.exact{background:#dcfce7;color:#166534}
+.bc-vs-conf.close{background:#dbeafe;color:#1e40af}
+.bc-vs-conf.similar{background:#fef3c7;color:#92400e}
+[data-t=dark] .bc-vs-conf.exact{background:#052e16;color:#86efac}
+[data-t=dark] .bc-vs-conf.close{background:#172554;color:#93c5fd}
+[data-t=dark] .bc-vs-conf.similar{background:#451a03;color:#fde68a}
 @keyframes bcSpin{to{transform:rotate(360deg)}}</style><script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="/_aistudio-iframe.js?v=29045eb3"></script></head><body>
 <div id="spl" title="Tap to continue"><div class="spl-wrap"><div class="spl-vid-stage"><img id="sl" class="spl-fb-img" alt="Business Controller"></div></div><div id="spl-from" class="spl-from-wrap"><span id="spl-from-lbl" class="spl-from-lbl">from</span><div class="spl-from-row"><img id="spl-from-img" class="spl-from-img" src="https://i.postimg.cc/yxsvRXRd/Adyan_official_logo_.png" alt="" onerror="this.style.display='none'"><span id="spl-from-nm" class="spl-from-nm">Adyan</span></div></div></div>
 <aside class="side" id="sd"></aside><div class="top"><button id="mn">☰</button><img id="top-lg" class="top-logo" alt="BC" title="Dashboard"><span id="tt"></span><div id="fb-bar"><button type="button" id="fb-btn" title="Cloud Sync &amp; Account"><span class="fb-dot" id="fb-dot"></span><span class="fb-lbl" id="fb-lbl">Local</span></button></div><div id="clk"><b id="ck1"></b><small><em id="ckf"></em><em id="cks"></em></small></div><button id="bl" type="button" aria-label="Notifications">🔔<i id="bb" hidden></i></button></div><main id="main"><div id="bc-banners"></div></main>
@@ -887,7 +927,7 @@ function findProductByCode(code){
 }
 const BC_SCAN_HIST_KEY='bc_scan_hist_v1';
 function bcScanHist(){try{const a=JSON.parse(localStorage.getItem(BC_SCAN_HIST_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&(x.code||x.kind==='visual')):[]}catch{return[]}}
-function bcScanSaveHist(rec){try{const idKey=rec.kind==='visual'?('vis:'+(rec.title||'')):String(rec.code||'');const prev=bcScanHist().filter(x=>(x.kind==='visual'?('vis:'+(x.title||'')):String(x.code||''))!==idKey);const item=rec.kind==='visual'?{kind:'visual',title:String(rec.title||''),subtitle:String(rec.subtitle||''),category:String(rec.category||''),brand:String(rec.brand||''),model:String(rec.model||''),priceEstimate:String(rec.priceEstimate||''),summary:String(rec.summary||'').slice(0,500),detectedText:String(rec.detectedText||'').slice(0,400),specs:Array.isArray(rec.specs)?rec.specs.slice(0,8):[],highlights:Array.isArray(rec.highlights)?rec.highlights.slice(0,5):[],visualMatches:Array.isArray(rec.visualMatches)?rec.visualMatches.slice(0,6):[],code:String(rec.title||'Visual Scan'),format:'visual',engine:'BC Smart Vision',at:new Date().toISOString()}:{kind:'code',code:String(rec.code||''),format:String(rec.format||''),engine:String(rec.engine||'BC Vision Engine'),at:new Date().toISOString()};prev.unshift(item);localStorage.setItem(BC_SCAN_HIST_KEY,JSON.stringify(prev.slice(0,30)))}catch{}}
+function bcScanSaveHist(rec){try{const idKey=rec.kind==='visual'?('vis:'+(rec.title||'')):String(rec.code||'');const prev=bcScanHist().filter(x=>(x.kind==='visual'?('vis:'+(x.title||'')):String(x.code||''))!==idKey);const item=rec.kind==='visual'?{kind:'visual',title:String(rec.title||''),subtitle:String(rec.subtitle||''),category:String(rec.category||''),brand:String(rec.brand||''),model:String(rec.model||''),confidence:Number(rec.confidence||0),matchType:String(rec.matchType||'close'),matchReason:String(rec.matchReason||'').slice(0,260),visualSignature:String(rec.visualSignature||'').slice(0,260),engineLabel:String(rec.engineLabel||'BC Visual Lens'),priceEstimate:String(rec.priceEstimate||''),summary:String(rec.summary||'').slice(0,650),detectedText:String(rec.detectedText||'').slice(0,450),alternativeCandidates:Array.isArray(rec.alternativeCandidates)?rec.alternativeCandidates.slice(0,4):[],aiStarterQuestions:Array.isArray(rec.aiStarterQuestions)?rec.aiStarterQuestions.slice(0,4):[],specs:Array.isArray(rec.specs)?rec.specs.slice(0,8):[],highlights:Array.isArray(rec.highlights)?rec.highlights.slice(0,6):[],visualMatches:Array.isArray(rec.visualMatches)?rec.visualMatches.slice(0,16):[],code:String(rec.title||'Visual Scan'),format:'visual',engine:String(rec.engineLabel||'BC Visual Lens'),at:new Date().toISOString()}:{kind:'code',code:String(rec.code||''),format:String(rec.format||''),engine:String(rec.engine||'BC Vision Engine'),at:new Date().toISOString()};prev.unshift(item);localStorage.setItem(BC_SCAN_HIST_KEY,JSON.stringify(prev.slice(0,30)))}catch{}}
 function bcScanClassify(code,fmt=''){
   if(fmt==='visual')return{kind:'visual',lbl:'Visual Scan',bn:'ভিজ্যুয়াল স্ক্যান',ic:'📸'};
   const v=String(code||'').trim();
@@ -1044,21 +1084,42 @@ function _bcCheckScannerOnline(){
   return true;
 }
 function _bcCanvasToVisualData(source){
-  const maxSide=768;
+  const maxSide=896;
   const sw=source.videoWidth||source.naturalWidth||source.width||640;
   const sh=source.videoHeight||source.naturalHeight||source.height||480;
   const scale=Math.min(1,maxSide/Math.max(sw,sh,1));
-  const dw=Math.max(160,Math.round(sw*scale)),dh=Math.max(120,Math.round(sh*scale));
+  const dw=Math.max(180,Math.round(sw*scale)),dh=Math.max(135,Math.round(sh*scale));
   const cv=document.createElement('canvas');cv.width=dw;cv.height=dh;
   const cx=cv.getContext('2d');
   cx.fillStyle='#ffffff';cx.fillRect(0,0,dw,dh);
   cx.drawImage(source,0,0,dw,dh);
-  const dataUrl=cv.toDataURL('image/jpeg',0.76);
+  const dataUrl=cv.toDataURL('image/jpeg',0.82);
   const base64=dataUrl.split(',')[1]||'';
   return{dataUrl,mimeType:'image/jpeg',base64};
 }
 function _bcScanVisualEndpoints(){
   return bcAiApiEndpoints().map(u=>u.replace(/\/api\/bc-ai\/chat$/i,'/api/bc-scan/visual'));
+}
+function _bcScanAiModeEndpoints(){
+  return bcAiApiEndpoints().map(u=>u.replace(/\/api\/bc-ai\/chat$/i,'/api/bc-scan/ai-mode'));
+}
+async function _bcCallScanAiMode(itemContext,question,history){
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return{ok:false,code:'OFFLINE'};
+  const eps=_bcScanAiModeEndpoints();
+  if(!eps.length)return{ok:false,code:'NO_SERVER'};
+  const bn=!!(S&&S.set&&S.set.lang==='bn');
+  const payload=JSON.stringify({itemContext,question:String(question||'').slice(0,550),history:Array.isArray(history)?history.slice(-6):[],lang:bn?'bn':'en'});
+  for(const ep of eps){
+    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),12000):null;
+    try{
+      const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
+      const res=await fetch(ep,{method:'POST',mode:isCross?'cors':'same-origin',credentials:isCross?'omit':'same-origin',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl?ctrl.signal:undefined});
+      const data=await res.json().catch(()=>null);
+      if(res.ok&&data&&data.ok&&data.answer)return{ok:true,answer:String(data.answer)};
+    }catch{}finally{if(timer)clearTimeout(timer)}
+  }
+  return{ok:false,code:'UNAVAILABLE'};
 }
 async function _bcCallVisualScan(base64,mimeType,codeHint,onProgress){
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return{ok:false,code:'OFFLINE'};
@@ -1136,6 +1197,23 @@ function _bcOpenMatchCardModal(card){
   if(goBtn&&safeUrl)goBtn.onclick=()=>{const a=document.createElement('a');a.href=safeUrl;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove()};
   document.body.append(ov);if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard();
 }
+function _bcRenderVisualCard(m,idx,bn){
+  const imgU=_bcSafeHttpsUrl(m.image);
+  const mt=m.matchType==='exact'?'exact':m.matchType==='close'?'close':'similar';
+  const mtLbl=mt==='exact'?(bn?'হুবহু':'Exact'):mt==='close'?(bn?'কাছাকাছি':'Close'):(bn?'সাদৃশ্য':'Similar');
+  return`<button type="button" class="bc-vs-card" data-vm-idx="${idx}" data-vm-mt="${mt}">
+    <div class="bc-vs-cimg${imgU?'':' no-img'}">
+      ${imgU?`<img src="${esc(imgU)}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.parentElement.classList.add('no-img')">`:''}
+      <span class="bc-vs-mbadge ${mt}">${mtLbl}${m.matchScore?` ${Number(m.matchScore)}%`:''}</span>
+      <div class="bc-vs-cimg-fb"><span style="font-size:22px">🖼️</span><span>${esc(m.domain||'Match')}</span></div>
+    </div>
+    <div class="bc-vs-cbody">
+      <span class="bc-vs-cdom">🌐 ${esc(m.domain||'')}</span>
+      <span class="bc-vs-cttl">${esc(m.title||'')}</span>
+      ${m.price?`<span class="bc-vs-cpr">${esc(m.price)}</span>`:''}
+    </div>
+  </button>`;
+}
 function showVisualScanResultModal(res,thumbUrl,opts={}){
   const bn=!!(S&&S.set&&S.set.lang==='bn');
   if(!opts.fromHistory)bcScanSaveHist({...res,kind:'visual'});
@@ -1143,63 +1221,161 @@ function showVisualScanResultModal(res,thumbUrl,opts={}){
   const ov=document.createElement('div');ov.className='ov';ov.dataset.vs='1';ov.style.zIndex='80';
   const shopMatches=_bcFindShopProductMatches(res);
   const matches=Array.isArray(res.visualMatches)?res.visualMatches:[];
+  const topMatches=matches.slice(0,4);
   const specs=Array.isArray(res.specs)?res.specs:[];
   const highlights=Array.isArray(res.highlights)?res.highlights:[];
+  const alts=Array.isArray(res.alternativeCandidates)?res.alternativeCandidates:[];
+  const conf=Number(res.confidence)||0;
+  const mt=res.matchType==='exact'?'exact':res.matchType==='close'?'close':'similar';
+  const mtText=mt==='exact'?(bn?'হুবহু মিল':'Exact Match'):mt==='close'?(bn?'কাছাকাছি মিল':'Close Match'):(bn?'সাদৃশ্যপূর্ণ':'Similar Match');
   const safeThumb=thumbUrl&&thumbUrl.startsWith('data:image/')?thumbUrl:'';
+  const engLbl=String(res.engineLabel||(bn?'বিসি ভিজ্যুয়াল লেন্স':'BC Visual Lens'));
+
   const prodHtml=shopMatches.length?`<div class="bc-vs-hd"><span>🏪 ${bn?'আপনার দোকানের সাথে মিলেছে':'Matched in Your Shop'}</span></div>`+shopMatches.map(p=>`<div class="rw" style="margin:4px 0;border-color:var(--ac)" data-vs-pid="${esc(p.id)}">${pimg(p)}<div class="mid"><b>${esc(p.name)}</b><small>${[p.brand,p.model,p.sku?'SKU: '+p.sku:''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="rt">${fm(p.sale)}<br><small style="color:${p.stock>0?'#16a34a':'#dc2626'}">${T('In Stock')}: ${p.stock}</small></div></div>`).join(''):'';
-  const matchesHtml=matches.length?`<div class="bc-vs-hd"><span>🖼️ ${bn?'মিল পাওয়া ছবি ও তথ্য':'Visual Matches & Web Results'}</span><small>${matches.length}</small></div><div class="bc-vs-matches">${matches.map((m,idx)=>{
-    const imgU=_bcSafeHttpsUrl(m.image);
-    return`<button type="button" class="bc-vs-card" data-vm-idx="${idx}">
-      <div class="bc-vs-cimg${imgU?'':' no-img'}">
-        ${imgU?`<img src="${esc(imgU)}" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.parentElement.classList.add('no-img')">`:''}
-        <div class="bc-vs-cimg-fb"><span style="font-size:22px">🖼️</span><span>${esc(m.domain||'Match')}</span></div>
-      </div>
-      <div class="bc-vs-cbody">
-        <span class="bc-vs-cdom">🌐 ${esc(m.domain||'')}</span>
-        <span class="bc-vs-cttl">${esc(m.title||'')}</span>
-        ${m.price?`<span class="bc-vs-cpr">${esc(m.price)}</span>`:''}
-      </div>
-    </button>`;
-  }).join('')}</div>`:'';
+
+  const topGridHtml=topMatches.length?`<div class="bc-vs-hd"><span>🖼️ ${bn?'সেরা মিল পাওয়া ছবি':'Top Visual Matches'}</span><small>${topMatches.length}/${matches.length}</small></div><div class="bc-vs-matches">${topMatches.map((m,i)=>_bcRenderVisualCard(m,i,bn)).join('')}</div>${matches.length>4?`<button type="button" class="bc-vs-seemore" id="vs-see-more">🔎 ${bn?`আরও দেখুন (${matches.length}টি ছবিসহ ফলাফল)`:`See More (${matches.length} Visual Matches)`} ›</button>`:''}`:'';
+
+  const altHtml=alts.length?`<div class="bc-vs-hd"><span>🧭 ${bn?'কাছাকাছি সম্ভাব্য অন্যান্য মডেল':'Possible Look-Alike Models'}</span></div><div class="bc-vs-alts">${alts.map(a=>`<div class="bc-vs-alt"><div class="bc-vs-alt-top"><span>${esc(a.title||'')}</span><span class="bc-vs-alt-pct">${Number(a.confidence||0)}%</span></div>${a.difference?`<div class="bc-vs-alt-diff">${esc(a.difference)}</div>`:''}</div>`).join('')}</div>`:'';
+
   const specsHtml=specs.length?`<div class="bc-vs-hd"><span>📋 ${bn?'স্পেসিফিকেশন ও বিবরণ':'Details & Specs'}</span></div><div class="bc-vs-specs">${specs.map(s=>`<div class="bc-vs-spec"><small>${esc(s.label)}</small><b>${esc(s.value)}</b></div>`).join('')}</div>`:'';
   const hlHtml=highlights.length?`<ul class="bc-vs-hl">${highlights.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>`:'';
   const ocrHtml=res.detectedText?`<div class="bc-vs-hd"><span>🔤 ${bn?'ছবিতে শনাক্ত হওয়া লেখা':'Detected Text'}</span><button type="button" class="b2" id="vs-cp-ocr" style="padding:2px 8px;font-size:11px">📋 ${bn?'কপি':'Copy'}</button></div><div class="bc-sc-resbox" style="font-size:12.5px;word-break:break-word">${esc(res.detectedText)}</div>`:'';
-  ov.innerHTML=`<div class="md" style="max-width:500px">
-    <div class="md-hd"><h3>📷 ${bn?'বিসি ভিজ্যুয়াল স্ক্যান ফলাফল':'BC Visual Scan Result'}</h3><button type="button" class="md-x" data-vs-x aria-label="${esc(T('Close'))}">✕</button></div>
+
+  const exactCnt=matches.filter(m=>m.matchType==='exact').length;
+  const closeCnt=matches.filter(m=>m.matchType==='close').length;
+  const allGalleryHtml=matches.length?`<div class="bc-vs-flt">
+    <button type="button" class="bc-vs-fbtn on" data-vf="all">${bn?'সব':'All'} (${matches.length})</button>
+    ${exactCnt?`<button type="button" class="bc-vs-fbtn" data-vf="exact">🎯 ${bn?'হুবহু মিল':'Exact'} (${exactCnt})</button>`:''}
+    ${closeCnt?`<button type="button" class="bc-vs-fbtn" data-vf="close">≈ ${bn?'কাছাকাছি':'Close'} (${closeCnt})</button>`:''}
+  </div><div class="bc-vs-matches" id="vs-all-grid">${matches.map((m,i)=>_bcRenderVisualCard(m,i,bn)).join('')}</div>`:`<div class="bc-vs-sum">${bn?'আরও ছবির মিল পাওয়া যায়নি। স্পষ্ট ও কাছ থেকে ছবি তুলে আবার চেষ্টা করুন।':'No additional visual matches found. Try scanning a clearer close-up photo.'}</div>`;
+
+  const starterChips=(Array.isArray(res.aiStarterQuestions)&&res.aiStarterQuestions.length?res.aiStarterQuestions:(bn
+    ?['বাংলাদেশে এর আনুমানিক দাম কত?','আসল ও নকল চেনার উপায় কী?','মিল পাওয়া পার্টস বা কভার কোনগুলো?','বিস্তারিত স্পেসিফিকেশন বলো']
+    :['Estimated price in Bangladesh?','How to check original vs fake?','Compatible parts or accessories?','Give full specifications']
+  )).slice(0,4);
+
+  ov.innerHTML=`<div class="md" style="max-width:520px">
+    <div class="md-hd"><h3>📷 ${bn?'বিসি ভিজ্যুয়াল লেন্স':'BC Visual Lens'}</h3><button type="button" class="md-x" data-vs-x aria-label="${esc(T('Close'))}">✕</button></div>
     <div class="bc-vs-hero">
       ${safeThumb?`<img class="bc-vs-thumb" src="${safeThumb}" alt="">`:`<div class="bc-vs-thumb" style="display:grid;place-items:center;font-size:28px;color:#fff">📸</div>`}
       <div class="bc-vs-meta">
         <div class="bc-sc-tags" style="margin-bottom:4px">
+          <span class="bc-vs-conf ${mt}">${mt==='exact'?'🎯':mt==='close'?'≈':'🔍'} ${conf?`${conf}% `:''}${mtText}</span>
           ${res.category?`<span class="bc-sc-tag">🏷️ ${esc(res.category)}</span>`:''}
-          <span class="bc-sc-tag" style="background:#dcfce7;color:#166534">⚡ ${bn?'বিসি স্মার্ট ভিশন':'BC Smart Vision'}</span>
         </div>
         <h4 class="bc-vs-title">${esc(res.title||'')}</h4>
         ${(res.subtitle||res.brand||res.model)?`<div class="bc-vs-sub">${esc(res.subtitle||[res.brand,res.model].filter(Boolean).join(' · '))}</div>`:''}
         ${res.priceEstimate?`<span class="bc-vs-price">💰 ${esc(res.priceEstimate)}</span>`:''}
       </div>
     </div>
-    ${res.summary?`<div class="bc-vs-sum">${esc(res.summary)}</div>`:''}
-    ${matchesHtml}
-    ${prodHtml}
-    ${specsHtml}
-    ${hlHtml}
-    ${ocrHtml}
-    <div class="bc-sc-grid">
-      ${permOk('prod')?`<button type="button" class="b1" id="vs-add-prod">➕ ${bn?'নতুন পণ্য হিসেবে যোগ':'Add as Product'}</button>`:''}
-      <button type="button" class="b2" id="vs-cp-sum">📋 ${bn?'তথ্য কপি করুন':'Copy Details'}</button>
+    <div class="bc-vs-tabs" role="tablist">
+      <button type="button" class="bc-vs-tab on" data-vtab="all">✨ ${bn?'সব মিল':'All'}</button>
+      <button type="button" class="bc-vs-tab" data-vtab="gallery">🖼️ ${bn?`ছবিসহ (${matches.length})`:`Matches (${matches.length})`}</button>
+      <button type="button" class="bc-vs-tab" data-vtab="ai">🤖 ${bn?'AI মোড':'AI Mode'}</button>
+    </div>
+    <div class="bc-vs-pane on" data-vpane="all">
+      ${res.matchReason?`<div class="bc-vs-reason"><b>${bn?'কেন এটি মিলেছে:':'Why it matched:'}</b> ${esc(res.matchReason)}</div>`:''}
+      ${topGridHtml}
+      ${altHtml}
+      ${res.summary?`<div class="bc-vs-sum">${esc(res.summary)}</div>`:''}
+      ${prodHtml}
+      ${specsHtml}
+      ${hlHtml}
+      ${ocrHtml}
+    </div>
+    <div class="bc-vs-pane" data-vpane="gallery">
+      ${allGalleryHtml}
+    </div>
+    <div class="bc-vs-pane" data-vpane="ai">
+      <div class="bc-vs-ai-box">
+        <div class="bc-vs-sum" style="margin:0">
+          <b>✨ ${bn?'বিসি AI মোড':'BC AI Mode'}</b> · <small style="color:var(--mu)">${esc(engLbl)}</small>
+          <div style="margin-top:4px">${esc(res.summary||(bn?'এই ছবি সম্পর্কে যেকোনো প্রশ্ন নিচে লিখুন বা ট্যাপ করুন।':'Ask anything about this scanned item below.'))}</div>
+        </div>
+        <div class="bc-vs-ai-chips">${starterChips.map(q=>`<button type="button" class="bc-vs-ai-chip" data-ai-q="${esc(q)}">💬 ${esc(q)}</button>`).join('')}</div>
+        <div class="bc-vs-ai-log" id="vs-ai-log"></div>
+        <form class="bc-vs-ai-form" id="vs-ai-form">
+          <input type="text" id="vs-ai-inp" placeholder="${bn?'এই জিনিসটি সম্পর্কে প্রশ্ন করুন…':'Ask about this item…'}" autocomplete="off">
+          <button type="submit" class="b1" id="vs-ai-send">${bn?'পাঠান':'Ask'}</button>
+        </form>
+      </div>
+    </div>
+    <div class="bc-sc-grid" style="margin-top:12px">
+      ${permOk('prod')?`<button type="button" class="b1" id="vs-add-prod">➕ ${bn?'নতুন পণ্য যোগ':'Add as Product'}</button>`:''}
+      <button type="button" class="b2" id="vs-cp-sum">📋 ${bn?'তথ্য কপি':'Copy Details'}</button>
       <button type="button" class="b1" id="vs-again" style="grid-column:1/-1">📷 ${bn?'আবার স্ক্যান করুন':'Scan Something Else'}</button>
     </div>
   </div>`;
+
   const close=()=>{ov.remove();if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20)};
   ov.querySelectorAll('[data-vs-x]').forEach(b=>b.onclick=close);
   ov.onclick=e=>{if(e.target===ov)close()};
-  ov.querySelectorAll('[data-vm-idx]').forEach(btn=>{btn.onclick=()=>{const card=matches[Number(btn.dataset.vmIdx)];if(card)_bcOpenMatchCardModal(card)}});
+
+  const switchTab=(tabName)=>{
+    ov.querySelectorAll('[data-vtab]').forEach(t=>t.classList.toggle('on',t.dataset.vtab===tabName));
+    ov.querySelectorAll('[data-vpane]').forEach(p=>p.classList.toggle('on',p.dataset.vpane===tabName));
+  };
+  ov.querySelectorAll('[data-vtab]').forEach(t=>{t.onclick=()=>switchTab(t.dataset.vtab)});
+  const seeMore=ov.querySelector('#vs-see-more');
+  if(seeMore)seeMore.onclick=()=>{switchTab('gallery');const md=ov.querySelector('.md');if(md)md.scrollTop=0};
+
+  const bindCardClicks=(root)=>{
+    root.querySelectorAll('[data-vm-idx]').forEach(btn=>{btn.onclick=()=>{const card=matches[Number(btn.dataset.vmIdx)];if(card)_bcOpenMatchCardModal(card)}});
+  };
+  bindCardClicks(ov);
+
+  ov.querySelectorAll('[data-vf]').forEach(btn=>{
+    btn.onclick=()=>{
+      const flt=btn.dataset.vf;
+      ov.querySelectorAll('[data-vf]').forEach(b=>b.classList.toggle('on',b===btn));
+      const grid=ov.querySelector('#vs-all-grid');
+      if(!grid)return;
+      grid.querySelectorAll('[data-vm-mt]').forEach(c=>{
+        c.style.display=(flt==='all'||c.dataset.vmMt===flt)?'':'none';
+      });
+    };
+  });
+
+  // Interactive AI Mode logic scoped to the scanned item
+  const aiHistory=[];
+  const aiLog=ov.querySelector('#vs-ai-log');
+  const aiForm=ov.querySelector('#vs-ai-form');
+  const aiInp=ov.querySelector('#vs-ai-inp');
+  const aiSend=ov.querySelector('#vs-ai-send');
+  const itemCtx={title:res.title||'',brand:res.brand||'',model:res.model||'',category:res.category||'',priceEstimate:res.priceEstimate||'',matchReason:res.matchReason||'',summary:res.summary||'',detectedText:res.detectedText||''};
+  let aiBusy=false;
+  const askAiMode=async(qText)=>{
+    const q=String(qText||'').trim();if(!q||aiBusy)return;
+    if(!_bcCheckScannerOnline())return;
+    aiBusy=true;if(aiSend)aiSend.disabled=true;
+    const uDiv=document.createElement('div');uDiv.className='bc-vs-ai-msg u';uDiv.textContent=q;aiLog.append(uDiv);
+    const lDiv=document.createElement('div');lDiv.className='bc-vs-ai-msg a';lDiv.textContent=bn?'উত্তর তৈরি হচ্ছে…':'Thinking…';aiLog.append(lDiv);
+    aiLog.scrollTop=aiLog.scrollHeight;
+    aiHistory.push({role:'user',text:q});
+    try{
+      const r=await _bcCallScanAiMode(itemCtx,q,aiHistory.slice(0,-1));
+      if(r&&r.ok){
+        lDiv.textContent=r.answer;
+        aiHistory.push({role:'assistant',text:r.answer});
+      }else if(r&&r.code==='OFFLINE'){
+        lDiv.remove();_bcShowOfflineAlert();
+      }else{
+        lDiv.textContent=bn?'দুঃখিত, এই মুহূর্তে উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।':'Could not answer right now. Please try again.';
+      }
+    }finally{
+      aiBusy=false;if(aiSend)aiSend.disabled=false;
+      aiLog.scrollTop=aiLog.scrollHeight;
+    }
+  };
+  ov.querySelectorAll('[data-ai-q]').forEach(chip=>{chip.onclick=()=>askAiMode(chip.dataset.aiQ)});
+  if(aiForm)aiForm.onsubmit=e=>{e.preventDefault();const val=aiInp?aiInp.value:'';if(aiInp)aiInp.value='';askAiMode(val)};
+
   ov.querySelectorAll('[data-vs-pid]').forEach(row=>{row.onclick=()=>{const pid=row.dataset.vsPid;close();if(pid)editProd(pid)}});
   const cpOcr=ov.querySelector('#vs-cp-ocr');
   if(cpOcr)cpOcr.onclick=async()=>{if(await msgCopyStr(res.detectedText))toast(bn?'কপি হয়েছে':'Copied')};
   const cpSum=ov.querySelector('#vs-cp-sum');
   if(cpSum)cpSum.onclick=async()=>{
-    const txt=[res.title,res.subtitle,res.priceEstimate,res.summary,res.detectedText].filter(Boolean).join('\n\n');
+    const txt=[res.title,res.subtitle,res.priceEstimate,res.matchReason,res.summary,res.detectedText].filter(Boolean).join('\n\n');
     if(await msgCopyStr(txt))toast(bn?'কপি হয়েছে':'Copied');
   };
   const addP=ov.querySelector('#vs-add-prod');
