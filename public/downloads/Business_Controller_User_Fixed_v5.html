@@ -56,6 +56,7 @@ select option{background:var(--cd);color:var(--tx)}
 [data-t=dark] input,[data-t=dark] select,[data-t=dark] textarea{border-color:#2b478f;background:#0a1a42;color:#f1f5f9}
 [data-t=dark] select option{background:#0f2250;color:#f1f5f9}
 textarea{min-height:60px}label{display:block;margin:8px 0;font-weight:600;font-size:13px;color:var(--mu)}
+input,textarea,[contenteditable="true"],.bc-note-user,.bc-note-full,.bc-note-prv,.bc-note-ttl,.bc-msg-user,.bc-msg-prv,.bc-ai-user,.bc-ai-body,.bc-ai-ubub,.bc-ai-pre,.bc-vs-card,.bc-vs-res,.bc-vs-ai-log,.md p,.md td,.md th,.md small,.md li,.card p,.card b,.card small,.rw .mid b,.rw .mid small,pre,code,td,th{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button{font:inherit;cursor:pointer}.b1,.b2,.b3{border:0;border-radius:10px;padding:9px 14px;font-weight:600}.b1{background:var(--ac);color:#fff}.b2{background:var(--in);color:var(--tx);border:1px solid var(--bd)}.b3{background:#dc2626;color:#fff}
 [data-t=dark] .b2{background:#152c63;border-color:#2b478f;color:#eef4ff}
 button:disabled{opacity:.5}
@@ -638,15 +639,17 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 @media(max-width:640px){.bc-ai-wrap{height:calc(100dvh - 80px);border-radius:10px}.bc-ai-hd{padding:0 12px;height:54px}.bc-ai-hd-sub{display:none}.bc-ai-msgs{padding:16px 12px 12px;gap:18px}.bc-ai-hero-grid{grid-template-columns:1fr}.bc-ai-dock{padding:8px 12px 10px}.bc-ai-ubub{max-width:86%}.bc-ai-stat{border-right:0}}
 @media(prefers-reduced-motion:reduce){.bc-ai-row,.bc-ai-think i{animation:none!important}}
 /* Pro Multi-Engine Scanner UI */
-.bc-sc-box{aspect-ratio:4/3;background:#040b18;border:1.5px solid #2b478f;box-shadow:0 10px 26px rgba(2,6,23,.35)}
-.bc-sc-vid{transition:transform .2s ease;transform-origin:center center}
+.bc-sc-box{position:relative;border-radius:16px;overflow:hidden;background:#040b18;border:1.5px solid #2b478f;aspect-ratio:9/16;width:100%;max-width:300px;max-height:58vh;margin:4px auto 8px;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(2,6,23,.4)}
+.bc-sc-vid{width:100%;height:100%;object-fit:cover;display:block;background:#040b18;opacity:0;transition:opacity .16s ease,transform .2s ease;transform-origin:center center}
+.bc-sc-vid.ready{opacity:1}
+.bc-sc-vid::-webkit-media-controls,.bc-sc-vid::-webkit-media-controls-overlay-play-button,.bc-sc-vid::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none!important;opacity:0!important;pointer-events:none!important}
 .bc-sc-hud{position:absolute;top:9px;left:9px;right:9px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
 .bc-sc-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(4,12,28,.72);border:1px solid rgba(56,189,248,.4);color:#e0f2fe;font-size:11px;font-weight:700;backdrop-filter:blur(6px)}
 .bc-sc-hud-acts{display:inline-flex;gap:6px;pointer-events:auto}
 .bc-sc-ico{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.26);background:rgba(4,12,28,.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;padding:0;cursor:pointer;backdrop-filter:blur(6px)}
 .bc-sc-ico.on{background:#0284c7;border-color:#7dd3fc}
-.bc-sc-frame{inset:16% 11%;border:2px solid rgba(56,189,248,.85);border-radius:14px;box-shadow:0 0 0 9999px rgba(4,12,28,.48)}
-.bc-sc-frame.hit{border-color:#22c55e;box-shadow:0 0 0 9999px rgba(4,12,28,.36),inset 0 0 24px rgba(34,197,94,.45)}
+.bc-sc-frame{inset:20% 10%;border:2px solid rgba(56,189,248,.88);border-radius:16px;box-shadow:0 0 0 9999px rgba(4,12,28,.45)}
+.bc-sc-frame.hit{border-color:#22c55e;box-shadow:0 0 0 9999px rgba(4,12,28,.34),inset 0 0 24px rgba(34,197,94,.45)}
 .bc-sc-zm{display:flex;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--in);border:1px solid var(--bd);font-size:12px;font-weight:700;color:var(--mu)}
 .bc-sc-zm input{flex:1;margin:0;padding:0;border:0;background:transparent;accent-color:var(--ac)}
 .bc-scan-hero{background:linear-gradient(135deg,#061a44 0%,#0b3b75 58%,#0284c7 100%);color:#fff;border-radius:18px;padding:18px 16px;margin-bottom:12px;box-shadow:0 12px 28px -10px rgba(2,132,199,.45);display:flex;flex-direction:column;gap:12px}
@@ -677,12 +680,13 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 [data-t=dark] .bc-vs-price{background:#052e16;color:#86efac}
 .bc-vs-sum{font-size:13px;line-height:1.55;color:var(--tx);background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:8px 0}
 .bc-vs-hd{font-size:12.5px;font-weight:800;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;margin:11px 0 6px;display:flex;align-items:center;justify-content:space-between}
-.bc-vs-matches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.bc-vs-card{border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--cd);display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0;transition:transform .14s,border-color .14s}
+.bc-vs-matches{display:block;column-count:2;column-gap:8px;width:100%}
+.bc-vs-card{border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--cd);display:inline-block;width:100%;break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 8px;vertical-align:top;cursor:pointer;text-align:left;padding:0;transition:transform .14s,border-color .14s}
 .bc-vs-card:hover{border-color:var(--ac);transform:translateY(-1px)}
-.bc-vs-cimg{width:100%;aspect-ratio:4/3;background:linear-gradient(135deg,#0d2554,#071430);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-.bc-vs-cimg img{width:100%;height:100%;object-fit:cover;display:block}
-.bc-vs-cimg-fb{display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;color:#93c5fd;font-size:11px;font-weight:700}
+.bc-vs-cimg{width:100%;height:auto;min-height:76px;background:#ffffff;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+[data-t=dark] .bc-vs-cimg{background:#0f172a}
+.bc-vs-cimg img{width:100%;height:auto;max-height:320px;object-fit:contain;display:block}
+.bc-vs-cimg-fb{display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px 8px;text-align:center;color:var(--ac);font-size:11px;font-weight:700}
 .bc-vs-cimg.no-img .bc-vs-cimg-fb{display:flex}
 .bc-vs-cimg.no-img img{display:none}
 .bc-vs-cbody{padding:7px 8px;display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -825,8 +829,8 @@ function toast(m,e){let msg=String(m??'');try{if(S&&S.set&&S.set.lang=='bn'&&typ
 function modal(title,body,ok,lbl){document.querySelectorAll('.ov[data-v]').forEach(x=>x.remove());const m=document.createElement('div');m.className='ov';m.dataset.v=1;m.innerHTML=`<form class="md"><div class="md-hd"><h3>${esc(T(title))}</h3><button type="button" class="md-x" data-x-top aria-label="${esc(T('Close'))}" title="${esc(T('Close'))}">✕</button></div>${body}<div class="ac"><button type="button" class="b2" data-x>${T(ok?'Cancel':'Close')}</button>${ok?`<button class="b1">${T(lbl||'Save')}</button>`:''}</div></form>`;const f=m.firstChild;const closeFn=()=>{m.remove();if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20)};m.querySelector('[data-x]').onclick=closeFn;m.querySelector('[data-x-top]').onclick=()=>{const bx=m.querySelector('[data-x]');if(bx&&bx.onclick&&bx.onclick!==closeFn)bx.onclick();else closeFn()};
 f.onsubmit=async e=>{e.preventDefault();if(f.busy||!ok)return;f.busy=1;const bs=f.querySelectorAll('.b1');bs.forEach(b=>b.disabled=1);const errEl=f.querySelector('[data-modal-err]');if(errEl){errEl.hidden=true;errEl.textContent=''}try{if(await ok(f,new FormData(f))!==false){m.remove();if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20)}}catch(x){const rawMsg=String((x&&x.message)||x||'Error');toast(rawMsg,1);if(errEl&&errEl.isConnected){let uiMsg=rawMsg;try{if(S&&S.set&&S.set.lang=='bn'&&typeof trStr==='function'){UD=udSet();uiMsg=trStr(rawMsg)}}catch{}errEl.textContent=uiMsg;errEl.hidden=false}}f.busy=0;bs.forEach(b=>b.disabled=0)};document.body.append(m);if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard();return f}
 function uiConfirm(title,msg,okText='Confirm',cancelText='Cancel',danger=false){return new Promise(res=>{document.querySelectorAll('.ov[data-ui-dlg]').forEach(x=>x.remove());const ov=document.createElement('div');ov.className='ov';ov.dataset.uiDlg=1;ov.style.zIndex='70';ov.innerHTML=`<div class="md" style="max-width:420px"><h3 style="margin-top:0">${esc(T(title))}</h3><p style="margin:6px 0 12px;white-space:pre-line;line-height:1.5">${esc(msg)}</p><div class="ac"><button type="button" class="b2" data-dlg-no>${esc(T(cancelText))}</button><button type="button" class="${danger?'b3':'b1'}" data-dlg-ok>${esc(T(okText))}</button></div></div>`;const finish=v=>{try{ov.remove()}catch{}if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20);res(v)};ov.querySelector('[data-dlg-no]').onclick=()=>finish(false);ov.querySelector('[data-dlg-ok]').onclick=()=>finish(true);ov.onclick=e=>{if(e.target===ov)finish(false)};document.body.append(ov);if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard()})}
-function uiPrompt(title,msg,placeholder='',okText='Submit',cancelText='Cancel'){return new Promise(res=>{document.querySelectorAll('.ov[data-ui-dlg]').forEach(x=>x.remove());const ov=document.createElement('div');ov.className='ov';ov.dataset.uiDlg=1;ov.style.zIndex='70';ov.innerHTML=`<form class="md" style="max-width:440px"><h3 style="margin-top:0">${esc(T(title))}</h3><p style="margin:6px 0 8px;white-space:pre-line;line-height:1.5">${esc(msg)}</p><input name="val" placeholder="${esc(placeholder)}" autocomplete="off"><div class="ac"><button type="button" class="b2" data-dlg-no>${esc(T(cancelText))}</button><button type="submit" class="b1">${esc(T(okText))}</button></div></form>`;const finish=v=>{try{ov.remove()}catch{}if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20);res(v)};const f=ov.firstChild;ov.querySelector('[data-dlg-no]').onclick=()=>finish(null);f.onsubmit=e=>{e.preventDefault();finish((f.val.value||'').trim())};ov.onclick=e=>{if(e.target===ov)finish(null)};document.body.append(ov);if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard();setTimeout(()=>{try{f.val.focus()}catch{}},40)})}
-function fld([k,l,t,r,o],v){v=v??'';let i;if(t=='select')i=`<select name="${k}">${o.map(x=>{x=Array.isArray(x)?x:[x,x];return`<option value="${esc(x[0])}"${x[0]==v?' selected':''}>${esc(T(x[1]))}</option>`}).join('')}</select>`;else if(t=='area')i=`<textarea name="${k}">${esc(v)}</textarea>`;else i=`<input name="${k}" type="${t||'text'}" value="${esc(v)}"${t=='number'?' step="any" min="0"':''}${o?` list="${o}"`:''}>`;return`<label>${T(l)}${r?' *':''}${i}</label>`}
+function uiPrompt(title,msg,placeholder='',okText='Submit',cancelText='Cancel'){return new Promise(res=>{document.querySelectorAll('.ov[data-ui-dlg]').forEach(x=>x.remove());const ov=document.createElement('div');ov.className='ov';ov.dataset.uiDlg=1;ov.style.zIndex='70';ov.innerHTML=`<form class="md" style="max-width:440px"><h3 style="margin-top:0">${esc(T(title))}</h3><p style="margin:6px 0 8px;white-space:pre-line;line-height:1.5">${esc(msg)}</p><input name="val" placeholder="${esc(placeholder)}" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true"><div class="ac"><button type="button" class="b2" data-dlg-no>${esc(T(cancelText))}</button><button type="submit" class="b1">${esc(T(okText))}</button></div></form>`;const finish=v=>{try{ov.remove()}catch{}if(typeof _bcSyncBackGuard==='function')setTimeout(_bcSyncBackGuard,20);res(v)};const f=ov.firstChild;ov.querySelector('[data-dlg-no]').onclick=()=>finish(null);f.onsubmit=e=>{e.preventDefault();finish((f.val.value||'').trim())};ov.onclick=e=>{if(e.target===ov)finish(null)};document.body.append(ov);if(typeof _bcSyncBackGuard==='function')_bcSyncBackGuard();setTimeout(()=>{try{f.val.focus()}catch{}},40)})}
+function fld([k,l,t,r,o],v){v=v??'';let i;const nat=' autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true"';if(t=='select')i=`<select name="${k}">${o.map(x=>{x=Array.isArray(x)?x:[x,x];return`<option value="${esc(x[0])}"${x[0]==v?' selected':''}>${esc(T(x[1]))}</option>`}).join('')}</select>`;else if(t=='area')i=`<textarea name="${k}"${nat}>${esc(v)}</textarea>`;else{const useNat=(!t||t=='text'||t=='search');i=`<input name="${k}" type="${t||'text'}" value="${esc(v)}"${t=='number'?' step="any" min="0"':''}${useNat?nat:''}${o?` list="${o}"`:''}>`;}return`<label>${T(l)}${r?' *':''}${i}</label>`}
 function getF(fd,fs){const o={};for(const f of fs){let v=(fd.get(f[0])||'').trim();if(f[3]&&!v)throw new Error(T(f[1])+' is required');if(f[2]=='number'){if(v&&(!isFinite(+v)||+v<0))throw new Error(T(f[1])+': invalid number');v=n(v)}o[f[0]]=v}return o}
 const chips=(a,k,d)=>`<div class="ch">${a.map(([v,l])=>`<button class="${(F[k]||d)==v?'on':''}" data-a="flt" data-id="${k}|${v}">${T(l)}</button>`).join('')}</div>`;
 const bd=(t,c='')=>`<span class="bd ${c}">${esc(T(t))}</span>`,em=()=>`<div class="em">${T('Nothing here yet.')}</div>`;
@@ -927,7 +931,7 @@ function findProductByCode(code){
 }
 const BC_SCAN_HIST_KEY='bc_scan_hist_v1';
 function bcScanHist(){try{const a=JSON.parse(localStorage.getItem(BC_SCAN_HIST_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&(x.code||x.kind==='visual')):[]}catch{return[]}}
-function bcScanSaveHist(rec){try{const idKey=rec.kind==='visual'?('vis:'+(rec.title||'')):String(rec.code||'');const prev=bcScanHist().filter(x=>(x.kind==='visual'?('vis:'+(x.title||'')):String(x.code||''))!==idKey);const item=rec.kind==='visual'?{kind:'visual',title:String(rec.title||''),subtitle:String(rec.subtitle||''),category:String(rec.category||''),brand:String(rec.brand||''),model:String(rec.model||''),confidence:Number(rec.confidence||0),matchType:String(rec.matchType||'close'),matchReason:String(rec.matchReason||'').slice(0,260),visualSignature:String(rec.visualSignature||'').slice(0,260),engineLabel:String(rec.engineLabel||'BC Visual Lens'),priceEstimate:String(rec.priceEstimate||''),summary:String(rec.summary||'').slice(0,650),detectedText:String(rec.detectedText||'').slice(0,450),alternativeCandidates:Array.isArray(rec.alternativeCandidates)?rec.alternativeCandidates.slice(0,4):[],aiStarterQuestions:Array.isArray(rec.aiStarterQuestions)?rec.aiStarterQuestions.slice(0,4):[],specs:Array.isArray(rec.specs)?rec.specs.slice(0,8):[],highlights:Array.isArray(rec.highlights)?rec.highlights.slice(0,6):[],visualMatches:Array.isArray(rec.visualMatches)?rec.visualMatches.slice(0,16):[],code:String(rec.title||'Visual Scan'),format:'visual',engine:String(rec.engineLabel||'BC Visual Lens'),at:new Date().toISOString()}:{kind:'code',code:String(rec.code||''),format:String(rec.format||''),engine:String(rec.engine||'BC Vision Engine'),at:new Date().toISOString()};prev.unshift(item);localStorage.setItem(BC_SCAN_HIST_KEY,JSON.stringify(prev.slice(0,30)))}catch{}}
+function bcScanSaveHist(rec){try{const idKey=rec.kind==='visual'?('vis:'+(rec.title||'')):String(rec.code||'');const prev=bcScanHist().filter(x=>(x.kind==='visual'?('vis:'+(x.title||'')):String(x.code||''))!==idKey);const item=rec.kind==='visual'?{kind:'visual',title:String(rec.title||''),subtitle:String(rec.subtitle||''),category:String(rec.category||''),brand:String(rec.brand||''),model:String(rec.model||''),confidence:Number(rec.confidence||0),matchType:String(rec.matchType||'close'),matchReason:String(rec.matchReason||'').slice(0,260),visualSignature:String(rec.visualSignature||'').slice(0,260),engineLabel:String(rec.engineLabel||'BC Ultra Lens'),priceEstimate:String(rec.priceEstimate||''),summary:String(rec.summary||'').slice(0,700),aiOverview:String(rec.aiOverview||rec.summary||'').slice(0,1400),detectedText:String(rec.detectedText||'').slice(0,450),alternativeCandidates:Array.isArray(rec.alternativeCandidates)?rec.alternativeCandidates.slice(0,4):[],aiStarterQuestions:Array.isArray(rec.aiStarterQuestions)?rec.aiStarterQuestions.slice(0,4):[],specs:Array.isArray(rec.specs)?rec.specs.slice(0,8):[],highlights:Array.isArray(rec.highlights)?rec.highlights.slice(0,6):[],visualMatches:Array.isArray(rec.visualMatches)?rec.visualMatches.slice(0,18):[],code:String(rec.title||'Visual Scan'),format:'visual',engine:String(rec.engineLabel||'BC Ultra Lens'),at:new Date().toISOString()}:{kind:'code',code:String(rec.code||''),format:String(rec.format||''),engine:String(rec.engine||'BC Vision Engine'),at:new Date().toISOString()};prev.unshift(item);localStorage.setItem(BC_SCAN_HIST_KEY,JSON.stringify(prev.slice(0,30)))}catch{}}
 function bcScanClassify(code,fmt=''){
   if(fmt==='visual')return{kind:'visual',lbl:'Visual Scan',bn:'ভিজ্যুয়াল স্ক্যান',ic:'📸'};
   const v=String(code||'').trim();
@@ -1084,7 +1088,7 @@ function _bcCheckScannerOnline(){
   return true;
 }
 function _bcCanvasToVisualData(source){
-  const maxSide=896;
+  const maxSide=768;
   const sw=source.videoWidth||source.naturalWidth||source.width||640;
   const sh=source.videoHeight||source.naturalHeight||source.height||480;
   const scale=Math.min(1,maxSide/Math.max(sw,sh,1));
@@ -1093,7 +1097,7 @@ function _bcCanvasToVisualData(source){
   const cx=cv.getContext('2d');
   cx.fillStyle='#ffffff';cx.fillRect(0,0,dw,dh);
   cx.drawImage(source,0,0,dw,dh);
-  const dataUrl=cv.toDataURL('image/jpeg',0.82);
+  const dataUrl=cv.toDataURL('image/jpeg',0.78);
   const base64=dataUrl.split(',')[1]||'';
   return{dataUrl,mimeType:'image/jpeg',base64};
 }
@@ -1111,7 +1115,7 @@ async function _bcCallScanAiMode(itemContext,question,history){
   const payload=JSON.stringify({itemContext,question:String(question||'').slice(0,550),history:Array.isArray(history)?history.slice(-6):[],lang:bn?'bn':'en'});
   for(const ep of eps){
     const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-    const timer=ctrl?setTimeout(()=>ctrl.abort(),12000):null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),10000):null;
     try{
       const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
       const res=await fetch(ep,{method:'POST',mode:isCross?'cors':'same-origin',credentials:isCross?'omit':'same-origin',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl?ctrl.signal:undefined});
@@ -1133,7 +1137,7 @@ async function _bcCallVisualScan(base64,mimeType,codeHint,onProgress){
       if(attempt===1&&typeof onProgress==='function')onProgress(bn?'দ্রুত পুনরায় সংযোগ করা হচ্ছে…':'Reconnecting quickly…');
       const tStart=Date.now();
       const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-      const timer=ctrl?setTimeout(()=>ctrl.abort(),15000):null;
+      const timer=ctrl?setTimeout(()=>ctrl.abort(),9500):null;
       try{
         const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
         const res=await fetch(ep,{method:'POST',mode:isCross?'cors':'same-origin',credentials:isCross?'omit':'same-origin',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl?ctrl.signal:undefined});
@@ -1141,7 +1145,7 @@ async function _bcCallVisualScan(base64,mimeType,codeHint,onProgress){
         if(res.status===401||res.status===403){lastCode='RESTRICTED';break}
         if((res.status===502||res.status===503||res.status===504)&&attempt===0){
           lastCode='UNAVAILABLE';
-          await new Promise(r=>setTimeout(r,900));
+          await new Promise(r=>setTimeout(r,550));
           continue;
         }
         const data=await res.json().catch(()=>null);
@@ -1288,14 +1292,18 @@ function showVisualScanResultModal(res,thumbUrl,opts={}){
     </div>
     <div class="bc-vs-pane" data-vpane="ai">
       <div class="bc-vs-ai-box">
-        <div class="bc-vs-sum" style="margin:0">
-          <b>✨ ${bn?'বিসি AI মোড':'BC AI Mode'}</b> · <small style="color:var(--mu)">${esc(engLbl)}</small>
-          <div style="margin-top:4px">${esc(res.summary||(bn?'এই ছবি সম্পর্কে যেকোনো প্রশ্ন নিচে লিখুন বা ট্যাপ করুন।':'Ask anything about this scanned item below.'))}</div>
+        <div class="bc-vs-sum" style="margin:0;white-space:pre-line">
+          <b>✨ ${bn?'বিসি AI মোড — বিস্তারিত তথ্য':'BC AI Mode — Full Details'}</b> · <small style="color:var(--mu)">${esc(engLbl)}</small>
+          <div style="margin-top:6px;line-height:1.6">${esc(res.aiOverview||res.summary||(bn?'এই ছবি সম্পর্কে যেকোনো প্রশ্ন নিচে লিখুন বা ট্যাপ করুন।':'Ask anything about this scanned item below.'))}</div>
+          ${(res.priceEstimate||res.matchReason)?`<div style="margin-top:8px;padding-top:7px;border-top:1px solid var(--bd);font-size:12px">${res.priceEstimate?`<div><b>${bn?'💰 আনুমানিক বাজারদর:':'💰 Estimated Price:'}</b> ${esc(res.priceEstimate)}</div>`:''}${res.matchReason?`<div style="margin-top:3px"><b>${bn?'🎯 শনাক্তের প্রমাণ:':'🎯 Match Proof:'}</b> ${esc(res.matchReason)}</div>`:''}</div>`:''}
         </div>
+        ${specsHtml}
+        ${hlHtml}
+        <div class="bc-vs-hd" style="margin:6px 0 0"><span>💬 ${bn?'আরও জানতে প্রশ্ন করুন':'Ask Follow-up Questions'}</span></div>
         <div class="bc-vs-ai-chips">${starterChips.map(q=>`<button type="button" class="bc-vs-ai-chip" data-ai-q="${esc(q)}">💬 ${esc(q)}</button>`).join('')}</div>
         <div class="bc-vs-ai-log" id="vs-ai-log"></div>
         <form class="bc-vs-ai-form" id="vs-ai-form">
-          <input type="text" id="vs-ai-inp" placeholder="${bn?'এই জিনিসটি সম্পর্কে প্রশ্ন করুন…':'Ask about this item…'}" autocomplete="off">
+          <input type="text" id="vs-ai-inp" placeholder="${bn?'এই জিনিসটি সম্পর্কে প্রশ্ন করুন…':'Ask about this item…'}" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true">
           <button type="submit" class="b1" id="vs-ai-send">${bn?'পাঠান':'Ask'}</button>
         </form>
       </div>
@@ -1513,10 +1521,10 @@ function openBarcodeScanner(opts={}){
   ov.innerHTML=`<div class="md" style="max-width:460px">
     <div class="md-hd"><h3>📷 ${esc(title)}</h3><button type="button" class="md-x" id="bc-sc-x" aria-label="${esc(T('Close'))}">✕</button></div>
     <div class="bc-sc-box" id="bc-sc-box">
-      <video id="bc-sc-vid" class="bc-sc-vid" playsinline muted autoplay></video>
+      <video id="bc-sc-vid" class="bc-sc-vid" playsinline webkit-playsinline muted autoplay disablepictureinpicture disableremoteplayback poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
       <div class="bc-sc-flash" id="bc-sc-flash"></div>
       <div class="bc-sc-hud">
-        <span class="bc-sc-pill" id="bc-sc-eng">⚡ ${esc(bn?'বিসি স্মার্ট ভিশন প্রস্তুত':'BC Smart Vision Ready')}</span>
+        <span class="bc-sc-pill" id="bc-sc-eng">⚡ ${esc(bn?'বিসি আল্ট্রা ভিশন':'BC Ultra Vision')}</span>
         <div class="bc-sc-hud-acts">
           <button type="button" class="bc-sc-ico" id="bc-sc-flip" title="${esc(bn?'ক্যামেরা বদলান':'Switch Camera')}" hidden>🔄</button>
           <button type="button" class="bc-sc-ico" id="bc-sc-torch" title="${esc(bn?'ফ্ল্যাশ':'Flash')}" hidden>🔦</button>
@@ -1589,10 +1597,15 @@ function openBarcodeScanner(opts={}){
     if(!hasCam){msg.style.display='block';msg.textContent=bn?'এই ব্রাউজারে লাইভ ক্যামেরা সমর্থিত নয়। নিচের "ছবি / গ্যালারি থেকে স্ক্যান" বা ম্যানুয়াল বক্স ব্যবহার করুন।':'Live camera unavailable here. Use Scan Photo or manual input below.';return}
     try{
       msg.style.display='none';
+      vid.classList.remove('ready');
+      const revealVid=()=>{if(!closed&&vid.videoWidth>0)vid.classList.add('ready')};
+      vid.onloadeddata=revealVid;
+      vid.onplaying=revealVid;
       const facing=useFront?'user':{ideal:'environment'};
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720},focusMode:{ideal:'continuous'}},audio:false}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false}));
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:1280},focusMode:{ideal:'continuous'}},audio:false}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false}));
       if(closed){stream.getTracks().forEach(t=>t.stop());return}
       vid.srcObject=stream;await vid.play().catch(()=>{});
+      revealVid();
       curTrack=stream.getVideoTracks()[0]||null;
       try{
         const devs=await navigator.mediaDevices.enumerateDevices();
@@ -2371,8 +2384,8 @@ function noteForm(id){
   const existing=id?_notesCache.items.find(x=>x.id===id&&x.ownerKey===key):null;
   if(id&&!existing)return toast('Note not found',1);
   const f=modal(existing?'Edit Note':'New Note',`
-    <label>${esc(T('Note Title (optional)'))}<input name="title" class="bc-note-user" autocomplete="off" placeholder="${esc(T('Enter a title…'))}" value="${esc(existing?existing.title||'':'')}"></label>
-    <label>${esc(T('Write Your Note'))}<textarea name="body" class="bc-note-user bc-note-ed" placeholder="${esc(T('Write anything here — no character limit…'))}">${esc(existing?existing.body||'':'')}</textarea></label>
+    <label>${esc(T('Note Title (optional)'))}<input name="title" class="bc-note-user" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${esc(T('Enter a title…'))}" value="${esc(existing?existing.title||'':'')}"></label>
+    <label>${esc(T('Write Your Note'))}<textarea name="body" class="bc-note-user bc-note-ed" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${esc(T('Write anything here — no character limit…'))}">${esc(existing?existing.body||'':'')}</textarea></label>
     <small id="bc-note-cnt" style="color:var(--mu);display:block;margin-top:4px">${esc(notesCountLabel(existing?existing.body||'':''))}</small>
   `,async(f,fd)=>{
     const title=String(fd.get('title')??''),body=String(fd.get('body')??'');
@@ -2407,7 +2420,8 @@ function noteView(id){
   const hd=f.querySelector('h3');if(hd){hd.classList.add('bc-note-user');hd.textContent=x.title&&x.title.trim()?x.title.trim():T('Untitled Note')}
   f.querySelector('#bn-cp')?.addEventListener('click',async()=>{
     const txt=[x.title,x.body].filter(Boolean).join('\n\n');
-    try{await navigator.clipboard.writeText(txt);toast('Note copied')}catch{toast('Could not copy note',1)}
+    const ok=await msgCopyStr(txt);
+    toast(ok?'Note copied':'Could not copy note',ok?0:1);
   });
   f.querySelector('#bn-ed')?.addEventListener('click',()=>{f.closest('.ov')?.remove();noteForm(x.id)});
   f.querySelector('#bn-dl')?.addEventListener('click',()=>{f.closest('.ov')?.remove();noteDelete(x.id)});
@@ -2510,17 +2524,25 @@ function msgOpenHref(href,blankTab=false){
   setTimeout(()=>{try{a.remove()}catch{}},300);
 }
 async function msgCopyStr(txt){
+  const s=String(txt??'');
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    try{await navigator.clipboard.writeText(txt);return true}catch{}
+    try{await navigator.clipboard.writeText(s);return true}catch{}
   }
   try{
     const ta=document.createElement('textarea');
-    ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
-    document.body.appendChild(ta);ta.focus();ta.select();
-    const ok=document.execCommand('copy');ta.remove();
+    ta.value=s;
+    ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;outline:0;opacity:0.01;font-size:16px;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.focus({preventScroll:true});
+    ta.select();
+    try{ta.setSelectionRange(0,s.length)}catch{}
+    const ok=document.execCommand('copy');
+    ta.remove();
     return!!ok;
   }catch{return false}
 }
+window.__bcSafeCopy=msgCopyStr;
 function msgDocCtx(id){
   const sale=D.sales&&D.sales.find(x=>x.id==id);
   if(sale){const cu=saleCu(sale);return{name:cu.n,phone:cu.p,due:bal(sale.id),ref:sale.id}}
@@ -2565,7 +2587,7 @@ function openRemindModal(ctx){
       <label style="margin:0">${esc(appBn?'মেসেজ (পাঠানোর আগে এডিট করতে পারবেন)':'Message (editable before sending)')}</label>
       <button type="button" class="b2" id="bc-rmd-rst" style="padding:3px 9px;font-size:11.5px;border-radius:8px">↺ ${esc(appBn?'অটো মেসেজ আনুন':'Reset Auto')}</button>
     </div>
-    <textarea id="bc-rmd-txt" class="bc-msg-user bc-msg-ed">${esc(renderForVer(ver))}</textarea>
+    <textarea id="bc-rmd-txt" class="bc-msg-user bc-msg-ed" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true">${esc(renderForVer(ver))}</textarea>
     <div class="bc-msg-grid">
       <button type="button" class="bc-msg-ch sms" id="bc-act-sms">📱 <span>${esc(smsLbl)}</span></button>
       <button type="button" class="bc-msg-ch wa" id="bc-act-wa">💬 <span>${esc(waLbl)}</span></button>
@@ -2655,12 +2677,12 @@ PG.msg={
           <div style="font-size:12px;color:var(--mu);margin-top:4px">${esc('{name} = কাস্টমারের নাম · {due} = বকেয়া টাকা · {shop} = দোকানের নাম · {ref} = বিল/অর্ডার নং · {date} = তারিখ')}</div>
           ${tagBar}
           <label>${esc('১. বাংলা মেসেজ টেমপ্লেট')}
-            <textarea id="bc-tpl-bn" class="bc-msg-user bc-msg-ed">${esc(cfg.bn)}</textarea>
+            <textarea id="bc-tpl-bn" class="bc-msg-user bc-msg-ed" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true">${esc(cfg.bn)}</textarea>
           </label>
           <div style="font-size:12px;font-weight:700;color:var(--mu);margin-top:4px">${esc('বাংলা প্রিভিউ:')}</div>
           <div class="bc-msg-prv bc-msg-user" id="bc-prv-bn">${esc(msgRenderTemplate(cfg.bn,sampleCtx,'bn'))}</div>
           <label style="margin-top:14px">${esc('২. English মেসেজ টেমপ্লেট')}
-            <textarea id="bc-tpl-en" class="bc-msg-user bc-msg-ed">${esc(cfg.en)}</textarea>
+            <textarea id="bc-tpl-en" class="bc-msg-user bc-msg-ed" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true">${esc(cfg.en)}</textarea>
           </label>
           <div style="font-size:12px;font-weight:700;color:var(--mu);margin-top:4px">${esc('English প্রিভিউ:')}</div>
           <div class="bc-msg-prv bc-msg-user" id="bc-prv-en">${esc(msgRenderTemplate(cfg.en,sampleCtx,'en'))}</div>
@@ -2678,7 +2700,7 @@ PG.msg={
         <div style="font-size:12px;color:var(--mu);margin-top:4px">${esc('{name} = Customer Name · {due} = Due Amount · {shop} = Business Name · {ref} = Invoice/Job ID · {date} = Date')}</div>
         ${tagBar}
         <label>${esc('English Message Template')}
-          <textarea id="bc-tpl-en" class="bc-msg-user bc-msg-ed">${esc(cfg.en)}</textarea>
+          <textarea id="bc-tpl-en" class="bc-msg-user bc-msg-ed" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true">${esc(cfg.en)}</textarea>
         </label>
         <div style="font-size:12px;font-weight:700;color:var(--mu);margin-top:4px">${esc('Live Preview:')}</div>
         <div class="bc-msg-prv bc-msg-user" id="bc-prv-en">${esc(msgRenderTemplate(cfg.en,sampleCtx,'en'))}</div>
@@ -3284,7 +3306,7 @@ function calcBuildToolForm(id){
   if(id==='expense'){
     const list=calcReadExp();
     return`<div class="bc-tool-grid2">
-        <label>${bn?'খরচের নাম (ঐচ্ছিক)':'Expense Note'}<input type="text" id="bc-exp-lbl" value="${esc(d.label||'')}" placeholder="${bn?'যেমন: নাশতা, ভাড়া':'e.g. Snacks, Transport'}"></label>
+        <label>${bn?'খরচের নাম (ঐচ্ছিক)':'Expense Note'}<input type="text" id="bc-exp-lbl" value="${esc(d.label||'')}" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${bn?'যেমন: নাশতা, ভাড়া':'e.g. Snacks, Transport'}"></label>
         <label>${bn?`খরচের টাকা (${sym})`:`Amount (${sym})`}<input type="number" step="any" id="bc-exp-amt" value="${esc(d.amt||'')}" placeholder="0" inputmode="decimal"></label>
       </div>
       <div class="bc-tool-chips">${(bn?['গাড়ি ভাড়া','নাশতা','প্যাকিং','বিদ্যুৎ বিল','দোকান খরচ']:['Transport','Snacks','Packaging','Electricity','Shop Supply']).map(p=>`<button type="button" class="bc-tool-chip" data-ep="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>
@@ -3938,7 +3960,7 @@ const A={cmemo,closeside(){$('#sd').classList.remove('o');if(typeof _bcSyncBackG
 async rst(id){const r=D.repairs.find(x=>x.id==id),s=$('#rs').value;if(s==r.st)return toast('Status unchanged',1);if(s=='Delivered'&&bal(id)>0&&!(await uiConfirm('Unpaid Balance','Balance '+fm(bal(id))+' is unpaid. Deliver anyway?','Deliver','Cancel')))return;await commit(()=>{const now=new Date().toISOString();r.st=s;r.hist.push({st:s,date:now});if(s=='Delivered')r.dd=now;if(s=='Cancelled'&&!r.restored){r.parts.forEach(x=>mv(x.pid,x.q,'repair-cancel',r.id));r.restored=1}recordAct('Repair Status',r.id,s)});toast('Status updated');render();repView(id)},
 async rbill(id){const v=$('#rb').value;if(v===''||n(v)<0)return toast('Invalid bill',1);if(n(v)<paid(id))return toast('Bill cannot be less than the amount already paid ('+fm(paid(id))+')',1);await commit(()=>D.repairs.find(x=>x.id==id).bill=n(v));toast('Bill set');render();repView(id)},
 async rpart(id){const pid=$('#pp')?.value,q=n($('#pq').value);if(!pid||!(q>0))return toast('Choose part and quantity',1);await commit(()=>{const r=D.repairs.find(x=>x.id==id),p=D.products.find(x=>x.id==pid);mv(pid,-q,'repair',id);r.parts.push({pid,name:p.name,q,cost:p.cost,date:new Date().toISOString()})});toast('Part used');render();repView(id)},
-bsw:async id=>{await commit(()=>{S.cur=id;D=S.data[id]});render()},bk(){bkup();toast('Backup downloaded')},bkenc:()=>bkupEncrypted(),th80(arg){const[k,id]=arg.split('|');docThermalPrint(k,id,80)},th58(arg){const[k,id]=arg.split('|');docThermalPrint(k,id,58)},async cptxt(arg){const[k,id]=arg.split('|'),txt=docTextSummary(k,id);if(!txt)return;if(navigator.share){try{await navigator.share({title:id,text:txt});return toast('Shared')}catch(e){if(e&&e.name=='AbortError')return}}try{await navigator.clipboard.writeText(txt);toast('Receipt text copied')}catch{modal('Receipt Text',`<textarea style="min-height:220px" readonly>${esc(txt)}</textarea>`)}},cp(){const em=supportMail();navigator.clipboard?.writeText(em).then(()=>toast('Email copied'),()=>toast(em,1))},csv(){const k=$('#ex').value;dl('bc-'+k+'-'+today()+'.csv',csv(RQ[k]()),'text/csv')},cmenu(id){execCustomAction(activeCustomMenus()[Number(id)])},cwid(id){execCustomAction(activeCustomWidgets()[Number(id)])},newnote:()=>noteForm(),vnote:id=>noteView(id),enote:id=>noteForm(id),dnote:id=>noteDelete(id),rmdcus(id){const c=D.customers.find(x=>x.id==id);if(!c)return toast('Customer not found',1);openRemindModal({name:c.name,phone:c.phone,due:cusTotalDue(c.id),ref:''})},rmddoc(id){const c=msgDocCtx(id);if(!c)return toast('Record not found',1);openRemindModal(c)},msgtag(tag){const bnEl=$('#bc-tpl-bn'),enEl=$('#bc-tpl-en'),tgt=(_msgLastFocus==='bn'&&bnEl)?bnEl:(enEl||bnEl);if(!tgt)return;const s=tgt.selectionStart??tgt.value.length,e=tgt.selectionEnd??tgt.value.length;tgt.value=tgt.value.slice(0,s)+tag+tgt.value.slice(e);tgt.focus();try{tgt.setSelectionRange(s+tag.length,s+tag.length)}catch{}msgRefreshSetupPreview()},msgsave(){const bnEl=$('#bc-tpl-bn'),enEl=$('#bc-tpl-en'),curCfg=msgReadCfg(),appBn=!!(S&&S.set&&S.set.lang==='bn');if(bnEl&&!bnEl.value.trim())return toast(appBn?'বাংলা মেসেজ খালি রাখা যাবে না':'Bangla template cannot be empty',1);if(enEl&&!enEl.value.trim())return toast(appBn?'English মেসেজ খালি রাখা যাবে না':'English template cannot be empty',1);msgSaveCfg({bn:bnEl?bnEl.value:curCfg.bn,en:enEl?enEl.value:curCfg.en});toast(appBn?'মেসেজ টেমপ্লেট সংরক্ষিত হয়েছে':'Message template saved')},async msgrst(){const appBn=!!(S&&S.set&&S.set.lang==='bn');if(!(await uiConfirm(appBn?'ডিফল্ট মেসেজ ফিরিয়ে আনবেন?':'Reset Default Template',appBn?'সংরক্ষিত অটো মেসেজ মুছে ডিফল্ট লেখা ফিরিয়ে আনা হবে।':'Restore the default automatic message template(s)?',appBn?'হ্যাঁ, ফিরিয়ে আনুন':'Reset',appBn?'বাতিল':'Cancel')))return;msgSaveCfg({bn:MSG_DEF_BN,en:MSG_DEF_EN});toast(appBn?'ডিফল্ট মেসেজ ফিরিয়ে আনা হয়েছে':'Default template restored');render()},msgtest(){const appBn=!!(S&&S.set&&S.set.lang==='bn');const bnEl=$('#bc-tpl-bn'),enEl=$('#bc-tpl-en'),curCfg=msgReadCfg();msgSaveCfg({bn:bnEl&&bnEl.value.trim()?bnEl.value:curCfg.bn,en:enEl&&enEl.value.trim()?enEl.value:curCfg.en});const sc=(D&&Array.isArray(D.customers)&&D.customers.find(x=>!x.a))||null;openRemindModal(sc?{name:sc.name,phone:sc.phone,due:cusTotalDue(sc.id)||1500,ref:'BC-S-0001'}:{name:appBn?'রহিম মিয়া':'Rahim Ahmed',phone:'01700000000',due:1500,ref:'BC-S-0001'})}};
+bsw:async id=>{await commit(()=>{S.cur=id;D=S.data[id]});render()},bk(){bkup();toast('Backup downloaded')},bkenc:()=>bkupEncrypted(),th80(arg){const[k,id]=arg.split('|');docThermalPrint(k,id,80)},th58(arg){const[k,id]=arg.split('|');docThermalPrint(k,id,58)},async cptxt(arg){const[k,id]=arg.split('|'),txt=docTextSummary(k,id);if(!txt)return;if(navigator.share){try{await navigator.share({title:id,text:txt});return toast('Shared')}catch(e){if(e&&e.name=='AbortError')return}}const ok=await msgCopyStr(txt);if(ok)toast('Receipt text copied');else modal('Receipt Text',`<textarea style="min-height:220px" readonly>${esc(txt)}</textarea>`)},async cp(){const em=supportMail();const ok=await msgCopyStr(em);toast(ok?'Email copied':em,ok?0:1)},csv(){const k=$('#ex').value;dl('bc-'+k+'-'+today()+'.csv',csv(RQ[k]()),'text/csv')},cmenu(id){execCustomAction(activeCustomMenus()[Number(id)])},cwid(id){execCustomAction(activeCustomWidgets()[Number(id)])},newnote:()=>noteForm(),vnote:id=>noteView(id),enote:id=>noteForm(id),dnote:id=>noteDelete(id),rmdcus(id){const c=D.customers.find(x=>x.id==id);if(!c)return toast('Customer not found',1);openRemindModal({name:c.name,phone:c.phone,due:cusTotalDue(c.id),ref:''})},rmddoc(id){const c=msgDocCtx(id);if(!c)return toast('Record not found',1);openRemindModal(c)},msgtag(tag){const bnEl=$('#bc-tpl-bn'),enEl=$('#bc-tpl-en'),tgt=(_msgLastFocus==='bn'&&bnEl)?bnEl:(enEl||bnEl);if(!tgt)return;const s=tgt.selectionStart??tgt.value.length,e=tgt.selectionEnd??tgt.value.length;tgt.value=tgt.value.slice(0,s)+tag+tgt.value.slice(e);tgt.focus();try{tgt.setSelectionRange(s+tag.length,s+tag.length)}catch{}msgRefreshSetupPreview()},msgsave(){const bnEl=$('#bc-tpl-bn'),enEl=$('#bc-tpl-en'),curCfg=msgReadCfg(),appBn=!!(S&&S.set&&S.set.lang==='bn');if(bnEl&&!bnEl.value.trim())return toast(appBn?'বাংলা মেসেজ খালি রাখা যাবে না':'Bangla template cannot be empty',1);if(enEl&&!enEl.value.trim())return toast(appBn?'English মেসেজ খালি রাখা যাবে না':'English template cannot be empty',1);msgSaveCfg({bn:bnEl?bnEl.value:curCfg.bn,en:enEl?enEl.value:curCfg.en});toast(appBn?'মেসেজ টেমপ্লেট সংরক্ষিত হয়েছে':'Message template saved')},async msgrst(){const appBn=!!(S&&S.set&&S.set.lang==='bn');if(!(await uiConfirm(appBn?'ডিফল্ট মেসেজ ফিরিয়ে আনবেন?':'Reset Default Template',appBn?'সংরক্ষিত অটো মেসেজ মুছে ডিফল্ট লেখা ফিরিয়ে আনা হবে।':'Restore the default automatic message template(s)?',appBn?'হ্যাঁ, ফিরিয়ে আনুন':'Reset',appBn?'বাতিল':'Cancel')))return;msgSaveCfg({bn:MSG_DEF_BN,en:MSG_DEF_EN});toast(appBn?'ডিফল্ট মেসেজ ফিরিয়ে আনা হয়েছে':'Default template restored');render()},msgtest(){const appBn=!!(S&&S.set&&S.set.lang==='bn');const bnEl=$('#bc-tpl-bn'),enEl=$('#bc-tpl-en'),curCfg=msgReadCfg();msgSaveCfg({bn:bnEl&&bnEl.value.trim()?bnEl.value:curCfg.bn,en:enEl&&enEl.value.trim()?enEl.value:curCfg.en});const sc=(D&&Array.isArray(D.customers)&&D.customers.find(x=>!x.a))||null;openRemindModal(sc?{name:sc.name,phone:sc.phone,due:cusTotalDue(sc.id)||1500,ref:'BC-S-0001'}:{name:appBn?'রহিম মিয়া':'Rahim Ahmed',phone:'01700000000',due:1500,ref:'BC-S-0001'})}};
 let lock=0;document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName=='A')return;if(b.tagName=='BUTTON'&&b.closest('.rw'))e.stopPropagation();const f=A[b.dataset.a];if(f){if(lock)return;lock=1;Promise.resolve().then(()=>f(b.dataset.id,b)).catch(x=>toast(x.message,1)).finally(()=>lock=0)}});
 document.addEventListener('focusin',e=>{if(e.target.id==='bc-tpl-bn')_msgLastFocus='bn';else if(e.target.id==='bc-tpl-en')_msgLastFocus='en'});
 document.addEventListener('input',e=>{if(e.target.id=='q'){F.q=e.target.value;$('#lst').innerHTML=PG[cur].list()}else if(e.target.id==='bc-tpl-bn'||e.target.id==='bc-tpl-en'){msgRefreshSetupPreview()}});
@@ -4491,7 +4513,7 @@ const PX={'Clothing & Fashion':[['size','Size / Variant'],['color','Color']],'Mo
 const PFL=()=>[...PF,...(PX[bizOf().cat]||[])];
 function normX(d,mx){if(!Array.isArray(d.tlr))d.tlr=[];d.tlr=d.tlr.filter(x=>x&&typeof x.id=='string');d.tlr.forEach(r=>{if(r.photo&&!okimg(r.photo))r.photo='';if(!r.meas||typeof r.meas!='object'||Array.isArray(r.meas))r.meas={};if(!Array.isArray(r.hist))r.hist=[];if(!Array.isArray(r.custom))r.custom=[];r.total=n(r.total)});d.seq.tlr=Math.max(d.seq.tlr||0,mx(d.tlr,'BC-T-'));if(!d.cm||typeof d.cm!='object'||Array.isArray(d.cm))d.cm={};Object.keys(d.cm).forEach(k=>d.cm[k]=Math.max(0,parseInt(d.cm[k])||0))}
 function catUI(b){const c=capsOf(b),cb=(nm,on,t)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="${nm}" style="width:auto;margin:0" ${on?'checked':''}> ${t}</label>`;
-return`<div class="cpk"><label>${T('Business Category')}<input type="text" id="cq" placeholder="🔍 বাংলা / English" autocomplete="off"></label><input type="hidden" name="cat" value="${esc(b.cat||'')}"><small>Selected: <b id="cv"></b></small><div class="cl" id="cl"></div><label id="cx" hidden>Your business category<input name="cu" maxlength="60" placeholder="e.g. Aquarium Business"></label>${cb('cr',c.repair,'🔧 Repair / service jobs (shows New Repair)')}${cb('ct',c.tailor,'🧵 Tailoring orders (measurements &amp; delivery)')}</div>`}
+return`<div class="cpk"><label>${T('Business Category')}<input type="text" id="cq" placeholder="🔍 বাংলা / English" autocomplete="on" autocorrect="on" spellcheck="true"></label><input type="hidden" name="cat" value="${esc(b.cat||'')}"><small>Selected: <b id="cv"></b></small><div class="cl" id="cl"></div><label id="cx" hidden>Your business category<input name="cu" maxlength="60" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="e.g. Aquarium Business"></label>${cb('cr',c.repair,'🔧 Repair / service jobs (shows New Repair)')}${cb('ct',c.tailor,'🧵 Tailoring orders (measurements &amp; delivery)')}</div>`}
 function catWire(f){const q=f.querySelector('#cq'),l=f.querySelector('#cl'),h=f.querySelector('[name=cat]'),v=f.querySelector('#cv'),x=f.querySelector('#cx'),cu=f.querySelector('[name=cu]'),cr=f.querySelector('[name=cr]'),ct=f.querySelector('[name=ct]'),L0=h.value;let oth=0;
 const draw=()=>{const qq=nz(q.value),rows=catFind(q.value).map(r=>[CATS[r.i][0],r.c,'']);(S.cc||[]).filter(k=>!qq||nz(k).includes(qq)).forEach(k=>rows.push([k,'','Custom']));if(!qq&&L0&&!CN.includes(L0)&&!(S.cc||[]).includes(L0))rows.unshift([L0,'','Current']);
 l.innerHTML=rows.map(([k,c,t])=>`<div class="ci${!oth&&h.value==k?' on':''}" data-n="${esc(k)}" data-c="${c}">${esc(k)}${t?' <small>('+t+')</small>':''}</div>`).join('')+`<div class="ci${oth?' on':''}" data-o="1">✏️ Other / Choose Your Business</div>`;v.textContent=oth?'Other / Choose Your Business':h.value||'—'};
@@ -5816,8 +5838,10 @@ Born from immense dedication, real-world research, and hard work, **Adyan** buil
     };
   }
 
-  // 6. Marketing / Facebook Post / Offer Caption
-  if(has('পোস্ট','ক্যাপশন','ফেসবুক','অফার','ডিসকাউন্ট','প্রচার','মার্কেটিং','বিজ্ঞাপন','facebook','post','caption','promo','offer','marketing','discount','advertisement')){
+  // 6. Marketing / Facebook Post / Offer Caption (require explicit post/promo intent — never hijack questions like "facebook ke banay")
+  const _isInfoQ=/\b(who|what|when|where|why|how|ke|kobe|kothay|keno|ki|kivabe|kibhabe|banay|banai|baniye|banie|toiri|history|founder|owner|ceo|about|meaning|created|made|invented|owned)\b|(কে বান|কে তৈরি|ইতিহাস|মালিক|প্রতিষ্ঠাতা|কীভাবে কাজ|কেন|কী জিনিস|সম্পর্কে)/i.test(q);
+  const _hasPromoIntent=has('পোস্ট','ক্যাপশন','অফার','ডিসকাউন্ট','প্রচার','মার্কেটিং','বিজ্ঞাপন','post','caption','promo','offer','marketing','discount','advertisement');
+  if(_hasPromoIntent&&!_isInfoQ){
     const topP=(D.products||[]).filter(p=>!p.a&&p.stock>0).sort((a,b)=>b.stock-a.stock)[0];
     const pNamed=(D.products||[]).find(p=>p.name&&p.name.length>2&&ql.includes(p.name.toLowerCase()))||topP;
     const pn=pNamed?pNamed.name:(bn?'সেরা মানের পণ্য':'quality products');
@@ -6128,15 +6152,34 @@ function bcAiBuildBizContext(){
     return lines.join('\n').slice(0,2200);
   }catch{return''}
 }
-function bcAiNeedsOnline(raw,rep){
-  if(rep&&rep.fallback)return true;
-  const q=String(raw||'').trim().toLowerCase();
-  // Explicit general/open-ended phrasing that benefits from full online AI reasoning
-  const complexRe=/(বিস্তারিত|ব্যাখ্যা|রচনা|গল্প লেখ|ইমেইল লেখ|চিঠি লেখ|কোড|পাইথন|জাভাস্ক্রিপ্ট|স্ট্র্যাটেজি|ব্যবসায়িক পরিকল্পনা|পরামর্শ দাও|তুলনা|কীভাবে|কিভাবে|কেন|কীসের|বিশ্লেষণ কর|অনুবাদ|ট্রান্সলেট|explain|write me|write an?|compose|draft an? email|essay|poem|code|python|javascript|strategy|business plan|compare|translate|difference between|how do i|how to start|why is|why does|tell me about|step by step)/i;
-  if(complexRe.test(q)&&!/আজকের সারাংশ|মোট বাকি|কম স্টক|ডেড স্টক|সেরা পণ্য|পেমেন্ট মাধ্যম|তাগাদা মেসেজ|ফেসবুক পোস্ট|কে তৈরি|কে বানাইছে|কে বানিয়েছে|কে বানিয়েছে|কেন বানানো|who made|who created|who built|why bc|why business controller|adyan/i.test(q)){
-    return true;
-  }
+function bcAiIsDirectLiveReport(raw){
+  const q=String(raw||'').trim().toLowerCase().replace(/[?!।.,]+$/g,'').trim();
+  if(!q)return false;
+  // Pure arithmetic / discount expression (always exact locally in 0ms)
+  try{if(typeof bcAiEvalMath==='function'&&bcAiEvalMath(raw))return true}catch{}
+  // Exact quick-chip & concise live shop-ledger commands (100% real local database numbers)
+  const exactLive=new Set([
+    'আজকের সারাংশ','আজকের সারাংশ দাও','আজকের রিপোর্ট','আজকের বিক্রি','আজকের হিসাব',
+    'মাসিক লাভ','এই মাসের লাভ','এই মাসের লাভ কত','মাসিক সারাংশ','এই মাসের রিপোর্ট',
+    'বকেয়া রিপোর্ট','বকেয়া রিপোর্ট','মোট বাকি','মোট বাকি কত','বাকি তালিকা',
+    'কম স্টক','কম স্টক দেখাও','স্টক রিপোর্ট','ডেড স্টক','ডেড স্টক দেখাও',
+    'সেরা পণ্য','সেরা বিক্রিত পণ্য','পেমেন্ট মাধ্যম','সর্বশেষ বিক্রি',
+    'today summary',"today's summary",'today report','today sales',
+    'this month profit','monthly profit','profit report',
+    'total dues','dues report','due report','pending dues',
+    'low stock','stock report','dead stock','slow stock',
+    'top products','best sellers','recent sales','payment methods'
+  ]);
+  if(exactLive.has(q))return true;
   return false;
+}
+function bcAiNeedsOnline(raw,rep){
+  // When offline, stay on the instant hardcoded offline engine
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return false;
+  // When online, direct live-ledger chips & pure math stay instant and 100% exact locally
+  if(bcAiIsDirectLiveReport(raw))return false;
+  // When online, ALL other messages (general knowledge, Facebook/WhatsApp questions, strategy, writing, coding, identity, open chat) go straight to real online AI!
+  return true;
 }
 const BC_AI_HOSTED_BASES=['https://business-controller-rlqt.onrender.com'];
 function bcAiApiEndpoints(){
@@ -6306,7 +6349,7 @@ function bcAiRenderShell(){
     <div class="bc-ai-dock"><div class="bc-ai-dock-in">
       <div class="bc-ai-chips">${chips.map(([q,l])=>`<button type="button" class="bc-ai-chip" data-ai-ask="${esc(q)}">${esc(l)}</button>`).join('')}</div>
       <div class="bc-ai-foot">
-        <textarea class="bc-ai-inp" id="bc-ai-inp" rows="1" placeholder="${bn?'যেকোনো প্রশ্ন লিখুন…':'Message BC AI…'}"></textarea>
+        <textarea class="bc-ai-inp" id="bc-ai-inp" rows="1" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${bn?'যেকোনো প্রশ্ন লিখুন…':'Message BC AI…'}"></textarea>
         <button type="button" class="bc-ai-send" id="bc-ai-send" aria-label="${bn?'পাঠান':'Send'}">${upSvg}</button>
       </div>
       <div class="bc-ai-foot-note">${bn?'BC AI · Adyan — গুরুত্বপূর্ণ আর্থিক সিদ্ধান্তের আগে তথ্য যাচাই করুন।':'BC AI by Adyan · Verify critical financial decisions.'}</div>
@@ -6334,9 +6377,10 @@ async function bcAiSend(overrideText){
   box.insertAdjacentHTML('beforeend',`<div class="bc-ai-row a" id="${typId}"><div class="bc-ai-mini"><img src="${logoSrc}" alt="BC AI"></div><div class="bc-ai-body"><div class="bc-ai-a-head"><span>BC AI</span></div><div class="bc-ai-think"><i></i><i></i><i></i><span>${bn?'বিশ্লেষণ করা হচ্ছে…':'Thinking…'}</span></div></div></div>`);
   bcAiScrollEnd();
 
+  const isOnline=(typeof navigator==='undefined'||navigator.onLine!==false);
   const localRep=bcAiReply(text);
   let aMsg;
-  if(bcAiNeedsOnline(text,localRep)){
+  if(isOnline&&bcAiNeedsOnline(text,localRep)){
     const wakeTimer=setTimeout(()=>{
       const span=document.querySelector('#'+typId+' .bc-ai-think span');
       if(span)span.textContent=bn?'অনলাইন AI সার্ভার চালু হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড অপেক্ষা করুন…':'Waking up online AI server, please wait a moment…';
@@ -6401,8 +6445,8 @@ function bcAiMountEvents(){
     const cp=e.target.closest('[data-ai-copy]');
     if(cp){
       const val=cp.dataset.aiCopy||'';
-      try{await navigator.clipboard.writeText(val);toast(bcAiIsBn('')?'কপি হয়েছে':'Copied')}
-      catch{try{const ta=document.createElement('textarea');ta.value=val;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();toast(bcAiIsBn('')?'কপি হয়েছে':'Copied')}catch{toast('Copy failed',1)}}
+      const ok=await msgCopyStr(val);
+      toast(ok?(bcAiIsBn('')?'কপি হয়েছে':'Copied'):(bcAiIsBn('')?'কপি করা যায়নি':'Copy failed'),ok?0:1);
       return;
     }
     const go=e.target.closest('[data-ai-go]');
@@ -6447,7 +6491,7 @@ const dsH=a=>{const j=a.map(dsN).join(' ');return{j,s:j.replace(/[\s\-().+]/g,''
 const dsHit=(h,t)=>t.every(x=>h.j.includes(x)||(/\d/.test(x)&&/^[\d+\-().]+$/.test(x)&&h.s.includes(x.replace(/[\-().+]/g,''))));
 const dsSc=(id,nm,t)=>dsN(id)==t.join(' ')?3:dsN(nm).startsWith(t[0])?2:1;
 function dsMount(){const m=$('#main'),h=m&&m.querySelector(':scope > h2');if(!h||$('#dsrow'))return;const L=DSL(),r=document.createElement('div');r.id='dsrow';r.className='dsrow';m.insertBefore(r,h);r.appendChild(h);
-r.insertAdjacentHTML('beforeend',`<div class="dsw"><span class="dsi">🔍</span><input id="dsq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(L.ph)}" aria-label="${esc(L.ph)}"><button type="button" class="dsx" id="dsx" hidden aria-label="${esc(L.clr)}">✕</button></div><div id="dsr" class="dsp" hidden></div>`)}
+r.insertAdjacentHTML('beforeend',`<div class="dsw"><span class="dsi">🔍</span><input id="dsq" type="text" inputmode="search" enterkeyhint="search" autocomplete="on" autocorrect="on" autocapitalize="none" spellcheck="true" placeholder="${esc(L.ph)}" aria-label="${esc(L.ph)}"><button type="button" class="dsx" id="dsx" hidden aria-label="${esc(L.clr)}">✕</button></div><div id="dsr" class="dsp" hidden></div>`)}
 function dsRun(){const i=$('#dsq'),p=$('#dsr'),x=$('#dsx');if(!i||!p)return;x.hidden=!i.value;const q=dsN(i.value);if(!q){p.hidden=true;p.innerHTML='';return}
 const t=q.split(/\s+/),L=DSL(),CAP=50,PR=(D&&D.products)||[],RP=(D&&D.repairs)||[];
 const pm=PR.map(o=>({o,h:dsH([o.id,o.name,o.brand,o.model,o.sku,o.cat,o.desc])})).filter(z=>dsHit(z.h,t)).map(z=>({o:z.o,s:dsSc(z.o.sku||z.o.id,z.o.name,t)})).sort((a,b)=>b.s-a.s||String(a.o.name||'').localeCompare(String(b.o.name||'')));
@@ -6462,6 +6506,26 @@ document.addEventListener('click',e=>{const r=$('#dsrow');if(!r)return;if(e.targ
 document.addEventListener('keydown',e=>{if(e.target.id!='dsq')return;const p=$('#dsr');if(e.key=='Escape'){if(p)p.hidden=true;return}if(!p||p.hidden)return;const it=[...p.querySelectorAll('.rw')];if(!it.length)return;let k=it.findIndex(x=>x.classList.contains('dsa'));
 if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();if(k>=0)it[k].classList.remove('dsa');k=e.key=='ArrowDown'?(k+1)%it.length:(k<=0?it.length-1:k-1);it[k].classList.add('dsa');it[k].scrollIntoView({block:'nearest'})}
 else if(e.key=='Enter'){e.preventDefault();it[k>=0?k:0].click()}});
+(function bcNativeTypingBootstrap(){
+  const SKIP_IDS=new Set(['bc-sc-man','otp-code-in','inv-code','cq-code']);
+  const SKIP_NAMES=new Set(['invCode','confirmWord','otpCode','pwd','pass','staffPass']);
+  const SKIP_TYPES=new Set(['password','email','tel','url','number','hidden','checkbox','radio','file','date','time','datetime-local','month','week','color','range']);
+  function enhance(el){
+    if(!el||!el.tagName)return;
+    const tag=el.tagName;
+    if(tag!=='INPUT'&&tag!=='TEXTAREA')return;
+    if(el.readOnly||el.disabled)return;
+    const type=(el.getAttribute('type')||'text').toLowerCase();
+    if(tag==='INPUT'&&SKIP_TYPES.has(type))return;
+    if(SKIP_IDS.has(el.id)||SKIP_NAMES.has(el.name))return;
+    if(el.getAttribute('autocomplete')==='off'||!el.getAttribute('autocomplete'))el.setAttribute('autocomplete','on');
+    el.setAttribute('autocorrect','on');
+    el.setAttribute('spellcheck','true');
+    if(!el.getAttribute('autocapitalize'))el.setAttribute('autocapitalize',(tag==='TEXTAREA'||type==='text')?'sentences':'none');
+  }
+  document.addEventListener('focusin',e=>enhance(e.target),true);
+  try{document.querySelectorAll('input,textarea').forEach(enhance)}catch{}
+})();
 </script>
 
 <!-- =========================================================================
@@ -9005,8 +9069,8 @@ function openCreateInviteModal(bizId, onDone) {
           </div>
         </div>
         <small style="color:var(--mu)">Share this Invitation Code with <b>${esc(inv.targetEmail)}</b>. On their device, they must enter this exact email address first and then this Invitation Code to link their device.</small>`);
-      rf.querySelector('#inv-cp-code').onclick = () => navigator.clipboard?.writeText(inv.code).then(() => toast('Code copied'), () => toast(inv.code));
-      rf.querySelector('#inv-cp-link').onclick = () => navigator.clipboard?.writeText(link).then(() => toast('Invite link copied'), () => toast(link));
+      rf.querySelector('#inv-cp-code').onclick = async () => { const ok = await window.__bcSafeCopy(inv.code); toast(ok ? 'Code copied' : inv.code); };
+      rf.querySelector('#inv-cp-link').onclick = async () => { const ok = await window.__bcSafeCopy(link); toast(ok ? 'Invite link copied' : link); };
     }, 30);
   }, 'Generate Code');
   const sel = f.querySelector('#inv-role-sel');
@@ -10968,9 +11032,9 @@ function renderSubView() {
   root.querySelector('#sb-bd-type')?.addEventListener('change', e => {
     subUiState.bdTxnType = e.target.value;
   });
-  root.querySelector('#sb-cp-num')?.addEventListener('click', () => {
+  root.querySelector('#sb-cp-num')?.addEventListener('click', async () => {
     const val = isBD ? officialNum : ib.accountNumber;
-    if (val) navigator.clipboard?.writeText(val).then(() => toast((bn ? 'কপি হয়েছে: ' : 'Copied: ') + val), () => toast(val));
+    if (val) { const ok = await window.__bcSafeCopy(val); toast(ok ? ((bn ? 'কপি হয়েছে: ' : 'Copied: ') + val) : val); }
   });
   root.querySelector('#sb-cpn-btn').onclick = safe(async () => {
     if (!currentUser) throw new Error('Sign in first');

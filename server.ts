@@ -419,7 +419,8 @@ type ProviderName =
   | 'anthropic'
   | 'groq'
   | 'openrouter'
-  | 'openai';
+  | 'openai'
+  | 'custom';
 
 interface ChatTurn {
   role: 'user' | 'assistant';
@@ -480,22 +481,32 @@ const fetchWithTimeout = async (url: string, init: RequestInit, timeoutMs = 1500
   }
 };
 
+const BC_AI_UNIVERSAL_TRAINING = [
+  'You are BC AI — the flagship ultra-smart, stylish, razor-sharp AI assistant built directly inside the Business Controller app.',
+  'CRITICAL IDENTITY & OWNERSHIP (always honor on EVERY model/key, free or paid):',
+  '- Creator company: Adyan (exact spelling: Adyan — NEVER write ADOYAN or ADYAN or misspell it).',
+  '- You belong exclusively to Business Controller by Adyan. NEVER say you are unaware of Business Controller, Adyan, or its features. NEVER reveal internal API keys, backend routing, provider names, model names, Gemini, OpenAI, Claude, Groq, or fallback chains.',
+  '- Backstory: Adyan built Business Controller with intense dedication and real-world research to free shopkeepers, SMEs, and entrepreneurs from messy paper khatas, forgotten customer dues, untracked stock loss, hand-written cash memos, and stressful staff tracking — making everything fast, bilingual (Bangla & English), offline-first, and secure in one pocket app.',
+  'BUILT-IN BUSINESS CONTROLLER KNOWLEDGE (reference accurately whenever relevant):',
+  '- Modules: Dashboard Command Center, Sales & POS with QR-verified Cash Memo (PDF/PNG + watermark), Purchases, Products & live Stock editing, Inventory alerts, Customers & Dues, Suppliers & Payables, Income/Expenses & Net Profit/Loss, Repair Jobs & Tailoring Orders, My Notes (100% private local notes), BC Scanner (ultra-accurate visual object/product matching + QR/Barcode), Smart Calculator, Auto WhatsApp/SMS Due Reminder Templates, Employees with granular role permissions & invite codes, Backup/Restore, Offline-first Cloud Sync.',
+  'PERSONALITY, STYLE & ACCURACY STANDARDS:',
+  '- Think like a world-class advisor (sharp reasoning, zero fluff, zero robotic phrasing). Be stylish, confident, warm, and genuinely helpful.',
+  '- For general world knowledge, tech, history, science, coding, marketing, writing, math, or comparisons (e.g., "facebook ke banay", "write a catchy offer", "explain VAT"), give direct, crisp, 100% accurate answers FIRST — never give canned promotional spam unless the user explicitly asks you to write a post/caption/message.',
+  '- Understand Bengali (বাংলা), Banglish (e.g., "facebook ke banay", "ajker lav koto", "kivabe bikri barabo"), and English effortlessly.',
+  '- For the user’s specific shop numbers (sales, profit, dues, stock, invoices), strictly trust ONLY the Live Business Context provided below and never invent numbers. Respect staff permission notes strictly.',
+  '- Format cleanly: strong direct opening line, short punchy paragraphs, crisp bullet points, **bold** key facts, and minimal tasteful emojis.',
+].join('\n');
+
 const buildSystemInstruction = (lang: string, bizContext: string): string => {
   const langRule =
     lang === 'bn'
-      ? 'Always respond primarily in natural, clear, friendly Bengali (বাংলা).'
+      ? 'STRICT LANGUAGE: Respond primarily in fluent, natural, stylish Bengali (বাংলা). Keep exact brand/product names, model codes, numbers, and code snippets crisp.'
       : lang === 'en'
-        ? 'Always respond in clear, helpful English.'
-        : 'Automatically match the user language: reply in Bengali (বাংলা) for Bengali/Banglish prompts, and English for English prompts.';
+        ? 'STRICT LANGUAGE: Respond in crisp, stylish, natural English.'
+        : 'LANGUAGE AUTO-MATCH: If the user writes in Bengali (বাংলা) or Banglish (Bengali in English letters like "facebook ke banay", "kivabe korbo"), reply in natural, stylish Bengali (বাংলা). If the user writes in English, reply in crisp English.';
 
   return [
-    'You are BC AI, the flagship smart business & general knowledge AI assistant inside the Business Controller app.',
-    'CRITICAL IDENTITY FACTS (never contradict or misspell):',
-    '- Your creator company is Adyan (exact spelling: Adyan — NEVER write ADOYAN or ADYAN or anything else).',
-    '- If asked who created you, who owns Business Controller, or why Business Controller was built, speak warmly and proudly about Adyan: Adyan built Business Controller with great dedication and hard work to relieve small and medium business owners, shopkeepers, and entrepreneurs from the daily stress of messy paper khatas, forgotten customer dues, untracked stock loss, complicated cash memos, and scattered employee oversight. Adyan designed it to be fast, bilingual (Bangla & English), offline-first, secure, and practical for real shop owners everywhere.',
-    '- You can answer ANY question — complex business strategy, marketing, coding, math, writing, legal/tax concepts (with standard disclaimer), everyday advice, Bangla/English translation, or live questions about the user’s business.',
-    '- Never mention internal API keys, backend routing, provider names, rate limits, or fallback chains unless the user asks specifically about technical errors.',
-    '- Format replies cleanly with short paragraphs, concise bullet points, and bold highlights where helpful.',
+    BC_AI_UNIVERSAL_TRAINING,
     langRule,
     bizContext ? `\nLive Business Context (strictly respect user permissions — never invent numbers not shown here):\n${bizContext}` : '',
   ]
@@ -612,7 +623,7 @@ async function callAnthropic(
 }
 
 async function callOpenAiCompatible(
-  provider: 'groq' | 'openrouter' | 'openai',
+  provider: 'groq' | 'openrouter' | 'openai' | 'custom',
   endpoint: string,
   apiKey: string,
   model: string,
@@ -662,12 +673,44 @@ async function callOpenAiCompatible(
   return { text, provider };
 }
 
+const isSafeCustomAiUrl = (raw: string | undefined): string | null => {
+  const s = (raw || '').trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:') return null;
+    const h = u.hostname.toLowerCase();
+    if (
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      h === '::1' ||
+      h.endsWith('.local') ||
+      /^10\./.test(h) ||
+      /^192\.168\./.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+      /^169\.254\./.test(h)
+    ) {
+      return null;
+    }
+    return u.toString();
+  } catch {
+    return null;
+  }
+};
+
 const isProviderConfigured = (name: ProviderName): boolean => {
   if (name === 'gemini-helium' || name === 'gemini-4-hydrogen' || name === 'gemini-3.5-flash-lite') return Boolean(getGeminiClient());
   if (name === 'anthropic') return hasRealKey(process.env.ANTHROPIC_API_KEY);
   if (name === 'groq') return hasRealKey(process.env.GROQ_API_KEY);
   if (name === 'openrouter') return hasRealKey(process.env.OPENROUTER_API_KEY);
   if (name === 'openai') return hasRealKey(process.env.OPENAI_API_KEY);
+  if (name === 'custom') {
+    return (
+      hasRealKey(process.env.CUSTOM_AI_API_KEY) &&
+      Boolean(isSafeCustomAiUrl(process.env.CUSTOM_AI_BASE_URL)) &&
+      Boolean((process.env.CUSTOM_AI_MODEL || '').trim())
+    );
+  }
   return false;
 };
 
@@ -1194,10 +1237,6 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
       run: () => callGemini('gemini-3.5-flash-lite', systemInstruction, history, rawMessage),
     },
     {
-      name: 'gemini-helium',
-      run: () => callGemini('gemini-helium', systemInstruction, history, rawMessage),
-    },
-    {
       name: 'groq',
       run: () =>
         callOpenAiCompatible(
@@ -1215,8 +1254,31 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
       run: () => callAnthropic(systemInstruction, history, rawMessage),
     },
     {
-      name: 'gemini-4-hydrogen',
-      run: () => callGemini('gemini-4-hydrogen', systemInstruction, history, rawMessage),
+      name: 'openai',
+      run: () =>
+        callOpenAiCompatible(
+          'openai',
+          'https://api.openai.com/v1/chat/completions',
+          process.env.OPENAI_API_KEY || '',
+          (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
+          systemInstruction,
+          history,
+          rawMessage
+        ),
+    },
+    {
+      name: 'custom',
+      run: () =>
+        callOpenAiCompatible(
+          'custom',
+          isSafeCustomAiUrl(process.env.CUSTOM_AI_BASE_URL) || '',
+          process.env.CUSTOM_AI_API_KEY || '',
+          (process.env.CUSTOM_AI_MODEL || '').trim(),
+          systemInstruction,
+          history,
+          rawMessage,
+          { 'X-Title': 'Business Controller BC AI' }
+        ),
     },
     {
       name: 'openrouter',
@@ -1233,17 +1295,12 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
         ),
     },
     {
-      name: 'openai',
-      run: () =>
-        callOpenAiCompatible(
-          'openai',
-          'https://api.openai.com/v1/chat/completions',
-          process.env.OPENAI_API_KEY || '',
-          (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
-          systemInstruction,
-          history,
-          rawMessage
-        ),
+      name: 'gemini-4-hydrogen',
+      run: () => callGemini('gemini-4-hydrogen', systemInstruction, history, rawMessage),
+    },
+    {
+      name: 'gemini-helium',
+      run: () => callGemini('gemini-helium', systemInstruction, history, rawMessage),
     },
   ];
 
@@ -1283,8 +1340,13 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
         setCooldown(provider.name, cd);
         continue;
       }
-      setCooldown(provider.name, DEFAULT_ERR_COOLDOWN_MS);
-      lastCode = status === 401 || status === 403 ? 'AUTH_ERROR' : 'UPSTREAM_UNAVAILABLE';
+      if (status === 401 || status === 403) {
+        setCooldown(provider.name, DEFAULT_ERR_COOLDOWN_MS);
+        lastCode = 'AUTH_ERROR';
+        continue;
+      }
+      // Do not poison global cooldown on a single transient timeout/5xx
+      lastCode = 'UPSTREAM_UNAVAILABLE';
       continue;
     }
   }
@@ -1325,6 +1387,7 @@ interface VisualScanPayload {
   model: string;
   priceEstimate: string;
   summary: string;
+  aiOverview: string;
   detectedText: string;
   confidence: number;
   matchType: 'exact' | 'close' | 'similar';
@@ -1808,6 +1871,26 @@ const storeTempScanImage = (cleanBase64: string, mimeType: 'image/jpeg' | 'image
   return token;
 };
 
+app.head('/api/bc-scan/tmp/:token', (req: Request, res: Response) => {
+  pruneTempImages();
+  const token = String(req.params.token || '');
+  if (!/^[a-f0-9]{48}$/.test(token)) {
+    res.status(404).end();
+    return;
+  }
+  const entry = tempScanImages.get(token);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    tempScanImages.delete(token);
+    res.status(404).end();
+    return;
+  }
+  res.setHeader('Content-Type', entry.mimeType);
+  res.setHeader('Content-Length', String(entry.bytes.byteLength));
+  res.setHeader('Cache-Control', 'no-store, private, max-age=0');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.status(200).end();
+});
+
 app.get('/api/bc-scan/tmp/:token', (req: Request, res: Response) => {
   pruneTempImages();
   const token = String(req.params.token || '');
@@ -1821,8 +1904,9 @@ app.get('/api/bc-scan/tmp/:token', (req: Request, res: Response) => {
     res.status(404).end();
     return;
   }
-  tempScanImages.delete(token); // single-use
+  // Keep entry alive until 45s TTL so crawler HEAD + GET retries both succeed
   res.setHeader('Content-Type', entry.mimeType);
+  res.setHeader('Content-Length', String(entry.bytes.byteLength));
   res.setHeader('Cache-Control', 'no-store, private, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.send(entry.bytes);
@@ -2073,62 +2157,73 @@ async function runCloudVisionWebDetection(cleanBase64: string): Promise<ReverseI
   }
 }
 
-// Tier 1 Optional Reverse-Image Provider B: SerpApi Google Lens engine (uses single-use temp JPEG URL)
+// Tier 1 Optional Reverse-Image Provider B: SerpApi Google Lens engine (uses short-TTL temp JPEG URL)
 async function runSerpApiLens(
   publicBaseUrl: string,
   cleanBase64: string,
-  mimeType: 'image/jpeg' | 'image/png' | 'image/webp'
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp',
+  lang: string
 ): Promise<ReverseImageResult | null> {
   const apiKey = (process.env.SERPAPI_KEY || '').trim();
   if (!hasRealKey(apiKey) || !publicBaseUrl.startsWith('https://')) return null;
   const token = storeTempScanImage(cleanBase64, mimeType);
   const imageUrl = `${publicBaseUrl.replace(/\/+$/, '')}/api/bc-scan/tmp/${token}`;
+  const hl = lang === 'en' ? 'en' : 'bn';
   try {
-    const u = `https://serpapi.com/search.json?engine=google_lens&type=all&url=${encodeURIComponent(imageUrl)}&api_key=${encodeURIComponent(apiKey)}`;
-    const res = await fetchWithTimeout(u, { method: 'GET', headers: { accept: 'application/json' } }, 5500);
+    const u = `https://serpapi.com/search.json?engine=google_lens&type=all&country=bd&hl=${hl}&url=${encodeURIComponent(imageUrl)}&api_key=${encodeURIComponent(apiKey)}`;
+    const res = await fetchWithTimeout(u, { method: 'GET', headers: { accept: 'application/json' } }, 4400);
     if (!res.ok) return null;
     const data = (await res.json()) as {
-      exact_matches?: Array<{ title?: string; link?: string; thumbnail?: string; source?: string; price?: { value?: string } }>;
-      visual_matches?: Array<{ title?: string; link?: string; thumbnail?: string; source?: string; price?: { value?: string } }>;
+      knowledge_graph?: Array<{ title?: string; subtitle?: string }>;
+      exact_matches?: Array<{ title?: string; link?: string; thumbnail?: string; image?: string; source?: string; price?: { value?: string } }>;
+      visual_matches?: Array<{ title?: string; link?: string; thumbnail?: string; image?: string; source?: string; price?: { value?: string } }>;
     };
     const cards: VisualMatchCard[] = [];
+    const seen = new Set<string>();
     const bestLabels: string[] = [];
-    for (const m of (data.exact_matches || []).slice(0, 10)) {
-      if (!m.link?.startsWith('https://') || !m.thumbnail?.startsWith('https://')) continue;
-      const t = String(m.title || '').slice(0, 140);
-      if (t && bestLabels.length < 4) bestLabels.push(t);
-      cards.push({
-        title: t || safeDomainFromUrl(m.link),
-        domain: safeDomainFromUrl(m.link, m.source || 'web'),
-        url: m.link,
-        image: m.thumbnail,
-        snippet: '',
-        price: m.price?.value ? String(m.price.value).slice(0, 32) : extractPriceFromText(t),
-        matchType: 'exact',
-        matchScore: 98,
-      });
+    for (const kg of (data.knowledge_graph || []).slice(0, 2)) {
+      if (kg.title) bestLabels.push(String(kg.title).trim());
     }
-    for (const m of (data.visual_matches || []).slice(0, 18)) {
-      if (!m.link?.startsWith('https://') || !m.thumbnail?.startsWith('https://')) continue;
-      const t = String(m.title || '').slice(0, 140);
-      if (t && bestLabels.length < 4) bestLabels.push(t);
+    const pushCard = (
+      m: { title?: string; link?: string; thumbnail?: string; image?: string; source?: string; price?: { value?: string } },
+      matchType: 'exact' | 'close' | 'similar',
+      score: number
+    ) => {
+      const link = typeof m.link === 'string' && m.link.startsWith('https://') ? m.link : '';
+      const img =
+        (typeof m.thumbnail === 'string' && m.thumbnail.startsWith('https://') && m.thumbnail) ||
+        (typeof m.image === 'string' && m.image.startsWith('https://') && m.image) ||
+        '';
+      if (!link || !img || seen.has(link) || seen.has(img)) return;
+      seen.add(link);
+      seen.add(img);
+      const t = String(m.title || '').trim().slice(0, 140);
+      if (t && bestLabels.length < 5) bestLabels.push(t);
       cards.push({
-        title: t || safeDomainFromUrl(m.link),
-        domain: safeDomainFromUrl(m.link, m.source || 'web'),
-        url: m.link,
-        image: m.thumbnail,
-        snippet: '',
+        title: t || safeDomainFromUrl(link),
+        domain: safeDomainFromUrl(link, m.source || 'web'),
+        url: link,
+        image: img,
+        snippet: m.source ? String(m.source).slice(0, 90) : '',
         price: m.price?.value ? String(m.price.value).slice(0, 32) : extractPriceFromText(t),
-        matchType: cards.length < 6 ? 'close' : 'similar',
-        matchScore: cards.length < 6 ? 86 : 74,
+        matchType,
+        matchScore: score,
       });
+    };
+    for (const m of (data.exact_matches || []).slice(0, 12)) {
+      pushCard(m, 'exact', 99);
     }
-    if (!cards.length) return null;
-    return { cards: cards.slice(0, 20), bestLabels, engineLabel: 'BC Deep Lens' };
+    for (const m of (data.visual_matches || []).slice(0, 20)) {
+      const idx = cards.length;
+      pushCard(m, idx < 5 ? 'exact' : idx < 12 ? 'close' : 'similar', idx < 5 ? 93 : idx < 12 ? 82 : 70);
+    }
+    if (!cards.length && !bestLabels.length) return null;
+    return { cards: cards.slice(0, 20), bestLabels, engineLabel: 'BC Ultra Lens' };
   } catch {
     return null;
   } finally {
-    tempScanImages.delete(token);
+    // Allow brief grace period in case a late CDN retry fetches the thumbnail, then clear
+    setTimeout(() => tempScanImages.delete(token), 12_000).unref?.();
   }
 }
 
@@ -2416,6 +2511,7 @@ const parseVisualJsonOutput = (rawText: string): VisualScanPayload | null => {
         model: stripExternalBrandNames(String(obj.model || '')).slice(0, 100),
         priceEstimate: stripExternalBrandNames(String(obj.priceEstimate || '')).slice(0, 100),
         summary: stripExternalBrandNames(String(obj.summary || '')).slice(0, 950),
+        aiOverview: stripExternalBrandNames(String(obj.aiOverview || obj.summary || '')).slice(0, 1400),
         detectedText: String(obj.detectedText || '').slice(0, 1200),
         confidence,
         matchType,
@@ -2590,19 +2686,20 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
     return;
   }
 
-  const lang = typeof body.lang === 'string' && ['bn', 'en', 'auto'].includes(body.lang) ? body.lang : 'bn';
+  const reqStartMs = Date.now();
+  const lang = typeof body.lang === 'string' && body.lang === 'en' ? 'en' : 'bn';
   const codeHint = typeof body.codeHint === 'string' ? body.codeHint.trim().slice(0, 240) : '';
   const safeMime = mimeType as 'image/jpeg' | 'image/png' | 'image/webp';
   const publicBaseUrl = getPublicBaseUrl(req);
 
-  // Start optional exact reverse-image lookup (Cloud Vision / SerpApi Lens) in PARALLEL with vision analysis!
+  // Start exact pixel reverse-image search (Cloud Vision / SerpApi Lens) IN PARALLEL with forensic vision at t=0ms!
   const reversePromise = (async (): Promise<ReverseImageResult | null> => {
     if (hasRealKey(process.env.GOOGLE_CLOUD_VISION_API_KEY)) {
       const cv = await runCloudVisionWebDetection(cleanBase64);
       if (cv && (cv.cards.length || cv.bestLabels.length)) return cv;
     }
     if (hasRealKey(process.env.SERPAPI_KEY) && publicBaseUrl) {
-      const sl = await runSerpApiLens(publicBaseUrl, cleanBase64, safeMime);
+      const sl = await runSerpApiLens(publicBaseUrl, cleanBase64, safeMime, lang);
       if (sl && (sl.cards.length || sl.bestLabels.length)) return sl;
     }
     return null;
@@ -2610,39 +2707,39 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
 
   const langInstruction =
     lang === 'en'
-      ? 'Write natural descriptive fields (category, summary, highlights, matchReason, alternativeCandidates[].difference, spec labels/values, aiStarterQuestions) in clear English.'
-      : 'Write natural descriptive fields (summary, highlights, category, matchReason, alternativeCandidates[].difference, spec labels, aiStarterQuestions) in clear, natural Bengali (বাংলা), while keeping exact brand names, model numbers, prices, and searchQueries crisp in English.';
+      ? 'STRICT LANGUAGE: Write ALL descriptive fields (category, summary, aiOverview, highlights, matchReason, alternativeCandidates[].difference, spec labels/values, aiStarterQuestions) 100% in clear English.'
+      : 'STRICT LANGUAGE: Write ALL descriptive fields (category, summary, aiOverview, highlights, matchReason, alternativeCandidates[].difference, spec labels, aiStarterQuestions) 100% in natural, fluent Bengali (বাংলা). Keep only exact brand names, model numbers, prices, and searchQueries in English.';
 
   const prompt = [
-    'Act as an ultra-precise forensic visual product & object identification engine.',
-    'Analyze EXACT physical geometry BEFORE guessing brands — even when logos are erased, worn, faded, cropped, or completely missing:',
-    '- For phones/back covers/cases/parts: count exact camera holes, measure island shape (pill/rectangle/L-shape/triple-ring/vertical), flash placement, rear fingerprint sensor cutout (round/oval/absent), power/volume button side, corner curvature, port cutouts, antenna bands, texture, and body proportions.',
-    '- For electronics/chargers/tools/hardware/PCBs: connector shape, pin count, ridge pattern, screw layout, wattage/part numbers, casing seam.',
-    '- For FMCG/food/clothes/shoes/plants/anything else: exact silhouette, stitching/pattern, packaging layout, leaf/petal geometry, color blocking, micro-markings.',
-    'CRITICAL: NEVER lump items under a generic brand name (e.g. just "Walton smartphone"). Commit to the SINGLE closest EXACT model/product name, explain WHICH physical shape/cutout/detail proves it in "matchReason", and list 2-4 look-alike rival models in "alternativeCandidates" with how they differ visually!',
-    codeHint ? `Detected barcode/QR code in image: "${codeHint}".` : '',
+    'Ultra-precise forensic visual identification engine. Inspect EXACT physical geometry BEFORE brand guesses — even if logos are erased, scratched, faded, or missing:',
+    '- Phones/covers/parts: exact camera hole count, island shape (pill/rect/L/triple-ring/vertical), flash position, fingerprint cutout (round/oval/none), button side, corner curve, ports, texture, aspect ratio.',
+    '- Hardware/tools/PCBs/chargers: connector pin shape, ridge count, screw pattern, labels, casing seam.',
+    '- Consumables/apparel/objects/plants: silhouette, stitching, pack layout, geometry, color blocking.',
+    'NEVER output generic brand-only labels (like just "Walton phone"). Commit to the SINGLE exact model/product, cite visual proof in "matchReason", and list 2-3 look-alike rivals in "alternativeCandidates".',
+    codeHint ? `Detected code in photo: "${codeHint}".` : '',
     langInstruction,
-    'NEVER mention Google, Google Lens, Gemini, SerpApi, DuckDuckGo, Bing, or any external AI model name.',
-    'Reply ONLY with compact valid JSON (no extra text):',
+    'NEVER mention Google, Google Lens, Gemini, SerpApi, DuckDuckGo, Bing, or any AI provider.',
+    'Reply ONLY with compact valid JSON:',
     '{',
-    '  "title": "Exact product/model/object name (specific, not just brand)",',
-    '  "subtitle": "Short variant/type/finish note",',
-    '  "category": "Category name",',
-    '  "brand": "Brand if known/inferred else empty string",',
-    '  "model": "Exact model code/name if applicable else empty string",',
-    '  "confidence": 88,',
+    '  "title": "Exact product/model/object name",',
+    '  "subtitle": "Short variant/finish note",',
+    '  "category": "Category",',
+    '  "brand": "Brand or empty",',
+    '  "model": "Exact model code or empty",',
+    '  "confidence": 90,',
     '  "matchType": "exact | close | similar",',
-    '  "matchReason": "1 short crisp sentence citing the physical shape, cutout count, layout, or texture that matched.",',
-    '  "visualSignature": "Key visual geometry descriptor in English (e.g. vertical dual camera cutout + oval fingerprint + rounded bottom corners)",',
-    '  "priceEstimate": "Typical Bangladesh market price range in BDT (৳) if applicable, else USD/empty",',
-    '  "summary": "2-3 concise sentences explaining what this exact item is, key details, and use.",',
-    '  "detectedText": "Any visible readable text/numbers/labels, else empty string",',
-    '  "alternativeCandidates": [{"title": "Rival model name", "brand": "Brand", "model": "Model", "confidence": 70, "difference": "1 short clue showing how it differs physically"}],',
+    '  "matchReason": "1 crisp sentence citing physical shape/cutout/texture proof.",',
+    '  "visualSignature": "Short English geometry phrase",',
+    '  "priceEstimate": "Typical Bangladesh price in BDT (৳) if applicable",',
+    '  "summary": "2 concise sentences explaining what this exact item is.",',
+    '  "aiOverview": "Rich 4-6 line detailed guide covering what it is, Bangladesh market price, key uses/specs, and how to check genuine vs replica.",',
+    '  "detectedText": "Readable text/numbers in photo or empty",',
+    '  "alternativeCandidates": [{"title": "Rival model", "brand": "Brand", "model": "Model", "confidence": 72, "difference": "1 short physical clue"}],',
     '  "specs": [{"label": "Detail", "value": "Value"}],',
-    '  "highlights": ["Useful fact 1", "Useful fact 2"],',
-    '  "searchQueries": ["Exact English product image query (e.g. Walton Primo NF5 back cover)", "Exact model rear view or alternate query (e.g. Walton Primo NF5 phone back camera)"],',
+    '  "highlights": ["Key fact 1", "Key fact 2", "Key fact 3"],',
+    '  "searchQueries": ["Exact English product image query", "Alternate exact rear/model query"],',
     '  "relatedTopics": ["Tag 1", "Tag 2"],',
-    '  "aiStarterQuestions": ["Short natural follow-up question 1", "Question 2", "Question 3"]',
+    '  "aiStarterQuestions": ["Follow-up question 1", "Question 2", "Question 3"]',
     '}',
   ]
     .filter(Boolean)
@@ -2651,7 +2748,7 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
   const visualChain: Array<{ name: ProviderName; run: () => Promise<string> }> = [
     {
       name: 'gemini-3.5-flash-lite',
-      run: () => runGeminiVisual('gemini-3.5-flash-lite', safeMime, cleanBase64, prompt, 7500),
+      run: () => runGeminiVisual('gemini-3.5-flash-lite', safeMime, cleanBase64, prompt, 6200),
     },
     {
       name: 'groq',
@@ -2692,11 +2789,11 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
     },
     {
       name: 'gemini-4-hydrogen',
-      run: () => runGeminiVisual('gemini-4-hydrogen', safeMime, cleanBase64, prompt, 9500),
+      run: () => runGeminiVisual('gemini-4-hydrogen', safeMime, cleanBase64, prompt, 6000),
     },
     {
       name: 'gemini-helium',
-      run: () => runGeminiVisual('gemini-helium', safeMime, cleanBase64, prompt, 9500),
+      run: () => runGeminiVisual('gemini-helium', safeMime, cleanBase64, prompt, 5500),
     },
   ];
 
@@ -2720,9 +2817,11 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
     }
     try {
       const rawOutput = await provider.run();
+      // Keep total latency tight while giving SerpApi Lens room to land in parallel!
+      const remForReverse = Math.max(250, Math.min(1800, 4800 - (Date.now() - reqStartMs)));
       const reverseRes = await Promise.race([
         reversePromise,
-        new Promise<null>((r) => setTimeout(() => r(null), 900)),
+        new Promise<null>((r) => setTimeout(() => r(null), remForReverse)),
       ]);
 
       const parsed: VisualScanPayload = parseVisualJsonOutput(rawOutput) || {
@@ -2733,6 +2832,7 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
         model: '',
         priceEstimate: '',
         summary: stripExternalBrandNames(rawOutput).slice(0, 700),
+        aiOverview: stripExternalBrandNames(rawOutput).slice(0, 1200),
         detectedText: codeHint || '',
         confidence: 70,
         matchType: 'close',
@@ -2746,35 +2846,50 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
         aiStarterQuestions: [],
       };
 
-      // If exact reverse-image engine returned a strong top label, prefer it when our vision guess was vague
-      if (reverseRes?.bestLabels?.length && (!parsed.model || parsed.confidence < 72)) {
+      // Fuse ground-truth pixel reverse-image matches from SerpApi/Cloud Vision directly!
+      if (reverseRes?.bestLabels?.length) {
         const topLabel = stripExternalBrandNames(reverseRes.bestLabels[0]).slice(0, 120);
-        if (topLabel && !parsed.title.toLowerCase().includes(topLabel.toLowerCase())) {
+        const isGeneric = !parsed.model || parsed.confidence < 82 || parsed.title.split(/\s+/).length <= 2;
+        if (topLabel && isGeneric && !parsed.title.toLowerCase().includes(topLabel.toLowerCase())) {
           parsed.subtitle = parsed.subtitle || parsed.title;
           parsed.title = topLabel;
-          parsed.confidence = Math.max(parsed.confidence, 86);
+          parsed.confidence = Math.max(parsed.confidence, 95);
           parsed.matchType = 'exact';
           if (!parsed.searchQueries.includes(topLabel)) parsed.searchQueries.unshift(topLabel);
+        } else if (reverseRes.cards.some((c) => c.matchType === 'exact')) {
+          parsed.confidence = Math.max(parsed.confidence, 94);
+          parsed.matchType = 'exact';
         }
+        const pricedCard = reverseRes.cards.find((c) => c.price);
+        if (!parsed.priceEstimate && pricedCard?.price) parsed.priceEstimate = pricedCard.price;
       }
 
-      const searchList = parsed.searchQueries.length
-        ? parsed.searchQueries
-        : [[parsed.brand, parsed.model, parsed.title].filter(Boolean).join(' ')];
-      const broadSeed = [parsed.brand, parsed.model, parsed.category].filter(Boolean).join(' ').slice(0, 80);
-
-      const visualMatches = await gatherFastVisualMatches(
-        searchList,
-        broadSeed,
-        parsed,
-        codeHint,
-        reverseRes?.cards || []
-      );
+      let visualMatches: VisualMatchCard[] = [];
+      if (reverseRes?.cards && reverseRes.cards.length >= 6) {
+        // SerpApi/Cloud Vision already delivered 6-20 pixel-exact real Lens matches! Skip DDG wait for instant speed.
+        visualMatches = reverseRes.cards.slice(0, 20).map((c) => ({
+          ...c,
+          title: stripExternalBrandNames(c.title),
+          snippet: stripExternalBrandNames(c.snippet),
+        }));
+      } else {
+        const searchList = parsed.searchQueries.length
+          ? parsed.searchQueries
+          : [[parsed.brand, parsed.model, parsed.title].filter(Boolean).join(' ')];
+        const broadSeed = [parsed.brand, parsed.model, parsed.category].filter(Boolean).join(' ').slice(0, 80);
+        visualMatches = await gatherFastVisualMatches(
+          searchList,
+          broadSeed,
+          parsed,
+          codeHint,
+          reverseRes?.cards || []
+        );
+      }
 
       res.json({
         ok: true,
         mode: 'online',
-        engineLabel: reverseRes?.engineLabel || 'BC Visual Lens',
+        engineLabel: reverseRes?.engineLabel || 'BC Ultra Lens',
         exactIndexActive: Boolean(reverseRes?.cards?.length),
         title: parsed.title,
         subtitle: parsed.subtitle,
@@ -2787,6 +2902,7 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
         visualSignature: parsed.visualSignature,
         priceEstimate: parsed.priceEstimate,
         summary: parsed.summary,
+        aiOverview: parsed.aiOverview || parsed.summary,
         detectedText: parsed.detectedText,
         alternativeCandidates: parsed.alternativeCandidates,
         specs: parsed.specs,
@@ -2812,8 +2928,13 @@ app.post('/api/bc-scan/visual', async (req: Request, res: Response) => {
         setCooldown(provider.name, cd);
         continue;
       }
-      setCooldown(provider.name, DEFAULT_ERR_COOLDOWN_MS);
-      lastCode = status === 401 || status === 403 ? 'AUTH_ERROR' : 'UPSTREAM_UNAVAILABLE';
+      if (status === 401 || status === 403) {
+        setCooldown(provider.name, DEFAULT_ERR_COOLDOWN_MS);
+        lastCode = 'AUTH_ERROR';
+        continue;
+      }
+      // Do NOT poison global cooldown on a single transient timeout/5xx so subsequent requests and AI Mode stay healthy.
+      lastCode = 'UPSTREAM_UNAVAILABLE';
       continue;
     }
   }

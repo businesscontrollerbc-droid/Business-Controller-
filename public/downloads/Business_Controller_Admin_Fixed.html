@@ -61,6 +61,7 @@ body{margin:0;font:14px/1.45 system-ui,'Noto Sans Bengali',sans-serif;background
 label{display:block;margin:8px 0;font-size:12.5px;font-weight:600;color:var(--mu)}
 input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--in);color:var(--tx);font:inherit;margin-top:3px}
 textarea{min-height:72px}
+input,textarea,[contenteditable="true"],.card p,.card b,.card small,.diff-box,.strip,td,th,pre,code,.md p,.md td,.md th,.md small{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button{font:inherit;cursor:pointer}
 .b1,.b2,.b3,.bwarn{border:0;border-radius:8px;padding:8px 13px;font-weight:600;font-size:13px}
 .b1{background:var(--ac);color:#fff}.b2{background:var(--in);color:var(--tx);border:1px solid var(--bd)}
@@ -589,7 +590,7 @@ th{color:var(--mu);font-weight:700;font-size:12px;white-space:nowrap}
     <div id="sd-search">
       <div class="adm-gs-wrap" id="adm-gs-wrap">
         <span class="adm-gs-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-        <input type="search" id="adm-gsearch" class="adm-gs-in" placeholder="Search sections, users, businesses..." autocomplete="off">
+        <input type="search" id="adm-gsearch" class="adm-gs-in" placeholder="Search sections, users, businesses..." autocomplete="on" autocorrect="on" spellcheck="true">
         <button type="button" id="adm-gs-clr" class="adm-gs-clr" title="Clear">×</button>
         <div id="adm-gs-drop" class="adm-gs-drop" hidden></div>
       </div>
@@ -3951,23 +3952,27 @@ const showErrModal = (title, msg, diagText = '') => {
   document.body.append(ov);
   ov.querySelector('#er-ok').onclick = () => ov.remove();
   ov.querySelector('#er-full-rules')?.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(RECOMMENDED_FULL_FIRESTORE_RULES); toast(T('Complete firestore.rules copied — open DB ' + firebaseConfig.firestoreDatabaseId + ' → Rules & Publish','সম্পূর্ণ firestore.rules কপি হয়েছে')); }
-    catch { toast(T('Copy failed','কপি ব্যর্থ'), 1); }
+    const ok = await window.__bcSafeCopy(RECOMMENDED_FULL_FIRESTORE_RULES);
+    if (ok) toast(T('Complete firestore.rules copied — open DB ' + firebaseConfig.firestoreDatabaseId + ' → Rules & Publish','সম্পূর্ণ firestore.rules কপি হয়েছে'));
+    else toast(T('Copy failed','কপি ব্যর্থ'), 1);
   });
   ov.querySelector('#er-rules')?.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(RECOMMENDED_BANNER_RULES); toast(T('Banner rules copied — open DB ' + firebaseConfig.firestoreDatabaseId + ' → Rules & Publish','ব্যানার রুলস কপি হয়েছে')); }
-    catch { toast(T('Copy failed','কপি ব্যর্থ'), 1); }
+    const ok = await window.__bcSafeCopy(RECOMMENDED_BANNER_RULES);
+    if (ok) toast(T('Banner rules copied — open DB ' + firebaseConfig.firestoreDatabaseId + ' → Rules & Publish','ব্যানার রুলস কপি হয়েছে'));
+    else toast(T('Copy failed','কপি ব্যর্থ'), 1);
   });
   ov.querySelector('#er-bchl-rules')?.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(RECOMMENDED_BCHL_RULES); toast(T('BCHL rules copied — paste inside DB ' + firebaseConfig.firestoreDatabaseId + ' → Rules & Publish','BCHL রুলস কপি হয়েছে')); }
-    catch { toast(T('Copy failed','কপি ব্যর্থ'), 1); }
+    const ok = await window.__bcSafeCopy(RECOMMENDED_BCHL_RULES);
+    if (ok) toast(T('BCHL rules copied — paste inside DB ' + firebaseConfig.firestoreDatabaseId + ' → Rules & Publish','BCHL রুলস কপি হয়েছে'));
+    else toast(T('Copy failed','কপি ব্যর্থ'), 1);
   });
   ov.querySelector('#er-dl-rules')?.addEventListener('click', () => {
     dl('firestore.rules', RECOMMENDED_FULL_FIRESTORE_RULES, 'text/plain');
     toast(T('Downloaded firestore.rules','firestore.rules ডাউনলোড হয়েছে'));
   });
   ov.querySelector('#er-cp').onclick = async () => {
-    try { await navigator.clipboard.writeText(full); toast(T('Error details copied','ত্রুটির বিস্তারিত কপি হয়েছে')); } catch { toast(T('Copy failed — take a screenshot','কপি ব্যর্থ হয়েছে'), 1); }
+    const ok = await window.__bcSafeCopy(full);
+    toast(ok ? T('Error details copied','ত্রুটির বিস্তারিত কপি হয়েছে') : T('Copy failed — take a screenshot','কপি ব্যর্থ হয়েছে'), ok ? 0 : 1);
   };
 };
 const safe = fn => async (...a) => {
@@ -11279,8 +11284,8 @@ function wireSectionEvents() {
       <label>${esc(T('Official Refund Reference / TrxID (Required for completed)','অফিসিয়াল রিফান্ড TrxID / রেফারেন্স'))}<input id="rf-rf" value="${esc(r.refundReference||'')}" placeholder="bKash/Nagad Refund TrxID or Bank Wire Reference"></label>
       <label>${esc(T('Finance Admin Note *','ফিন্যান্স অ্যাডমিন নোট *'))}<textarea id="rf-nt">${esc(r.adminNote||'')}</textarea></label>
       <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="b2" id="rf-c">${esc(T('Cancel','বাতিল'))}</button><button class="b1" id="rf-s">${esc(T('Save Decision','সিদ্ধান্ত সংরক্ষণ'))}</button></div>`);
-    ov.querySelector('#rf-cp-acc')?.addEventListener('click', () => {
-      if (r.refundAccountNumber) navigator.clipboard?.writeText(r.refundAccountNumber).then(() => toast('Copied: ' + r.refundAccountNumber), () => toast(r.refundAccountNumber));
+    ov.querySelector('#rf-cp-acc')?.addEventListener('click', async () => {
+      if (r.refundAccountNumber) { const ok = await window.__bcSafeCopy(r.refundAccountNumber); toast(ok ? 'Copied: ' + r.refundAccountNumber : r.refundAccountNumber); }
     });
     ov.querySelector('#rf-c').onclick = () => ov.remove();
     ov.querySelector('#rf-s').onclick = safe(async () => {
@@ -11751,7 +11756,7 @@ function wireSectionEvents() {
     const resBox = document.getElementById('iv-res');
     if (resBox) {
       resBox.innerHTML = `<div class="strip ok" style="margin-top:10px"><b>🔑 Invite Code Created (Shown Once — Valid 2 Hours):</b><br><code style="font-size:15px">${esc(rawCode)}</code> <button type="button" class="b2" id="iv-cp" style="padding:3px 8px;font-size:11px">Copy</button><br><small>Bound strictly to: ${esc(displayAdminEmail(targetEmail))}</small><br><small style="color:var(--mu)">Ask the invitee to sign in on this <b>BC Admin App</b> login page — the Invite Code verification form will appear right after login.</small></div>`;
-      resBox.querySelector('#iv-cp').onclick = async () => { await navigator.clipboard.writeText(rawCode); toast(T('Invite code copied','কোড কপি হয়েছে')); };
+      resBox.querySelector('#iv-cp').onclick = async () => { const ok = await window.__bcSafeCopy(rawCode); toast(ok ? T('Invite code copied','কোড কপি হয়েছে') : rawCode, ok ? 0 : 1); };
     }
   }));
   m.querySelectorAll('.aiv-rev').forEach(b => b.onclick = safe(async () => {
@@ -14559,7 +14564,7 @@ PG.bchl = () => {
         </div>
         <div style="position:relative;display:flex;align-items:center">
           <span style="position:absolute;left:10px;color:var(--mu);display:inline-flex;pointer-events:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <input type="search" id="bchl-dm-search" value="${esc(bchlInboxSearchQuery)}" placeholder="${esc(T('Search admins by name or email...','নাম বা ইমেইল দিয়ে অ্যাডমিন খুঁজুন...'))}" autocomplete="off" style="margin:0;height:34px;padding:0 28px 0 30px;font-size:12.5px;border-radius:10px">
+          <input type="search" id="bchl-dm-search" value="${esc(bchlInboxSearchQuery)}" placeholder="${esc(T('Search admins by name or email...','নাম বা ইমেইল দিয়ে অ্যাডমিন খুঁজুন...'))}" autocomplete="on" autocorrect="on" spellcheck="true" style="margin:0;height:34px;padding:0 28px 0 30px;font-size:12.5px;border-radius:10px">
           <button type="button" id="bchl-dm-search-clr" title="Clear" style="position:absolute;right:6px;border:0;background:transparent;color:var(--mu);font-size:15px;padding:0 4px;display:${bchlInboxSearchQuery ? 'block' : 'none'}">×</button>
         </div>
         <div class="bchl-dm-list" id="bchl-dm-list">
@@ -15620,7 +15625,7 @@ F.onAuthStateChanged(auth, async user => {
           toast(T('Admin application submitted! Awaiting Super Admin approval (24h).', 'আবেদন জমা হয়েছে! সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায় (২৪ ঘণ্টা)।'));
           await renderInviteGate();
         }));
-        gb.querySelector('#den-cp').onclick = async () => { try { await navigator.clipboard.writeText(user.uid); toast('UID copied'); } catch { toast(user.uid); } };
+        gb.querySelector('#den-cp').onclick = async () => { const ok = await window.__bcSafeCopy(user.uid); toast(ok ? 'UID copied' : user.uid); };
         gb.querySelector('#den-out').onclick = safe(() => F.signOut(auth));
       };
       await renderInviteGate();
@@ -15631,6 +15636,46 @@ F.onAuthStateChanged(auth, async user => {
     gb.querySelector('#den-out2').onclick = safe(() => F.signOut(auth));
   }
 });
+</script>
+<script>
+window.__bcSafeCopy = async function(txt) {
+  const s = String(txt ?? '');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(s); return true; } catch {}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = s;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;outline:0;opacity:0.01;font-size:16px;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.focus({ preventScroll: true });
+    ta.select();
+    try { ta.setSelectionRange(0, s.length); } catch {}
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return !!ok;
+  } catch { return false; }
+};
+(function bcAdminNativeTypingBootstrap() {
+  const SKIP_TYPES = new Set(['password','email','tel','url','number','hidden','checkbox','radio','file','date','time','datetime-local','month','week','color','range']);
+  const SKIP_NAMES = new Set(['pass','pwd','invCode','code']);
+  function enhance(el) {
+    if (!el || !el.tagName) return;
+    const tag = el.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') return;
+    if (el.readOnly || el.disabled) return;
+    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    if (tag === 'INPUT' && SKIP_TYPES.has(type)) return;
+    if (SKIP_NAMES.has(el.name)) return;
+    if (el.getAttribute('autocomplete') === 'off' || !el.getAttribute('autocomplete')) el.setAttribute('autocomplete', 'on');
+    el.setAttribute('autocorrect', 'on');
+    el.setAttribute('spellcheck', 'true');
+    if (!el.getAttribute('autocapitalize')) el.setAttribute('autocapitalize', (tag === 'TEXTAREA' || type === 'text') ? 'sentences' : 'none');
+  }
+  document.addEventListener('focusin', e => enhance(e.target), true);
+  try { document.querySelectorAll('input,textarea').forEach(enhance); } catch {}
+})();
 </script>
 </body>
 </html>
