@@ -378,7 +378,7 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 .bc-msg-prv{background:var(--in);border:1px dashed var(--bd);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
 .bc-rmd-btn{padding:4px 9px;font-size:12px;border-radius:8px;white-space:nowrap}
 /* Feature Pack: Barcode Scanner, Quotations, Due Dates, Daily Cashbox */
-.bc-sc-box{position:relative;border-radius:14px;overflow:hidden;background:#071226;border:1px solid #2b478f;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;margin:6px 0 10px}
+.bc-sc-box{position:relative;border-radius:16px;overflow:hidden;background:#040b18;border:1.5px solid #2b478f;aspect-ratio:9/16;width:100%;max-width:300px;max-height:58vh;display:flex;align-items:center;justify-content:center;margin:4px auto 8px}
 .bc-sc-vid{width:100%;height:100%;object-fit:cover;display:block}
 .bc-sc-frame{position:absolute;inset:14% 10%;border:2px solid rgba(56,189,248,.9);border-radius:12px;box-shadow:0 0 0 9999px rgba(4,12,28,.45);pointer-events:none}
 .bc-sc-laser{position:absolute;left:4%;right:4%;top:50%;height:2px;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:bcScanLine 1.8s ease-in-out infinite}
@@ -552,91 +552,127 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 /* BC AI Executive Assistant (Official BC Navy #002764 · Light & Dark Mode) */
 @keyframes bcAiFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @keyframes bcAiPulse{0%,100%{opacity:.3}50%{opacity:1}}
-.bc-ai-wrap{--ai-navy:#002764;--ai-accent:#002764;--ai-bg:#ffffff;--ai-subtle:#f8fafc;--ai-surf:#f1f5f9;--ai-bd:#e2e8f0;--ai-bd2:#cbd5e1;--ai-tx:#0f172a;--ai-tx2:#334155;--ai-mu:#64748b;--ai-u-bg:#002764;--ai-u-tx:#ffffff;--ai-code-bg:#0f172a;--ai-code-tx:#e2e8f0;position:relative;display:flex;flex-direction:column;height:calc(100dvh - 96px);min-height:500px;max-height:880px;background:var(--ai-bg);border:1px solid var(--ai-bd);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.06),0 8px 28px rgba(0,39,100,.06)}
-[data-t=dark] .bc-ai-wrap{--ai-accent:#60a5fa;--ai-bg:#0b1120;--ai-subtle:#0f172a;--ai-surf:#152036;--ai-bd:#1e2c47;--ai-bd2:#2c3f63;--ai-tx:#f1f5f9;--ai-tx2:#cbd5e1;--ai-mu:#8da0bd;--ai-u-bg:#143670;--ai-u-tx:#f8fafc;--ai-code-bg:#070c17;--ai-code-tx:#e2e8f0;box-shadow:0 12px 36px rgba(0,0,0,.42)}
-.bc-ai-hd{display:flex;align-items:center;gap:12px;height:58px;padding:0 16px;background:var(--ai-bg);border-bottom:1px solid var(--ai-bd);flex:none}
-.bc-ai-brand-mark{width:34px;height:34px;border-radius:9px;background:#ffffff;border:1px solid var(--ai-bd);display:grid;place-items:center;padding:3px;flex:none;overflow:hidden;box-shadow:0 1px 3px rgba(0,39,100,.14)}
+.bc-ai-wrap{--ai-navy:#003ca6;--ai-blue:#0b63f6;--ai-blue2:#1d8bff;--ai-accent:#0b63f6;--ai-bg:#ffffff;--ai-subtle:#f4f8ff;--ai-surf:#eaf2ff;--ai-bd:#d6e4ff;--ai-bd2:#bfd4fa;--ai-tx:#0b1a36;--ai-tx2:#334155;--ai-mu:#64748b;--ai-u-grad:linear-gradient(135deg,#003799 0%,#0b63f6 100%);--ai-u-tx:#ffffff;--ai-card-bg:#eef4ff;--ai-card-bd:#b8d2ff;--ai-code-bg:#0a162c;--ai-code-tx:#e2e8f0;--ai-badge-bg:#dbeafe;--ai-badge-tx:#0b52c9;--ai-wave-a:#dbeafe;--ai-wave-b:#93c5fd;--ai-wave-op:.65;position:relative;display:flex;flex-direction:column;height:calc(100dvh - 96px);min-height:520px;max-height:900px;background:var(--ai-bg);border:1px solid var(--ai-bd);border-radius:18px;overflow:hidden;box-shadow:0 8px 32px rgba(0,55,153,.09)}
+[data-t=dark] .bc-ai-wrap{--ai-navy:#0a2559;--ai-blue:#2563eb;--ai-blue2:#3b82f6;--ai-accent:#60a5fa;--ai-bg:#050b16;--ai-subtle:#0a1428;--ai-surf:#0f1f3d;--ai-bd:#1b3158;--ai-bd2:#254275;--ai-tx:#f1f5f9;--ai-tx2:#cbd5e1;--ai-mu:#8aa3c7;--ai-u-grad:linear-gradient(135deg,#0047c7 0%,#1d8bff 100%);--ai-u-tx:#ffffff;--ai-card-bg:#091731;--ai-card-bd:#214075;--ai-code-bg:#040812;--ai-code-tx:#e2e8f0;--ai-badge-bg:#163060;--ai-badge-tx:#93c5fd;--ai-wave-a:#0d2c66;--ai-wave-b:#1d4ed8;--ai-wave-op:.48;box-shadow:0 16px 42px rgba(0,0,0,.55)}
+.bc-ai-hd{position:relative;display:flex;align-items:center;gap:10px;height:62px;padding:0 14px;background:var(--ai-bg);border-bottom:1px solid var(--ai-bd);flex:none;overflow:hidden;z-index:2}
+.bc-ai-hd-wave{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.bc-ai-hd>*:not(.bc-ai-hd-wave){position:relative;z-index:1}
+.bc-ai-brand-mark{width:38px;height:38px;border-radius:11px;background:#ffffff;border:1px solid rgba(11,99,246,.18);display:grid;place-items:center;padding:3px;flex:none;overflow:hidden;box-shadow:0 3px 10px rgba(0,55,153,.14)}
 .bc-ai-brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
-.bc-ai-hd-info{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden}
-.bc-ai-hd-title{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ai-tx);white-space:nowrap}
-.bc-ai-hd-sub{font-size:12px;color:var(--ai-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
-.bc-ai-ctrls{display:flex;align-items:center;gap:6px;flex:none}
-.bc-ai-seg{display:inline-flex;align-items:center;background:var(--ai-surf);border:1px solid var(--ai-bd);border-radius:8px;padding:2px;height:32px}
-.bc-ai-seg button{border:0;background:transparent;color:var(--ai-mu);font-size:11px;font-weight:600;padding:0 8px;height:26px;border-radius:6px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
-.bc-ai-seg button.on{background:var(--ai-bg);color:var(--ai-tx);box-shadow:0 1px 2px rgba(15,23,42,.1)}
-[data-t=dark] .bc-ai-seg button.on{background:#1e3054;color:#f8fafc}
-.bc-ai-hbtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--ai-bd);background:var(--ai-bg);color:var(--ai-tx2);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none;transition:background .15s,border-color .15s,color .15s}
-.bc-ai-hbtn:hover{background:var(--ai-surf);border-color:var(--ai-bd2);color:var(--ai-tx)}
-.bc-ai-hbtn svg{width:15px;height:15px;display:block}
-.bc-ai-msgs{flex:1;min-height:0;overflow-y:auto;padding:24px 20px 18px;display:flex;flex-direction:column;gap:22px;scroll-behavior:smooth;background:var(--ai-bg)}
-.bc-ai-msgs::-webkit-scrollbar{width:6px}
+.bc-ai-hd-info{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden}
+.bc-ai-hd-title{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ai-tx);white-space:nowrap}
+.bc-ai-online-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#0a2a6b;color:#ffffff;white-space:nowrap;flex:none}
+[data-t=dark] .bc-ai-online-pill{background:#eff6ff;color:#0b2350}
+.bc-ai-online-pill i{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
+.bc-ai-online-pill.off i{background:#f59e0b}
+.bc-ai-ctrls{display:flex;align-items:center;gap:5px;flex:none}
+.bc-ai-seg{display:inline-flex;align-items:center;background:rgba(255,255,255,.78);border:1px solid var(--ai-bd);border-radius:999px;padding:2px;height:30px;backdrop-filter:blur(6px)}
+[data-t=dark] .bc-ai-seg{background:rgba(15,31,61,.85)}
+.bc-ai-seg button{border:0;background:transparent;color:var(--ai-mu);font-size:10.5px;font-weight:700;padding:0 7px;height:24px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.bc-ai-seg button.on{background:#0b63f6;color:#fff;box-shadow:0 2px 6px rgba(11,99,246,.32)}
+.bc-ai-hbtn{width:30px;height:30px;border-radius:50%;border:1px solid var(--ai-bd);background:rgba(255,255,255,.82);color:var(--ai-tx2);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none;transition:background .15s,border-color .15s,color .15s}
+[data-t=dark] .bc-ai-hbtn{background:rgba(15,31,61,.86)}
+.bc-ai-hbtn:hover{background:var(--ai-surf);border-color:var(--ai-accent);color:var(--ai-accent)}
+.bc-ai-hbtn svg{width:14px;height:14px;display:block}
+.bc-ai-msgs{flex:1;min-height:0;overflow-y:auto;padding:18px 14px 16px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth;background:var(--ai-bg)}
+.bc-ai-msgs::-webkit-scrollbar{width:5px}
 .bc-ai-msgs::-webkit-scrollbar-thumb{background:var(--ai-bd2);border-radius:99px}
-.bc-ai-hero{margin:auto;width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 12px 16px}
-.bc-ai-hero-mark{width:70px;height:70px;border-radius:16px;background:#ffffff;border:1px solid var(--ai-bd);display:grid;place-items:center;padding:4px;margin-bottom:18px;overflow:hidden;box-shadow:0 6px 22px rgba(0,39,100,.14)}
-[data-t=dark] .bc-ai-hero-mark{background:#ffffff;border:1px solid rgba(148,163,184,.35);box-shadow:0 8px 26px rgba(0,0,0,.38)}
+.bc-ai-hero{margin:auto;width:100%;max-width:620px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 10px 12px}
+.bc-ai-hero-mark{width:70px;height:70px;border-radius:20px;background:#ffffff;border:1px solid var(--ai-bd);display:grid;place-items:center;padding:5px;margin-bottom:14px;overflow:hidden;box-shadow:0 8px 24px rgba(11,99,246,.16)}
 .bc-ai-hero-mark img{width:100%;height:100%;object-fit:contain;display:block}
-.bc-ai-hero h3{margin:0;font-size:22px;font-weight:700;letter-spacing:-.025em;color:var(--ai-tx);text-wrap:balance;line-height:1.25}
-.bc-ai-hero p{margin:8px 0 0;max-width:480px;font-size:13.5px;line-height:1.58;color:var(--ai-mu)}
-.bc-ai-hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-top:26px}
-.bc-ai-starter{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 15px;border-radius:11px;border:1px solid var(--ai-bd);background:var(--ai-subtle);color:var(--ai-tx);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.bc-ai-hero h3{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em;color:var(--ai-tx);text-wrap:balance;line-height:1.28}
+.bc-ai-hero p{margin:7px 0 0;max-width:460px;font-size:13.2px;line-height:1.58;color:var(--ai-mu)}
+.bc-ai-hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;margin-top:20px}
+.bc-ai-starter{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 13px;border-radius:14px;border:1px solid var(--ai-bd);background:var(--ai-subtle);color:var(--ai-tx);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
 .bc-ai-starter:hover{background:var(--ai-bg);border-color:var(--ai-accent);transform:translateY(-1px)}
-.bc-ai-st-k{font-size:11px;font-weight:600;color:var(--ai-mu);letter-spacing:.02em;text-transform:uppercase}
-.bc-ai-st-q{font-size:13px;font-weight:600;color:var(--ai-tx);line-height:1.4;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.bc-ai-st-q svg{width:14px;height:14px;color:var(--ai-mu);flex:none;transition:transform .15s,color .15s}
-.bc-ai-starter:hover .bc-ai-st-q svg{color:var(--ai-accent);transform:translateX(2px)}
-.bc-ai-row{width:100%;max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:flex-start;animation:bcAiFade .18s cubic-bezier(.16,1,.3,1)}
-.bc-ai-row.u{justify-content:flex-end;align-items:flex-end}
-.bc-ai-mini{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;overflow:hidden;background:#ffffff;border:1px solid var(--ai-bd);padding:3px;margin-top:2px;box-shadow:0 1px 2px rgba(0,39,100,.10)}
-[data-t=dark] .bc-ai-mini{background:#ffffff;border:1px solid rgba(148,163,184,.32)}
+.bc-ai-st-k{font-size:10.5px;font-weight:700;color:var(--ai-accent);letter-spacing:.02em;text-transform:uppercase}
+.bc-ai-st-q{font-size:12.8px;font-weight:600;color:var(--ai-tx);line-height:1.38;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bc-ai-st-q svg{width:14px;height:14px;color:var(--ai-mu);flex:none}
+.bc-ai-row{width:100%;max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-start;animation:bcAiFade .18s cubic-bezier(.16,1,.3,1)}
+.bc-ai-row.u{justify-content:flex-end;align-items:flex-start}
+.bc-ai-mini{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;overflow:hidden;background:#ffffff;border:1px solid var(--ai-bd);padding:3px;margin-top:1px;box-shadow:0 2px 8px rgba(0,55,153,.1)}
 .bc-ai-mini img{width:100%;height:100%;object-fit:contain;display:block}
-.bc-ai-uav{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--ai-u-bg);color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;border:1px solid var(--ai-bd)}
+.bc-ai-uav{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#0b63f6,#2b8eff);color:#fff;font-size:11.5px;font-weight:700;border:2px solid var(--ai-bg);box-shadow:0 3px 10px rgba(11,99,246,.28)}
 .bc-ai-uav img{width:100%;height:100%;object-fit:cover;display:block}
-.bc-ai-body{flex:1;min-width:0;color:var(--ai-tx);font-size:14.2px;line-height:1.66;overflow-wrap:anywhere;word-break:break-word;padding-top:1px}
-.bc-ai-a-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--ai-tx)}
-.bc-ai-a-head span.meta{font-weight:500;color:var(--ai-mu);font-size:11.5px}
+.bc-ai-body{flex:1;min-width:0;color:var(--ai-tx);font-size:14.4px;line-height:1.65;overflow-wrap:anywhere;word-break:break-word;padding-top:1px}
+.bc-ai-a-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.bc-ai-a-head .name{font-size:14px;font-weight:800;color:var(--ai-tx)}
+.bc-ai-role-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--ai-badge-bg);color:var(--ai-badge-tx)}
+.bc-ai-a-head .meta{margin-left:auto;font-weight:600;color:var(--ai-mu);font-size:11px;font-variant-numeric:tabular-nums}
 .bc-ai-body strong,.bc-ai-body b{font-weight:700;color:var(--ai-tx)}
-.bc-ai-body code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.6px;padding:1px 5px;border-radius:5px;background:var(--ai-surf);border:1px solid var(--ai-bd);color:var(--ai-tx)}
-.bc-ai-pre{margin:10px 0;padding:12px 14px;border-radius:9px;background:var(--ai-code-bg);color:var(--ai-code-tx);border:1px solid var(--ai-bd);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.4px;line-height:1.55;overflow-x:auto;white-space:pre}
-.bc-ai-ubub{max-width:min(80%,560px);border-radius:14px;border-bottom-right-radius:4px;padding:10px 14px;background:var(--ai-u-bg);color:var(--ai-u-tx);font-size:14px;line-height:1.55;overflow-wrap:anywhere;word-break:break-word}
-.bc-ai-utime{font-size:10.5px;color:rgba(226,232,240,.72);margin-top:4px;text-align:right;font-variant-numeric:tabular-nums}
-.bc-ai-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:12px 0 8px;border:1px solid var(--ai-bd);border-radius:10px;overflow:hidden;background:var(--ai-subtle)}
+.bc-ai-body code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.6px;padding:1px 6px;border-radius:6px;background:var(--ai-surf);border:1px solid var(--ai-bd);color:var(--ai-tx)}
+.bc-ai-pre{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--ai-code-bg);color:var(--ai-code-tx);border:1px solid var(--ai-bd);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.4px;line-height:1.55;overflow-x:auto;white-space:pre}
+.bc-ai-ubub{max-width:min(82%,560px);border-radius:18px;border-top-right-radius:6px;padding:11px 14px 9px;background:var(--ai-u-grad);color:var(--ai-u-tx);font-size:14.2px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word;box-shadow:0 6px 18px rgba(11,99,246,.26)}
+.bc-ai-u-atts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.bc-ai-u-img{width:76px;height:76px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(255,255,255,.35);display:block;cursor:pointer}
+.bc-ai-u-file{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.16);font-size:11.5px;font-weight:600;color:#fff;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-ai-utime{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:10.5px;color:rgba(226,232,240,.86);margin-top:5px;font-variant-numeric:tabular-nums}
+.bc-ai-utime svg{width:14px;height:14px;opacity:.92}
+.bc-ai-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:12px 0 8px;border:1px solid var(--ai-bd);border-radius:12px;overflow:hidden;background:var(--ai-subtle)}
 .bc-ai-stat{padding:10px 12px;border-right:1px solid var(--ai-bd);border-bottom:1px solid var(--ai-bd)}
 .bc-ai-stat:last-child{border-right:0}
 .bc-ai-stat small{display:block;font-size:11px;font-weight:500;color:var(--ai-mu);line-height:1.3}
-.bc-ai-stat strong{display:block;font-size:15.5px;font-weight:700;color:var(--ai-tx);margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.bc-ai-qbox{margin:12px 0 6px;border-radius:10px;background:var(--ai-subtle);border:1px solid var(--ai-bd);overflow:hidden}
-.bc-ai-qhd{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid var(--ai-bd);font-size:11.5px;font-weight:600;color:var(--ai-mu)}
-.bc-ai-qcp{border:1px solid var(--ai-bd);background:var(--ai-bg);color:var(--ai-tx2);border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:border-color .14s,color .14s,background .14s}
-.bc-ai-qcp:hover{background:#002764;color:#fff;border-color:#002764}
-[data-t=dark] .bc-ai-qcp:hover{background:#2563eb;border-color:#2563eb;color:#fff}
-.bc-ai-quote{padding:12px;font-size:13.4px;line-height:1.6;white-space:pre-wrap;color:var(--ai-tx)}
-.bc-ai-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
-.bc-ai-act{border:1px solid var(--ai-bd);background:var(--ai-bg);color:var(--ai-tx2);border-radius:8px;padding:5.5px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:border-color .14s,color .14s,background .14s}
+.bc-ai-stat strong{display:block;font-size:15.5px;font-weight:700;color:var(--ai-tx);margin-top:3px;font-variant-numeric:tabular-nums}
+/* Highlighted Copy Card matching Reference Design */
+.bc-ai-qbox{position:relative;margin:12px 0 8px;padding:14px 16px 14px 22px;border-radius:16px;background:var(--ai-card-bg);border:1px solid var(--ai-card-bd);box-shadow:0 4px 16px rgba(11,99,246,.07);overflow:hidden}
+.bc-ai-qbox::before{content:'';position:absolute;left:10px;top:16px;bottom:16px;width:4px;border-radius:99px;background:linear-gradient(180deg,#0b63f6 0%,#1d8bff 100%)}
+.bc-ai-qhd{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:6px;float:right;margin-left:10px}
+.bc-ai-qcp{display:inline-flex;align-items:center;gap:5px;border:0;background:linear-gradient(135deg,#0047c7,#0b63f6);color:#fff;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(11,99,246,.28);transition:transform .14s,opacity .14s}
+.bc-ai-qcp:active{transform:scale(.95)}
+.bc-ai-qcp svg{width:14px;height:14px;display:block}
+.bc-ai-qcp.ok{background:#16a34a}
+.bc-ai-quote{font-size:13.8px;line-height:1.66;white-space:pre-wrap;color:var(--ai-tx);overflow-wrap:anywhere}
+/* Generated Image Card */
+.bc-ai-genbox{margin:10px 0 6px;border-radius:16px;overflow:hidden;border:1px solid var(--ai-card-bd);background:var(--ai-card-bg);max-width:440px;box-shadow:0 8px 22px rgba(11,99,246,.12)}
+.bc-ai-genbox img{width:100%;height:auto;display:block;max-height:520px;object-fit:contain;background:#0a1428;cursor:pointer}
+.bc-ai-genbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;flex-wrap:wrap;border-top:1px solid var(--ai-bd)}
+.bc-ai-genbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ai-bd2);background:var(--ai-bg);color:var(--ai-tx);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
+.bc-ai-genbtn.pri{background:#0b63f6;border-color:#0b63f6;color:#fff}
+.bc-ai-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.bc-ai-act{border:1px solid var(--ai-bd);background:var(--ai-bg);color:var(--ai-tx2);border-radius:9px;padding:5.5px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .bc-ai-act:hover{border-color:var(--ai-accent);color:var(--ai-accent);background:var(--ai-subtle)}
 .bc-ai-think{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ai-mu);padding:4px 0}
-.bc-ai-think i{width:5px;height:5px;border-radius:50%;background:var(--ai-accent);display:inline-block;animation:bcAiPulse 1.1s infinite ease-in-out}
+.bc-ai-think i{width:6px;height:6px;border-radius:50%;background:var(--ai-accent);display:inline-block;animation:bcAiPulse 1.1s infinite ease-in-out}
 .bc-ai-think i:nth-child(2){animation-delay:.18s}
 .bc-ai-think i:nth-child(3){animation-delay:.36s}
-.bc-ai-dock{flex:none;padding:10px 20px 14px;background:var(--ai-bg);border-top:1px solid var(--ai-bd)}
-.bc-ai-dock-in{max-width:760px;margin:0 auto}
-.bc-ai-chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 9px;scrollbar-width:none}
+/* Bottom Dock + Wave Footer + Attachment Menu */
+.bc-ai-dock{position:relative;flex:none;padding:8px 12px 10px;background:var(--ai-bg);border-top:1px solid var(--ai-bd);overflow:visible}
+.bc-ai-dock-in{max-width:780px;margin:0 auto;position:relative;z-index:2}
+.bc-ai-foot-wave{position:absolute;left:0;right:0;bottom:0;height:52px;width:100%;pointer-events:none;z-index:0}
+.bc-ai-chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
 .bc-ai-chips::-webkit-scrollbar{display:none}
-.bc-ai-chip{flex:none;white-space:nowrap;border:1px solid var(--ai-bd);background:var(--ai-subtle);color:var(--ai-tx2);border-radius:7px;padding:4.5px 10px;font-size:11.8px;font-weight:500;cursor:pointer;transition:border-color .14s,color .14s,background .14s}
-.bc-ai-chip:hover{border-color:var(--ai-accent);color:var(--ai-tx);background:var(--ai-bg)}
-.bc-ai-foot{display:flex;align-items:flex-end;gap:8px;padding:7px 8px 7px 14px;border-radius:12px;background:var(--ai-subtle);border:1px solid var(--ai-bd2);transition:border-color .15s,box-shadow .15s,background .15s}
-.bc-ai-foot:focus-within{background:var(--ai-bg);border-color:var(--ai-accent);box-shadow:0 0 0 3px rgba(0,39,100,.10)}
-[data-t=dark] .bc-ai-foot:focus-within{box-shadow:0 0 0 3px rgba(96,165,250,.18)}
-.bc-ai-foot textarea.bc-ai-inp{width:auto;flex:1;min-width:0;min-height:36px;max-height:124px;resize:none;margin:0;padding:7px 0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ai-tx);font:inherit;font-size:14px;line-height:1.45}
+.bc-ai-chip{flex:none;white-space:nowrap;border:1px solid var(--ai-bd);background:var(--ai-subtle);color:var(--ai-tx2);border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:600;cursor:pointer}
+.bc-ai-chip:hover{border-color:var(--ai-accent);color:var(--ai-accent)}
+.bc-ai-att-tray{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:7px 10px;margin-bottom:8px;border-radius:14px;background:var(--ai-subtle);border:1px solid var(--ai-bd)}
+.bc-ai-att-chip{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border-radius:10px;background:var(--ai-bg);border:1px solid var(--ai-bd2);font-size:11.5px;font-weight:600;color:var(--ai-tx);max-width:190px}
+.bc-ai-att-chip img{width:34px;height:34px;border-radius:7px;object-fit:cover;flex:none}
+.bc-ai-att-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-ai-att-x{border:0;background:#ef4444;color:#fff;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.bc-ai-mode-bar{display:flex;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap}
+.bc-ai-mpill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ai-bd2);background:var(--ai-subtle);color:var(--ai-tx2);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+.bc-ai-mpill.on{background:#0b63f6;border-color:#0b63f6;color:#fff}
+.bc-ai-ar-sel{height:28px;border-radius:999px;border:1px solid var(--ai-bd2);background:var(--ai-bg);color:var(--ai-tx);font-size:11.5px;font-weight:700;padding:0 10px}
+.bc-ai-plus-menu{position:absolute;bottom:62px;right:48px;min-width:228px;background:var(--ai-bg);border:1px solid var(--ai-bd2);border-radius:16px;padding:7px;box-shadow:0 14px 36px rgba(2,6,23,.24);z-index:20;display:flex;flex-direction:column;gap:3px}
+[data-t=dark] .bc-ai-plus-menu{background:#0c1830;box-shadow:0 18px 44px rgba(0,0,0,.6)}
+.bc-ai-pm-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ai-tx);padding:9px 11px;border-radius:11px;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.bc-ai-pm-item:hover{background:var(--ai-surf);color:var(--ai-accent)}
+.bc-ai-pm-ic{width:30px;height:30px;border-radius:9px;background:var(--ai-badge-bg);color:var(--ai-badge-tx);display:grid;place-items:center;font-size:15px;flex:none}
+.bc-ai-foot{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 8px;border-radius:999px;background:var(--ai-bg);border:1.5px solid var(--ai-bd2);box-shadow:0 4px 16px rgba(11,99,246,.08);transition:border-color .15s,box-shadow .15s}
+[data-t=dark] .bc-ai-foot{background:#081226}
+.bc-ai-foot:focus-within{border-color:var(--ai-accent);box-shadow:0 0 0 3px rgba(11,99,246,.14)}
+.bc-ai-clip{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--ai-mu);display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.bc-ai-clip:hover{background:var(--ai-surf);color:var(--ai-accent)}
+.bc-ai-clip svg{width:20px;height:20px;display:block}
+.bc-ai-foot textarea.bc-ai-inp{width:auto;flex:1;min-width:0;min-height:36px;max-height:110px;resize:none;margin:0;padding:8px 2px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ai-tx);font:inherit;font-size:14.2px;line-height:1.4}
 .bc-ai-inp::placeholder{color:var(--ai-mu)}
 .bc-ai-inp:focus{outline:none;box-shadow:none}
-.bc-ai-send{width:34px;height:34px;border-radius:8px;border:0;background:#002764;color:#ffffff;display:grid;place-items:center;padding:0;cursor:pointer;flex:none;transition:background .14s,opacity .14s}
-.bc-ai-send:hover{background:#0b3987}
-[data-t=dark] .bc-ai-send{background:#2563eb}
-[data-t=dark] .bc-ai-send:hover{background:#3b82f6}
+.bc-ai-plus,.bc-ai-send{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(135deg,#0047c7 0%,#0b63f6 100%);color:#ffffff;display:grid;place-items:center;padding:0;cursor:pointer;flex:none;box-shadow:0 4px 12px rgba(11,99,246,.32);transition:transform .14s,opacity .14s}
+.bc-ai-plus:active,.bc-ai-send:active{transform:scale(.94)}
+.bc-ai-plus svg,.bc-ai-send svg{width:19px;height:19px;display:block}
 .bc-ai-send:disabled{opacity:.45;cursor:not-allowed}
-.bc-ai-send svg{width:16px;height:16px;display:block}
-.bc-ai-foot-note{margin-top:6px;text-align:center;font-size:11px;color:var(--ai-mu)}
-@media(max-width:640px){.bc-ai-wrap{height:calc(100dvh - 80px);border-radius:10px}.bc-ai-hd{padding:0 12px;height:54px}.bc-ai-hd-sub{display:none}.bc-ai-msgs{padding:16px 12px 12px;gap:18px}.bc-ai-hero-grid{grid-template-columns:1fr}.bc-ai-dock{padding:8px 12px 10px}.bc-ai-ubub{max-width:86%}.bc-ai-stat{border-right:0}}
+.bc-ai-foot-note{position:relative;z-index:2;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ai-mu)}
+.bc-ai-foot-note svg{width:15px;height:15px;flex:none}
+@media(max-width:640px){.bc-ai-wrap{height:calc(100dvh - 76px);border-radius:14px}.bc-ai-hd{padding:0 10px;height:56px}.bc-ai-hd-title{font-size:15.5px}.bc-ai-msgs{padding:14px 11px 12px;gap:16px}.bc-ai-hero-grid{grid-template-columns:1fr}.bc-ai-dock{padding:7px 9px 9px}.bc-ai-ubub{max-width:86%}.bc-ai-stat{border-right:0}.bc-ai-plus-menu{right:10px}}
 @media(prefers-reduced-motion:reduce){.bc-ai-row,.bc-ai-think i{animation:none!important}}
 /* Pro Multi-Engine Scanner UI */
 .bc-sc-box{position:relative;border-radius:16px;overflow:hidden;background:#040b18;border:1.5px solid #2b478f;aspect-ratio:9/16;width:100%;max-width:300px;max-height:58vh;margin:4px auto 8px;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(2,6,23,.4)}
@@ -766,6 +802,34 @@ const COLL=['products','customers','suppliers','sales','purchases','repairs','in
 const newD=()=>{const d={seq:{},tlr:[],cm:{},dailyPrint:{byDate:{},pending:[]},act:[]};COLL.forEach(c=>d[c]=[]);return d};
 const blank=()=>({v:1,cur:null,biz:[],data:{},welcomeShown:false,set:{lang:'en',theme:'light',cur:'৳',df:'DD/MM/YYYY',neg:0}});
 function cmpSemver(a,b){const pa=String(a||'0').replace(/^v/i,'').split('.').map(x=>parseInt(x,10)||0),pb=String(b||'0').replace(/^v/i,'').split('.').map(x=>parseInt(x,10)||0),L=Math.max(pa.length,pb.length,3);for(let i=0;i<L;i++){const x=pa[i]||0,y=pb[i]||0;if(x!==y)return x>y?1:-1}return 0}
+function getTrueInstalledVersion(){
+  try{
+    if(window.BCNativeInfo&&typeof window.BCNativeInfo.getAppVersion==='function'){
+      const nv=String(window.BCNativeInfo.getAppVersion()||'').trim().replace(/^v/i,'');
+      if(/^\d+\.\d+(?:\.\d+)?/.test(nv))return nv;
+    }
+  }catch{}
+  try{
+    if(window.__BC_APK_BUILD_VERSION__){
+      const bv=String(window.__BC_APK_BUILD_VERSION__||'').trim().replace(/^v/i,'');
+      if(/^\d+\.\d+(?:\.\d+)?/.test(bv))return bv;
+    }
+  }catch{}
+  return '';
+}
+function getTrueInstalledVersionCode(){
+  try{
+    if(window.BCNativeInfo&&typeof window.BCNativeInfo.getVersionCode==='function'){
+      const c=Number(window.BCNativeInfo.getVersionCode()||0);
+      if(Number.isFinite(c)&&c>0)return Math.round(c);
+    }
+  }catch{}
+  try{
+    const c=Number(window.__BC_APK_BUILD_CODE__||0);
+    if(Number.isFinite(c)&&c>0)return Math.round(c);
+  }catch{}
+  return 0;
+}
 function getAppVersionInfo(){
   const cfg=window.__BC_CFG||(()=>{try{return JSON.parse(localStorage.getItem('bc_app_cfg')||'null')}catch{return null}})()||{};
   const vc=(cfg&&cfg.versionConfig&&typeof cfg.versionConfig==='object')?cfg.versionConfig:{};
@@ -774,7 +838,8 @@ function getAppVersionInfo(){
   const cleanV=v=>String(v||'').trim().replace(/^v/i,'');
   const curRaw=cleanV(vc.currentVersion);
   const latRaw=cleanV(vc.latestVersion);
-  const adminVer=curRaw||latRaw||(validRels[0]?cleanV(validRels[0].version):'');
+  const installedV=getTrueInstalledVersion();
+  const adminVer=installedV||curRaw||latRaw||(validRels[0]?cleanV(validRels[0].version):'');
   let bestRel=null;
   for(const r of validRels){
     if((!adminVer||cmpSemver(r.version,adminVer)>0)&&(!bestRel||cmpSemver(r.version,bestRel.version)>0))bestRel=r;
@@ -795,6 +860,7 @@ function getAppVersionInfo(){
   return{
     currentVersion:adminVer||'—',
     rawVersion:adminVer,
+    installedVersion:installedV,
     latestVersion:latVer||adminVer||'—',
     minSupportedVersion:minVer||adminVer||'—',
     updateMessage:msg,
@@ -1087,19 +1153,41 @@ function _bcCheckScannerOnline(){
   }
   return true;
 }
-function _bcCanvasToVisualData(source){
-  const maxSide=768;
-  const sw=source.videoWidth||source.naturalWidth||source.width||640;
-  const sh=source.videoHeight||source.naturalHeight||source.height||480;
-  const scale=Math.min(1,maxSide/Math.max(sw,sh,1));
-  const dw=Math.max(180,Math.round(sw*scale)),dh=Math.max(135,Math.round(sh*scale));
+function _bcCanvasToVisualData(source,opts={}){
+  const isVideo=!!(source&&source.videoWidth);
+  const rawW=source.videoWidth||source.naturalWidth||source.width||720;
+  const rawH=source.videoHeight||source.naturalHeight||source.height||1280;
+  const force916=opts.force916!==undefined?!!opts.force916:isVideo;
+  const zoom=Math.max(1,Number(opts.zoom)||1);
+  let sx=0,sy=0,sw=rawW,sh=rawH;
+  if(force916){
+    const targetAR=9/16;
+    const srcAR=rawW/Math.max(1,rawH);
+    if(srcAR>targetAR){
+      // Source is wider than 9:16 — center-crop width to exact 9:16 portrait
+      sw=Math.round(rawH*targetAR);
+      sh=rawH;
+    }else{
+      // Source is taller than 9:16 — center-crop height to exact 9:16 portrait
+      sw=rawW;
+      sh=Math.round(rawW/targetAR);
+    }
+    if(zoom>1.02){
+      sw=Math.max(120,Math.round(sw/zoom));
+      sh=Math.max(213,Math.round(sh/zoom));
+    }
+    sx=Math.max(0,Math.round((rawW-sw)/2));
+    sy=Math.max(0,Math.round((rawH-sh)/2));
+  }
+  const dw=force916?540:Math.max(180,Math.round(sw*Math.min(1,960/Math.max(sw,sh,1))));
+  const dh=force916?960:Math.max(180,Math.round(sh*Math.min(1,960/Math.max(sw,sh,1))));
   const cv=document.createElement('canvas');cv.width=dw;cv.height=dh;
   const cx=cv.getContext('2d');
-  cx.fillStyle='#ffffff';cx.fillRect(0,0,dw,dh);
-  cx.drawImage(source,0,0,dw,dh);
-  const dataUrl=cv.toDataURL('image/jpeg',0.78);
+  cx.fillStyle='#040b18';cx.fillRect(0,0,dw,dh);
+  cx.drawImage(source,sx,sy,sw,sh,0,0,dw,dh);
+  const dataUrl=cv.toDataURL('image/jpeg',0.82);
   const base64=dataUrl.split(',')[1]||'';
-  return{dataUrl,mimeType:'image/jpeg',base64};
+  return{dataUrl,mimeType:'image/jpeg',base64,aspectRatio:force916?'9:16':`${dw}:${dh}`};
 }
 function _bcScanVisualEndpoints(){
   return bcAiApiEndpoints().map(u=>u.replace(/\/api\/bc-ai\/chat$/i,'/api/bc-scan/visual'));
@@ -1401,9 +1489,9 @@ async function _bcStartVisualScanFlow(payload,codeHint=''){
   document.querySelectorAll('.ov[data-vs-ld]').forEach(x=>x.remove());
   const ov=document.createElement('div');ov.className='ov';ov.dataset.vsLd='1';ov.style.zIndex='84';
   const safeThumb=payload.dataUrl&&payload.dataUrl.startsWith('data:image/')?payload.dataUrl:'';
-  ov.innerHTML=`<div class="md" style="max-width:420px">
+  ov.innerHTML=`<div class="md" style="max-width:440px">
     <div class="md-hd"><h3>📷 ${bn?'বিসি স্মার্ট স্ক্যানিং':'BC Smart Scanning'}</h3><button type="button" class="md-x" id="vs-ld-x" aria-label="${esc(T('Close'))}">✕</button></div>
-    ${safeThumb?`<div style="border-radius:12px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px;max-height:200px;background:#071430;display:flex;align-items:center;justify-content:center"><img src="${safeThumb}" alt="" style="max-width:100%;max-height:200px;object-fit:contain"></div>`:''}
+    ${safeThumb?`<div style="position:relative;aspect-ratio:9/16;width:100%;max-width:255px;max-height:52vh;margin:4px auto 12px;border-radius:16px;overflow:hidden;border:1.5px solid #2b478f;background:#040b18;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(2,6,23,.42)"><img src="${safeThumb}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:''}
     <div class="bc-vs-shimmer">
       <div class="bc-vs-spin"></div>
       <div id="vs-ld-msg" style="font-size:13.5px;font-weight:700;color:var(--tx)">${bn?'ছবি বিশ্লেষণ করে মিল পাওয়া ছবি ও তথ্য খোঁজা হচ্ছে…':'Analyzing image &amp; finding visual matches…'}</div>
@@ -1602,7 +1690,7 @@ function openBarcodeScanner(opts={}){
       vid.onloadeddata=revealVid;
       vid.onplaying=revealVid;
       const facing=useFront?'user':{ideal:'environment'};
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:1280},focusMode:{ideal:'continuous'}},audio:false}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false}));
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,aspectRatio:{ideal:9/16},width:{ideal:720},height:{ideal:1280},focusMode:{ideal:'continuous'}},audio:false}).catch(()=>navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false}));
       if(closed){stream.getTracks().forEach(t=>t.stop());return}
       vid.srcObject=stream;await vid.play().catch(()=>{});
       revealVid();
@@ -1669,7 +1757,7 @@ function openBarcodeScanner(opts={}){
       return;
     }
     if(flashEl){flashEl.classList.add('on');setTimeout(()=>flashEl.classList.remove('on'),160)}
-    const payload=_bcCanvasToVisualData(vid);
+    const payload=_bcCanvasToVisualData(vid,{force916:true,zoom:hwZoom?1:digZoom});
     bcBeep(true);
     setTimeout(()=>{close();_bcStartVisualScanFlow(payload)},90);
   };
@@ -1681,7 +1769,7 @@ function openBarcodeScanner(opts={}){
     const url=URL.createObjectURL(file),img=new Image();
     img.onload=async()=>{
       try{
-        const photoPayload=universal?_bcCanvasToVisualData(img):null;
+        const photoPayload=universal?_bcCanvasToVisualData(img,{force916:true}):null;
         let matched=null;
         if(stEng.native){
           try{const cs=await stEng.native.detect(img);if(cs&&cs.length&&cs[0].rawValue)matched={code:String(cs[0].rawValue),format:cs[0].format||'',engine:'BC Vision Core'}}catch{}
@@ -6233,19 +6321,129 @@ if(typeof window!=='undefined'){
     window.addEventListener('online',()=>bcAiWarmupServer(true));
   }catch{}
 }
-async function bcAiCallOnline(message,history,bn){
+window.__bcAiSessionImgs=window.__bcAiSessionImgs||new Map();
+let _bcAiPendingAtts=[];
+let _bcAiMode='chat'; // 'chat' | 'image'
+let _bcAiRatio='1:1';
+let _bcAiPlusOpen=false;
+
+function bcAiImageEndpoints(){
+  return bcAiApiEndpoints().map(u=>u.replace(/\/api\/bc-ai\/chat$/i,'/api/bc-ai/generate-image'));
+}
+function bcAiDetectImageIntent(text){
+  const t=String(text||'').trim();
+  if(!t)return false;
+  if(_bcAiMode==='image')return true;
+  if(/(?:ছবি\s*(?:বানা|তৈরি|আঁক|এঁকে|জেনারেট)|ইমেজ\s*(?:বানা|তৈরি|জেনারেট)|পোস্টার\s*(?:বানা|তৈরি)|লোগো\s*(?:বানা|তৈরি)|ব্যানার\s*(?:বানা|তৈরি)|বানায়ে\s*দাও.*ছবি)/i.test(t))return true;
+  if(/\b(?:generate|create|draw|make|design|render|paint)\s+(?:me\s+)?(?:an?\s+)?(?:image|photo|picture|illustration|logo|poster|banner|flyer|thumbnail|artwork|wallpaper|portrait)\b/i.test(t))return true;
+  if(/\b(?:chobi|chhobi|image|poster|banner|logo)\s+(?:baniye|banaye|banao|toiri|dao|make)\b/i.test(t))return true;
+  return false;
+}
+function bcAiCopyBtnSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+}
+function bcAiSplitCopyBlocks(rawText){
+  const src=String(rawText||'').replace(/\r\n/g,'\n');
+  const segments=[];
+  const re=/<<<COPY_BLOCK>>>([\s\S]*?)<<<END_COPY_BLOCK>>>/gi;
+  let last=0,m;
+  while((m=re.exec(src))!==null){
+    if(m.index>last){
+      const before=src.slice(last,m.index).trim();
+      if(before)segments.push({kind:'text',val:before});
+    }
+    const blk=String(m[1]||'').trim();
+    if(blk)segments.push({kind:'copy',val:blk});
+    last=re.lastIndex;
+  }
+  if(last<src.length){
+    const tail=src.slice(last).trim();
+    if(tail)segments.push({kind:'text',val:tail});
+  }
+  if(segments.some(s=>s.kind==='copy'))return segments;
+  // Fallback: detect standalone letter / email / post blocks when tags weren't emitted
+  const letterRe=/(^|\n)((?:Dear\s+[^\n]{1,50},|Subject:\s*[^\n]{2,100}|প্রিয়\s+[^\n]{1,50},|বরাবর,?)[\s\S]{60,})/i;
+  const lm=src.match(letterRe);
+  if(lm&&lm.index!==undefined){
+    const lead=src.slice(0,lm.index).trim();
+    const body=lm[2].trim();
+    const out=[];
+    if(lead)out.push({kind:'text',val:lead});
+    out.push({kind:'copy',val:body});
+    return out;
+  }
+  return[{kind:'text',val:src}];
+}
+function bcAiRenderCopyCard(txt,bn){
+  const clean=String(txt||'').replace(/\*\*/g,'').trim();
+  return`<div class="bc-ai-qbox"><div class="bc-ai-qhd"><button type="button" class="bc-ai-qcp" data-ai-copy="${esc(clean)}">${bcAiCopyBtnSvg()}<span>${bn?'কপি':'Copy'}</span></button></div><div class="bc-ai-quote">${bcAiFmtMd(String(txt||'').trim())}</div></div>`;
+}
+async function bcAiReadFileToAttachment(file){
+  const name=String(file.name||'file').slice(0,80);
+  const type=String(file.type||'').toLowerCase();
+  if(type.startsWith('image/')){
+    const dataUrl=await new Promise((res,rej)=>{
+      const fr=new FileReader();
+      fr.onload=()=>res(String(fr.result||''));
+      fr.onerror=()=>rej(new Error('read fail'));
+      fr.readAsDataURL(file);
+    });
+    // Compress nicely for fast mobile upload (max 1024px)
+    const img=new Image();
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=dataUrl});
+    const maxS=1024,sc=Math.min(1,maxS/Math.max(img.naturalWidth||1,img.naturalHeight||1));
+    const cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round((img.naturalWidth||1)*sc));
+    cv.height=Math.max(1,Math.round((img.naturalHeight||1)*sc));
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const outUrl=cv.toDataURL('image/jpeg',0.84);
+    const b64=outUrl.split(',')[1]||'';
+    return{id:uid(),name,mimeType:'image/jpeg',isImage:true,dataUrl:outUrl,base64:b64};
+  }
+  // Text / CSV / JSON / MD / Code / PDF fallback
+  const isText=/^(text\/|application\/(?:json|xml|javascript))|\.(txt|csv|md|json|html|css|js|ts|py|log)$/i.test(type+' '+name);
+  if(isText){
+    const txt=await file.text();
+    return{id:uid(),name,mimeType:type||'text/plain',isImage:false,textContent:String(txt||'').slice(0,6500)};
+  }
+  return{id:uid(),name,mimeType:type||'application/octet-stream',isImage:false,textContent:`[Binary file uploaded: ${name} (${Math.round((file.size||0)/1024)} KB)]`};
+}
+function bcAiSafeSaveArr(arr){
+  const light=(arr||[]).slice(-50).map(m=>{
+    if(!m)return m;
+    const copy={...m};
+    if(copy.genImg&&copy.genImg.length>40000){
+      const key=copy.imgId||('img_'+Date.now()+'_'+Math.random().toString(36).slice(2,6));
+      window.__bcAiSessionImgs.set(key,copy.genImg);
+      copy.imgId=key;
+      delete copy.genImg;
+    }
+    if(Array.isArray(copy.atts)){
+      copy.atts=copy.atts.map(a=>({name:a.name,isImage:!!a.isImage}));
+    }
+    return copy;
+  });
+  bcAiSave(light);
+}
+async function bcAiCallOnline(message,history,bn,atts){
   if(typeof navigator!=='undefined'&&navigator.onLine===false){
     return{ok:false,reason:'offline'};
   }
   const eps=bcAiApiEndpoints();
   if(!eps.length)return{ok:false,reason:'local_only'};
   const pref=_bcAiLangGet();
-  const payload=JSON.stringify({
+  const payloadObj={
     message,
     lang:pref==='auto'?(bn?'bn':'en'):pref,
     history:(history||[]).slice(-10).map(m=>({role:m.role==='u'?'user':'assistant',text:String(m.text||'').slice(0,1500)})),
     context:bcAiBuildBizContext()
-  });
+  };
+  if(Array.isArray(atts)&&atts.length){
+    payloadObj.attachments=atts.slice(0,4).map(a=>a.isImage
+      ?{name:a.name,mimeType:a.mimeType||'image/jpeg',base64:a.base64}
+      :{name:a.name,mimeType:a.mimeType||'text/plain',textContent:a.textContent||''});
+  }
+  const payload=JSON.stringify(payloadObj);
   let lastReason='network';
   for(const ep of eps){
     for(let attempt=0;attempt<2;attempt++){
@@ -6292,48 +6490,101 @@ async function bcAiCallOnline(message,history,bn){
   }
   return{ok:false,reason:lastReason};
 }
+async function bcAiCallImageGen(prompt,refAtt,ratio){
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return{ok:false,reason:'offline'};
+  const eps=bcAiImageEndpoints();
+  if(!eps.length)return{ok:false,reason:'local_only'};
+  const bodyObj={prompt:String(prompt||'').slice(0,1500),aspectRatio:ratio||'1:1'};
+  if(refAtt&&refAtt.isImage&&refAtt.base64){
+    bodyObj.referenceImageBase64=refAtt.base64;
+    bodyObj.referenceMimeType=refAtt.mimeType||'image/jpeg';
+  }
+  const payload=JSON.stringify(bodyObj);
+  let lastReason='unavailable';
+  for(const ep of eps){
+    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),95000):null;
+    try{
+      const isCross=typeof location==='undefined'||!/^https?:/i.test(location.protocol)||!ep.startsWith(location.origin);
+      const res=await fetch(ep,{method:'POST',mode:isCross?'cors':'same-origin',credentials:isCross?'omit':'same-origin',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl?ctrl.signal:undefined});
+      const data=await res.json().catch(()=>null);
+      if(res.ok&&data&&data.ok&&data.imageDataUrl){
+        return{ok:true,imageDataUrl:String(data.imageDataUrl),aspectRatio:data.aspectRatio||ratio||'1:1'};
+      }
+      lastReason=(data&&data.code)?String(data.code):'unavailable';
+    }catch{lastReason='network'}
+    finally{if(timer)clearTimeout(timer)}
+  }
+  return{ok:false,reason:lastReason};
+}
 function bcAiRenderMsg(m,bn){
   const logoSrc=typeof BC_AI_LOGO!=='undefined'?BC_AI_LOGO:(typeof LOGO!=='undefined'?LOGO:'');
   const b=bizOf();
+  const dblTick='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l5 5L18 6"/><path d="M8 12l5 5L22 8"/></svg>';
   if(m.role==='u'){
-    return`<div class="bc-ai-row u"><div class="bc-ai-ubub">${esc(m.text)}<div class="bc-ai-utime">${esc(m.t||'')}</div></div>${bcAiUserAvatarHtml(b)}</div>`;
+    const attHtml=(Array.isArray(m.atts)&&m.atts.length)
+      ?`<div class="bc-ai-u-atts">${m.atts.map(a=>{
+          const src=a.dataUrl||(a.id&&window.__bcAiSessionImgs.get(a.id))||'';
+          return a.isImage&&src
+            ?`<img class="bc-ai-u-img" src="${src}" alt="${esc(a.name||'Image')}">`
+            :`<span class="bc-ai-u-file">📎 ${esc(a.name||'File')}</span>`;
+        }).join('')}</div>`
+      :'';
+    return`<div class="bc-ai-row u"><div class="bc-ai-ubub">${attHtml}${esc(m.text)}<div class="bc-ai-utime"><span>${esc(m.t||'')}</span>${dblTick}</div></div>${bcAiUserAvatarHtml(b)}</div>`;
   }
   const stHtml=(m.stats&&m.stats.length)?`<div class="bc-ai-stats">${m.stats.map(s=>`<div class="bc-ai-stat"><small>${esc(s.l)}</small><strong>${esc(s.v)}</strong></div>`).join('')}</div>`:'';
-  const qHtml=m.quote?`<div class="bc-ai-qbox"><div class="bc-ai-qhd"><span>${bn?'কপি করার জন্য প্রস্তুত বার্তা':'Ready to copy'}</span><button type="button" class="bc-ai-qcp" data-ai-copy="${esc(m.quote)}">${bn?'কপি':'Copy'}</button></div><div class="bc-ai-quote">${esc(m.quote)}</div></div>`:'';
+  const genSrc=m.genImg||(m.imgId&&window.__bcAiSessionImgs.get(m.imgId))||'';
+  const genHtml=genSrc?`<div class="bc-ai-genbox"><img src="${genSrc}" alt="${esc(m.text||'Generated image')}" data-ai-view-img="${esc(m.imgId||'')}"><div class="bc-ai-genbar"><a class="bc-ai-genbtn pri" href="${genSrc}" download="bc-ai-image.png">⬇ ${bn?'ডাউনলোড':'Download'}</a><button type="button" class="bc-ai-genbtn" data-ai-use-ref="${esc(m.imgId||'')}">🖼 ${bn?'রেফারেন্স নিন':'Use as Reference'}</button></div></div>`:'';
+  const qHtml=m.quote?bcAiRenderCopyCard(m.quote,bn):'';
   const aHtml=(m.acts&&m.acts.length)?`<div class="bc-ai-acts">${m.acts.map(a=>bcAiActBtn(a,bn)).join('')}</div>`:'';
-  const cleanText=String(m.text||'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/\n\s+\n/g,'\n\n').trim();
-  const modeTag=m.mode==='online'?(bn?'অনলাইন':'Online'):(bn?'লাইভ ডেটা':'Local Data');
-  return`<div class="bc-ai-row a"><div class="bc-ai-mini"><img src="${logoSrc}" alt="BC AI"></div><div class="bc-ai-body"><div class="bc-ai-a-head"><span>BC AI</span><span class="meta">${esc(modeTag)} · ${esc(m.t||'')}</span></div>${bcAiFmtMd(cleanText)}${stHtml}${qHtml}${aHtml}</div></div>`;
+  const segs=bcAiSplitCopyBlocks(m.text||'');
+  const bodyHtml=segs.map(seg=>seg.kind==='copy'?bcAiRenderCopyCard(seg.val,bn):bcAiFmtMd(seg.val)).join('');
+  return`<div class="bc-ai-row a"><div class="bc-ai-mini"><img src="${logoSrc}" alt="BC AI"></div><div class="bc-ai-body"><div class="bc-ai-a-head"><span class="name">BC AI</span><span class="bc-ai-role-tag">AI Assistant</span><span class="meta">${esc(m.t||'')}</span></div>${bodyHtml}${genHtml}${stHtml}${qHtml}${aHtml}</div></div>`;
+}
+function bcAiRenderAttTray(bn){
+  if(!_bcAiPendingAtts.length&&_bcAiMode!=='image')return'';
+  const chips=_bcAiPendingAtts.map((a,i)=>`<div class="bc-ai-att-chip">${a.isImage&&a.dataUrl?`<img src="${a.dataUrl}" alt="">`:'<span>📄</span>'}<span>${esc(a.name)}</span><button type="button" class="bc-ai-att-x" data-ai-att-rm="${i}" aria-label="Remove">×</button></div>`).join('');
+  const modeBar=`<div class="bc-ai-mode-bar">
+    <button type="button" class="bc-ai-mpill ${_bcAiMode==='chat'?'on':''}" data-ai-mode="chat">💬 ${bn?'চ্যাট / বিশ্লেষণ':'Chat / Analyze'}</button>
+    <button type="button" class="bc-ai-mpill ${_bcAiMode==='image'?'on':''}" data-ai-mode="image">🎨 ${bn?'ইমেজ তৈরি':'Create Image'}</button>
+    ${_bcAiMode==='image'?`<select class="bc-ai-ar-sel" id="bc-ai-ar">${['1:1','9:16','16:9','3:4','4:3'].map(r=>`<option value="${r}"${_bcAiRatio===r?' selected':''}>${r}</option>`).join('')}</select>`:''}
+  </div>`;
+  return modeBar+(_bcAiPendingAtts.length?`<div class="bc-ai-att-tray">${chips}</div>`:'');
 }
 function bcAiRenderShell(){
   const bn=bcAiIsBn(''),pref=_bcAiLangGet(),isDark=document.documentElement.dataset.t==='dark';
   const b=bizOf(),logoSrc=typeof BC_AI_LOGO!=='undefined'?BC_AI_LOGO:(typeof LOGO!=='undefined'?LOGO:'');
   const msgs=bcAiLoad();
   const isOn=typeof navigator==='undefined'||navigator.onLine!==false;
-  const subTxt=bn?`Adyan · ${isOn?'অনলাইন ও অফলাইন':'অফলাইন মোড'}`:`Adyan · ${isOn?'Online & Offline':'Offline mode'}`;
-  const sunSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
-  const moonSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-  const trashSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
-  const upSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+  const sunSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  const moonSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const trashSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+  const clipSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
+  const plusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  const sendSvg='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.2 21.4 23 12 2.2 2.6 2 9.8l14 2.2-14 2.2.2 7.2z"/></svg>';
+  const shieldSvg='<svg viewBox="0 0 24 24" fill="#16a34a"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.2 14.3l-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z"/></svg>';
   const chevSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+  const hdWave=`<svg class="bc-ai-hd-wave" viewBox="0 0 800 90" preserveAspectRatio="none"><path d="M0,45 C160,92 310,-8 480,48 C630,96 710,16 800,36 L800,0 L0,0 Z" fill="var(--ai-wave-a)" opacity="var(--ai-wave-op)"/><path d="M320,90 C470,22 610,96 800,30 L800,90 Z" fill="var(--ai-wave-b)" opacity=".28"/></svg>`;
+  const ftWave=`<svg class="bc-ai-foot-wave" viewBox="0 0 800 60" preserveAspectRatio="none"><path d="M0,18 C170,66 360,2 560,34 C680,52 745,22 800,12 L800,60 L0,60 Z" fill="var(--ai-wave-a)" opacity="var(--ai-wave-op)"/><path d="M0,38 C210,8 420,58 640,26 C720,14 765,30 800,38 L800,60 L0,60 Z" fill="var(--ai-wave-b)" opacity=".26"/></svg>`;
   const chips=bn
-    ?[['আজকের সারাংশ','আজকের সারাংশ'],['এই মাসের লাভ','মাসিক লাভ'],['মোট বাকি কত?','বকেয়া রিপোর্ট'],['কম স্টক দেখাও','কম স্টক'],['সেরা পণ্য','সেরা পণ্য'],['খরচ বিশ্লেষণ','খরচ'],['ফেসবুক পোস্ট দাও','অফার ক্যাপশন'],['তাগাদা মেসেজ দাও','তাগাদা মেসেজ'],['কেন Business Controller বানানো হয়েছে?','Adyan সম্পর্কে']]
-    :[['Today summary','Daily summary'],['This month profit','Monthly profit'],['Total dues','Receivables'],['Low stock','Low stock'],['Top products','Top products'],['Expenses','Expenses'],['Promo caption','Promo copy'],['Due reminder','Payment reminder'],['Why did Adyan build Business Controller?','About Adyan']];
+    ?[['আজকের সারাংশ','আজকের সারাংশ'],['এই মাসের লাভ','মাসিক লাভ'],['মোট বাকি কত?','বকেয়া রিপোর্ট'],['কম স্টক দেখাও','কম স্টক'],['একটি প্রোমো ছবি বানিয়ে দাও','ইমেজ তৈরি'],['Adyan এর প্রতিষ্ঠাতা কে?','প্রতিষ্ঠাতা সম্পর্কে']]
+    :[['Today summary','Daily summary'],['This month profit','Monthly profit'],['Total dues','Receivables'],['Low stock','Low stock'],['Generate a modern product poster','Create image'],['Who founded Adyan?','Founder']];
   const starters=bn
-    ?[['বিক্রি ও লাভ','আজকের সারাংশ','আজকের বিক্রি, খরচ ও নিট হিসাব দেখান'],['বকেয়া ব্যবস্থাপনা','মোট বাকি কত?','কোন গ্রাহকের কাছে কত টাকা পাওনা'],['ইনভেন্টরি','কম স্টক দেখাও','যেসব পণ্যের স্টক শেষ বা কম'],['প্রতিষ্ঠান','কেন Business Controller বানানো হয়েছে?','Adyan কেন এই অ্যাপটি তৈরি করেছে']]
-    :[['Performance','Today summary','Review today’s sales, expenses, and invoices'],['Receivables','Total dues','Check outstanding customer and supplier balances'],['Inventory','Low stock','Identify out-of-stock and low-stock items'],['About','Why did Adyan build Business Controller?','Learn why Adyan created Business Controller']];
+    ?[['ব্যবসার হিসাব','আজকের সারাংশ','আজকের বিক্রি, খরচ ও নিট হিসাব'],['ইমেজ স্টুডিও','__IMG_MODE__','প্রম্পট বা রেফারেন্স ছবি দিয়ে ইমেজ তৈরি'],['রাইটিং অ্যাসিস্ট্যান্ট','আমার ভাইকে সংবাদপত্র পড়ার গুরুত্ব নিয়ে একটি চিঠি লিখে দাও','চিঠি, পোস্ট ও কপি-রেডি বার্তা'],['প্রতিষ্ঠান','Adyan এর প্রতিষ্ঠাতা কে?','অনিন্দ্য দেব নিলয় ও Business Controller']]
+    :[['Business Pulse','Today summary','Review sales, expenses & invoices'],['Image Studio','__IMG_MODE__','Create images from prompt or reference'],['Writing Desk','Write a letter to your brother about the importance of reading newspaper','Letters, posts & copy-ready drafts'],['Leadership','Who is the founder of Adyan?','Meet Anindo Deb Niloy & Adyan']];
   const hero=msgs.length?'':`<div class="bc-ai-hero">
     <div class="bc-ai-hero-mark"><img src="${logoSrc}" alt="BC AI"></div>
-    <h3>${bn?'আজ আপনার ব্যবসায় কীভাবে সাহায্য করতে পারি?':'How can I help with your business today?'}</h3>
-    <p>${bn?`${esc(b.name||'আপনার ব্যবসা')}-এর জন্য Adyan নির্মিত BC AI। অফলাইনে মুহূর্তেই ব্যবসার হিসাব ও অনলাইনে যেকোনো বিশ্লেষণধর্মী প্রশ্নের উত্তর পান।`:`Built by Adyan for ${esc(b.name||'your business')}. Instant offline business reporting and full online analysis when connected.`}</p>
+    <h3>${bn?'আজ আপনার কীভাবে সাহায্য করতে পারি?':'How can I help you today?'}</h3>
+    <p>${bn?`${esc(b.name||'আপনার ব্যবসা')}-এর জন্য Adyan নির্মিত BC AI। প্রশ্ন, ফাইল/ছবি বিশ্লেষণ, কপি-রেডি লেখা ও ইমেজ তৈরি—সব এক জায়গায়।`:`Built by Adyan for ${esc(b.name||'your business')}. Chat, analyze files & photos, craft copy-ready writing, and generate images in one place.`}</p>
     <div class="bc-ai-hero-grid">${starters.map(([k,q,l])=>`<button type="button" class="bc-ai-starter" data-ai-ask="${esc(q)}"><span class="bc-ai-st-k">${esc(k)}</span><span class="bc-ai-st-q"><span>${esc(l)}</span>${chevSvg}</span></button>`).join('')}</div>
   </div>`;
   return`<div class="bc-ai-wrap bc-ai-user" id="bc-ai-root">
     <div class="bc-ai-hd">
+      ${hdWave}
       <div class="bc-ai-brand-mark"><img src="${logoSrc}" alt="BC AI"></div>
       <div class="bc-ai-hd-info">
         <div class="bc-ai-hd-title">BC AI</div>
-        <div class="bc-ai-hd-sub">${esc(subTxt)}</div>
+        <span class="bc-ai-online-pill${isOn?'':' off'}"><i></i>${isOn?(bn?'অনলাইন':'Online'):(bn?'অফলাইন':'Offline')}</span>
       </div>
       <div class="bc-ai-ctrls">
         <div class="bc-ai-seg" role="group" aria-label="Language">
@@ -6346,70 +6597,107 @@ function bcAiRenderShell(){
       </div>
     </div>
     <div class="bc-ai-msgs" id="bc-ai-msgs">${hero}${msgs.map(m=>bcAiRenderMsg(m,bn)).join('')}</div>
-    <div class="bc-ai-dock"><div class="bc-ai-dock-in">
-      <div class="bc-ai-chips">${chips.map(([q,l])=>`<button type="button" class="bc-ai-chip" data-ai-ask="${esc(q)}">${esc(l)}</button>`).join('')}</div>
-      <div class="bc-ai-foot">
-        <textarea class="bc-ai-inp" id="bc-ai-inp" rows="1" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${bn?'যেকোনো প্রশ্ন লিখুন…':'Message BC AI…'}"></textarea>
-        <button type="button" class="bc-ai-send" id="bc-ai-send" aria-label="${bn?'পাঠান':'Send'}">${upSvg}</button>
+    <div class="bc-ai-dock">
+      ${ftWave}
+      <div class="bc-ai-dock-in">
+        <div id="bc-ai-att-area">${bcAiRenderAttTray(bn)}</div>
+        <div class="bc-ai-chips">${chips.map(([q,l])=>`<button type="button" class="bc-ai-chip" data-ai-ask="${esc(q)}">${esc(l)}</button>`).join('')}</div>
+        <div class="bc-ai-plus-menu" id="bc-ai-plus-menu" style="display:${_bcAiPlusOpen?'flex':'none'}">
+          <button type="button" class="bc-ai-pm-item" data-ai-pick="image"><span class="bc-ai-pm-ic">🖼</span><span>${bn?'ছবি / ফটো আপলোড':'Upload Photo / Reference'}</span></button>
+          <button type="button" class="bc-ai-pm-item" data-ai-pick="file"><span class="bc-ai-pm-ic">📄</span><span>${bn?'ফাইল / ডকুমেন্ট আপলোড':'Upload Document / File'}</span></button>
+          <button type="button" class="bc-ai-pm-item" data-ai-pick="gen"><span class="bc-ai-pm-ic">🎨</span><span>${bn?'প্রম্পট দিয়ে ইমেজ তৈরি':'Create Image (Prompt / Ref)'}</span></button>
+        </div>
+        <input type="file" id="bc-ai-file-img" accept="image/*" multiple hidden>
+        <input type="file" id="bc-ai-file-doc" accept=".txt,.csv,.md,.json,.pdf,.doc,.docx,image/*" multiple hidden>
+        <div class="bc-ai-foot">
+          <button type="button" class="bc-ai-clip" id="bc-ai-clip" aria-label="${bn?'ফাইল যুক্ত করুন':'Attach file'}">${clipSvg}</button>
+          <textarea class="bc-ai-inp" id="bc-ai-inp" rows="1" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${_bcAiMode==='image'?(bn?'কিরকম ইমেজ চান লিখুন…':'Describe the image to create…'):(bn?'আপনার বার্তা লিখুন…':'Type your message...')}"></textarea>
+          <button type="button" class="bc-ai-plus" id="bc-ai-plus" aria-label="${bn?'অপশন ও আপলোড':'Add image or file'}">${plusSvg}</button>
+          <button type="button" class="bc-ai-send" id="bc-ai-send" aria-label="${bn?'পাঠান':'Send'}">${sendSvg}</button>
+        </div>
+        <div class="bc-ai-foot-note">${shieldSvg}<span>${bn?'BC AI by Adyan • নিরাপদ ও নির্ভরযোগ্য':'BC AI by Adyan • Secure & Reliable'}</span></div>
       </div>
-      <div class="bc-ai-foot-note">${bn?'BC AI · Adyan — গুরুত্বপূর্ণ আর্থিক সিদ্ধান্তের আগে তথ্য যাচাই করুন।':'BC AI by Adyan · Verify critical financial decisions.'}</div>
-    </div></div>
+    </div>
   </div>`;
 }
 function bcAiScrollEnd(){const el=document.getElementById('bc-ai-msgs');if(el)el.scrollTop=el.scrollHeight}
 async function bcAiSend(overrideText){
   if(_bcAiBusy)return;
+  if(overrideText==='__IMG_MODE__'){
+    _bcAiMode='image';_bcAiPlusOpen=false;
+    const area=document.getElementById('bc-ai-att-area');if(area)area.innerHTML=bcAiRenderAttTray(bcAiIsBn(''));
+    const inp0=document.getElementById('bc-ai-inp');
+    if(inp0){inp0.placeholder=bcAiIsBn('')?'কিরকম ইমেজ চান লিখুন…':'Describe the image to create…';inp0.focus()}
+    return;
+  }
   const inp=document.getElementById('bc-ai-inp'),box=document.getElementById('bc-ai-msgs'),sendBtn=document.getElementById('bc-ai-send');
   if(!box)return;
   const text=String(overrideText!=null?overrideText:(inp?inp.value:'')).trim();
-  if(!text)return;
-  _bcAiBusy=true;
+  const atts=_bcAiPendingAtts.slice(0,4);
+  if(!text&&!atts.length)return;
+  _bcAiBusy=true;_bcAiPlusOpen=false;
+  const pm=document.getElementById('bc-ai-plus-menu');if(pm)pm.style.display='none';
   if(sendBtn)sendBtn.disabled=true;
   if(inp&&overrideText==null){inp.value='';inp.style.height='36px'}
+  _bcAiPendingAtts=[];
+  const area=document.getElementById('bc-ai-att-area');if(area)area.innerHTML=bcAiRenderAttTray(bcAiIsBn(text));
   const hero=box.querySelector('.bc-ai-hero');if(hero)hero.remove();
   const bn=bcAiIsBn(text);
   const prevArr=bcAiLoad();
-  const uMsg={role:'u',text,t:bcAiTime()};
-  prevArr.push(uMsg);bcAiSave(prevArr);
+  const storedAtts=atts.map(a=>{if(a.isImage&&a.dataUrl)window.__bcAiSessionImgs.set(a.id,a.dataUrl);return{id:a.id,name:a.name,isImage:a.isImage,dataUrl:a.isImage?a.dataUrl:''}});
+  const uMsg={role:'u',text:text||(bn?'সংযুক্ত ফাইলটি বিশ্লেষণ করুন':'Please analyze the attached file(s)'),atts:storedAtts,t:bcAiTime()};
+  prevArr.push(uMsg);bcAiSafeSaveArr(prevArr);
   box.insertAdjacentHTML('beforeend',bcAiRenderMsg(uMsg,bn));
   const typId='bc-ai-typ-'+Date.now();
   const logoSrc=typeof BC_AI_LOGO!=='undefined'?BC_AI_LOGO:(typeof LOGO!=='undefined'?LOGO:'');
-  box.insertAdjacentHTML('beforeend',`<div class="bc-ai-row a" id="${typId}"><div class="bc-ai-mini"><img src="${logoSrc}" alt="BC AI"></div><div class="bc-ai-body"><div class="bc-ai-a-head"><span>BC AI</span></div><div class="bc-ai-think"><i></i><i></i><i></i><span>${bn?'বিশ্লেষণ করা হচ্ছে…':'Thinking…'}</span></div></div></div>`);
+  const wantsImage=bcAiDetectImageIntent(text);
+  box.insertAdjacentHTML('beforeend',`<div class="bc-ai-row a" id="${typId}"><div class="bc-ai-mini"><img src="${logoSrc}" alt="BC AI"></div><div class="bc-ai-body"><div class="bc-ai-a-head"><span class="name">BC AI</span><span class="bc-ai-role-tag">AI Assistant</span></div><div class="bc-ai-think"><i></i><i></i><i></i><span>${wantsImage?(bn?'ইমেজ তৈরি হচ্ছে…':'Creating your image…'):(bn?'বিশ্লেষণ করা হচ্ছে…':'Thinking…')}</span></div></div></div>`);
   bcAiScrollEnd();
 
   const isOnline=(typeof navigator==='undefined'||navigator.onLine!==false);
-  const localRep=bcAiReply(text);
   let aMsg;
-  if(isOnline&&bcAiNeedsOnline(text,localRep)){
-    const wakeTimer=setTimeout(()=>{
-      const span=document.querySelector('#'+typId+' .bc-ai-think span');
-      if(span)span.textContent=bn?'অনলাইন AI সার্ভার চালু হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড অপেক্ষা করুন…':'Waking up online AI server, please wait a moment…';
-    },5500);
-    let online;
-    try{online=await bcAiCallOnline(text,prevArr.slice(0,-1),bn)}
-    finally{clearTimeout(wakeTimer)}
-    if(online.ok){
-      aMsg={role:'a',mode:'online',text:online.text,stats:[],quote:'',acts:[],t:bcAiTime()};
-    }else if(localRep&&!localRep.fallback){
-      aMsg={role:'a',mode:'offline',text:localRep.text||'',stats:localRep.stats||[],quote:localRep.quote||'',acts:localRep.acts||[],t:bcAiTime()};
+  if(wantsImage&&isOnline){
+    const refImg=atts.find(a=>a.isImage&&a.base64)||null;
+    const gr=await bcAiCallImageGen(text,refImg,_bcAiRatio);
+    if(gr.ok){
+      const imgId='gen_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+      window.__bcAiSessionImgs.set(imgId,gr.imageDataUrl);
+      aMsg={role:'a',mode:'online',imgId,genImg:gr.imageDataUrl,text:bn?(refImg?'আপনার রেফারেন্স ছবি ও বর্ণনা অনুযায়ী ইমেজ তৈরি করা হয়েছে।':'আপনার বর্ণনা অনুযায়ী ইমেজ তৈরি করা হয়েছে।'):(refImg?'Here is the generated image based on your reference and prompt.':'Here is your generated image.'),stats:[],quote:'',acts:[],t:bcAiTime()};
     }else{
-      const offNote=online.reason==='offline'
-        ?(bn?'ডিভাইসটি বর্তমানে অফলাইনে থাকায় অনলাইন AI এখন বন্ধ আছে। ইন্টারনেট চালু করলে সব সাধারণ ও জটিল প্রশ্নের উত্তর পাবেন। ততক্ষণ নিচের শর্টকাট থেকে ব্যবসার লাইভ হিসাবগুলো দেখতে পারবেন:':'Your device is currently offline. Reconnect for full online answers, or use the shortcuts below for instant local business reports:')
-        :online.reason==='server_unpublished'
-          ?(bn?'অনলাইন AI সার্ভারটি এই ঠিকানায় পাওয়া যাচ্ছে না (404)। ইন্টারনেট সংযোগ ও সার্ভার URL চালু আছে কিনা যাচাই করে আবার চেষ্টা করুন। ততক্ষণ অফলাইন ব্যবসার হিসাবগুলো চালু আছে:':'The online AI server endpoint could not be found (404). Please verify your server URL is live and try again — offline business reports remain active:')
-          :online.reason==='access_restricted'
-            ?(bn?'অনলাইন AI সার্ভারটিতে প্রবেশাধিকার সীমাবদ্ধ দেখাচ্ছে। অনুগ্রহ করে নিশ্চিত করুন লাইভ Render সার্ভার পাবলিক আছে। ততক্ষণ অফলাইন হিসাব ও গণনা চালু আছে:':'The online AI server access appears restricted. Please ensure the live hosted server is publicly reachable — offline business reports remain active:')
-            :online.reason==='NOT_CONFIGURED'
-              ?(bn?'সার্ভারে এখনও অনলাইন AI key সংযুক্ত হয়নি। অফলাইনে ব্যবসার সব হিসাব ও গণনা এখনই ব্যবহার করতে পারেন:':'Online AI keys are not active on the server yet. Offline business reports and math remain available:')
-              :(bn?'অনলাইন AI সার্ভারে সংযোগ করা যাচ্ছে না বা ফ্রি সার্ভারটি চালু হতে সময় নিচ্ছে। ইন্টারনেট ঠিক আছে কিনা দেখে ১০–১৫ সেকেন্ড পর আবার পাঠান। ততক্ষণ অফলাইন হিসাবগুলো চালু আছে:':'Could not reach the online AI server (the free server may still be waking up). Please check your internet and try again in a few seconds — offline business reports remain ready:');
-      aMsg={role:'a',mode:'offline',text:offNote,stats:[],quote:'',acts:localRep.acts||[],t:bcAiTime()};
+      const gErr=gr.reason==='NOT_CONFIGURED'
+        ?(bn?'ইমেজ স্টুডিওটি এখনো সার্ভারে চালু করা হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।':'BC AI Image Studio is not activated on the server yet.')
+        :(bn?'এই মুহূর্তে ইমেজ তৈরি করা যায়নি। অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।':'Could not create the image right now. Please try again in a moment.');
+      aMsg={role:'a',mode:'online',text:gErr,stats:[],quote:'',acts:[],t:bcAiTime()};
     }
   }else{
-    await new Promise(r=>setTimeout(r,140));
-    aMsg={role:'a',mode:'offline',text:localRep.text||'',stats:localRep.stats||[],quote:localRep.quote||'',acts:localRep.acts||[],t:bcAiTime()};
+    const localRep=bcAiReply(text);
+    if(isOnline&&(atts.length||bcAiNeedsOnline(text,localRep))){
+      const wakeTimer=setTimeout(()=>{
+        const span=document.querySelector('#'+typId+' .bc-ai-think span');
+        if(span)span.textContent=bn?'অনলাইন AI প্রস্তুত হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন…':'Connecting to BC AI, please wait a moment…';
+      },5500);
+      let online;
+      try{online=await bcAiCallOnline(text,prevArr.slice(0,-1),bn,atts)}
+      finally{clearTimeout(wakeTimer)}
+      if(online.ok){
+        aMsg={role:'a',mode:'online',text:online.text,stats:[],quote:'',acts:[],t:bcAiTime()};
+      }else if(!atts.length&&localRep&&!localRep.fallback){
+        aMsg={role:'a',mode:'offline',text:localRep.text||'',stats:localRep.stats||[],quote:localRep.quote||'',acts:localRep.acts||[],t:bcAiTime()};
+      }else{
+        const offNote=online.reason==='offline'
+          ?(bn?'ডিভাইসটি বর্তমানে অফলাইনে আছে। ইন্টারনেট চালু করলে সব প্রশ্নের উত্তর, ফাইল বিশ্লেষণ ও ইমেজ তৈরি করতে পারবেন।':'Your device is currently offline. Reconnect for full chat, file analysis, and image creation.')
+          :online.reason==='NOT_CONFIGURED'
+            ?(bn?'সার্ভারে এখনো অনলাইন AI সংযুক্ত হয়নি।':'Online AI is not active on the server yet.')
+            :(bn?'এই মুহূর্তে সংযোগ করা যায়নি। ইন্টারনেট দেখে ১০–১৫ সেকেন্ড পর আবার চেষ্টা করুন।':'Could not connect right now. Please check your internet and try again shortly.');
+        aMsg={role:'a',mode:'offline',text:offNote,stats:[],quote:'',acts:localRep.acts||[],t:bcAiTime()};
+      }
+    }else{
+      await new Promise(r=>setTimeout(r,140));
+      aMsg={role:'a',mode:'offline',text:localRep.text||'',stats:localRep.stats||[],quote:localRep.quote||'',acts:localRep.acts||[],t:bcAiTime()};
+    }
   }
 
-  const arr2=bcAiLoad();arr2.push(aMsg);bcAiSave(arr2);
+  const arr2=bcAiLoad();arr2.push(aMsg);bcAiSafeSaveArr(arr2);
   const typ=document.getElementById(typId);
   if(typ)typ.outerHTML=bcAiRenderMsg(aMsg,bn);
   else box.insertAdjacentHTML('beforeend',bcAiRenderMsg(aMsg,bn));
@@ -6421,10 +6709,39 @@ function bcAiMountEvents(){
   try{bcAiWarmupServer()}catch{}
   const root=document.getElementById('bc-ai-root');if(!root)return;
   const inp=document.getElementById('bc-ai-inp'),sendBtn=document.getElementById('bc-ai-send');
+  const plusBtn=document.getElementById('bc-ai-plus'),plusMenu=document.getElementById('bc-ai-plus-menu');
+  const clipBtn=document.getElementById('bc-ai-clip');
+  const imgIn=document.getElementById('bc-ai-file-img'),docIn=document.getElementById('bc-ai-file-doc');
+  const refreshTray=()=>{
+    const area=document.getElementById('bc-ai-att-area');
+    if(area)area.innerHTML=bcAiRenderAttTray(bcAiIsBn(''));
+    const arSel=document.getElementById('bc-ai-ar');
+    if(arSel)arSel.onchange=()=>{_bcAiRatio=arSel.value||'1:1'};
+    if(inp)inp.placeholder=_bcAiMode==='image'?(bcAiIsBn('')?'কিরকম ইমেজ চান লিখুন…':'Describe the image to create…'):(bcAiIsBn('')?'আপনার বার্তা লিখুন…':'Type your message...');
+  };
+  const handleFiles=async fileList=>{
+    const files=Array.from(fileList||[]).slice(0,4-_bcAiPendingAtts.length);
+    for(const f of files){
+      try{
+        const att=await bcAiReadFileToAttachment(f);
+        _bcAiPendingAtts.push(att);
+      }catch{toast(bcAiIsBn('')?'ফাইলটি পড়া যায়নি':'Could not read file',1)}
+    }
+    refreshTray();
+    if(inp)inp.focus();
+  };
+  if(imgIn)imgIn.onchange=async e=>{await handleFiles(e.target.files);imgIn.value=''};
+  if(docIn)docIn.onchange=async e=>{await handleFiles(e.target.files);docIn.value=''};
+  if(plusBtn)plusBtn.onclick=e=>{
+    e.stopPropagation();
+    _bcAiPlusOpen=!_bcAiPlusOpen;
+    if(plusMenu)plusMenu.style.display=_bcAiPlusOpen?'flex':'none';
+  };
+  if(clipBtn)clipBtn.onclick=()=>{if(docIn)docIn.click()};
   if(sendBtn)sendBtn.onclick=()=>bcAiSend();
   if(inp){
-    inp.onfocus=()=>{try{bcAiWarmupServer()}catch{}};
-    inp.oninput=()=>{try{bcAiWarmupServer()}catch{}inp.style.height='36px';inp.style.height=Math.min(124,inp.scrollHeight)+'px'};
+    inp.onfocus=()=>{try{bcAiWarmupServer()}catch{};_bcAiPlusOpen=false;if(plusMenu)plusMenu.style.display='none'};
+    inp.oninput=()=>{try{bcAiWarmupServer()}catch{}inp.style.height='36px';inp.style.height=Math.min(110,inp.scrollHeight)+'px'};
     inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();bcAiSend()}};
   }
   const tb=document.getElementById('bc-ai-theme');
@@ -6432,12 +6749,35 @@ function bcAiMountEvents(){
     const isD=document.documentElement.dataset.t==='dark';
     S.set.theme=isD?'light':'dark';theme();try{save()}catch{}
     tb.innerHTML=S.set.theme==='dark'
-      ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
-      :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+      :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
   };
   const cb=document.getElementById('bc-ai-clr');
-  if(cb)cb.onclick=async()=>{const bn=bcAiIsBn('');if(!(await uiConfirm(bn?'চ্যাট মুছবেন?':'Clear conversation',bn?'এই ব্যবসার BC AI কথোপকথন মুছে ফেলবেন?':'Delete all BC AI messages for this business?',bn?'মুছুন':'Clear',bn?'বাতিল':'Cancel',true)))return;try{localStorage.removeItem(_bcAiKey())}catch{}render()};
+  if(cb)cb.onclick=async()=>{const bn=bcAiIsBn('');if(!(await uiConfirm(bn?'চ্যাট মুছবেন?':'Clear conversation',bn?'এই ব্যবসার BC AI কথোপকথন মুছে ফেলবেন?':'Delete all BC AI messages for this business?',bn?'মুছুন':'Clear',bn?'বাতিল':'Cancel',true)))return;try{localStorage.removeItem(_bcAiKey())}catch{};_bcAiPendingAtts=[];_bcAiMode='chat';render()};
+  refreshTray();
   root.onclick=async e=>{
+    const pick=e.target.closest('[data-ai-pick]');
+    if(pick){
+      _bcAiPlusOpen=false;if(plusMenu)plusMenu.style.display='none';
+      const k=pick.dataset.aiPick;
+      if(k==='image'&&imgIn)imgIn.click();
+      else if(k==='file'&&docIn)docIn.click();
+      else if(k==='gen'){_bcAiMode='image';refreshTray();if(inp)inp.focus()}
+      return;
+    }
+    const modeBtn=e.target.closest('[data-ai-mode]');
+    if(modeBtn){_bcAiMode=modeBtn.dataset.aiMode==='image'?'image':'chat';refreshTray();return}
+    const rmAtt=e.target.closest('[data-ai-att-rm]');
+    if(rmAtt){_bcAiPendingAtts.splice(Number(rmAtt.dataset.aiAttRm),1);refreshTray();return}
+    const useRef=e.target.closest('[data-ai-use-ref]');
+    if(useRef){
+      const src=window.__bcAiSessionImgs.get(useRef.dataset.aiUseRef||'');
+      if(src){
+        _bcAiPendingAtts=[{id:uid(),name:'reference.png',mimeType:'image/png',isImage:true,dataUrl:src,base64:src.split(',')[1]||''}];
+        _bcAiMode='image';refreshTray();if(inp)inp.focus();
+      }
+      return;
+    }
     const lbtn=e.target.closest('[data-ai-lang]');
     if(lbtn){_bcAiLangSet(lbtn.dataset.aiLang||'auto');render();return}
     const ask=e.target.closest('[data-ai-ask]');
@@ -6446,11 +6786,19 @@ function bcAiMountEvents(){
     if(cp){
       const val=cp.dataset.aiCopy||'';
       const ok=await msgCopyStr(val);
+      if(ok&&cp.classList.contains('bc-ai-qcp')){
+        const orig=cp.innerHTML;cp.classList.add('ok');
+        cp.innerHTML='<span>✓ '+(bcAiIsBn('')?'কপি হয়েছে':'Copied')+'</span>';
+        setTimeout(()=>{cp.classList.remove('ok');cp.innerHTML=orig},1600);
+      }
       toast(ok?(bcAiIsBn('')?'কপি হয়েছে':'Copied'):(bcAiIsBn('')?'কপি করা যায়নি':'Copy failed'),ok?0:1);
       return;
     }
     const go=e.target.closest('[data-ai-go]');
-    if(go){const tgt=go.dataset.aiGo;if(tgt&&PG[tgt]&&permOk(tgt))A.go(tgt);else toast('You do not have permission to open this section',1)}
+    if(go){const tgt=go.dataset.aiGo;if(tgt&&PG[tgt]&&permOk(tgt))A.go(tgt);else toast('You do not have permission to open this section',1);return}
+    if(_bcAiPlusOpen&&plusMenu&&!e.target.closest('#bc-ai-plus-menu')&&!e.target.closest('#bc-ai-plus')){
+      _bcAiPlusOpen=false;plusMenu.style.display='none';
+    }
   };
   bcAiScrollEnd();
 }
@@ -8098,13 +8446,20 @@ async function registerDevice(user) {
   const devDocId = `${user.uid}_${DEVICE_ID}`;
   try {
     const meta = await detectRealDeviceInfo();
+    const trueVer = typeof getTrueInstalledVersion === 'function' ? getTrueInstalledVersion() : '';
+    const trueCode = typeof getTrueInstalledVersionCode === 'function' ? getTrueInstalledVersionCode() : 0;
     const wp = (window.__bcLatestWebPushSub && typeof window.__bcLatestWebPushSub === 'object') ? window.__bcLatestWebPushSub : {};
     await withTimeout(F.setDoc(fbdoc('devices', devDocId), {
       userId: user.uid, userEmail: user.email || '', deviceId: DEVICE_ID,
       deviceBrand: meta.deviceBrand, deviceModel: meta.deviceModel,
       deviceName: meta.deviceName, platform: meta.os || navigator.platform || 'web',
       osVersion: meta.osVersion || '', deviceType: meta.deviceType || 'web',
-      userAgent: meta.ua, appVersion: getAppVersionInfo().currentVersion, imeiStatus: 'BLOCKED_WEB_SPARK',
+      userAgent: meta.ua,
+      appVersion: trueVer || '',
+      installedAppVersion: trueVer || '',
+      installedVersionCode: trueCode || 0,
+      versionVerified: !!trueVer,
+      imeiStatus: 'BLOCKED_WEB_SPARK',
       status: 'active', ...wp, lastActiveAt: F.serverTimestamp(), updatedAt: F.serverTimestamp()
     }, { merge: true }), 8000);
   } catch (e) { console.warn('Device reg failed', e && (e.code || e.message)); }
@@ -9281,15 +9636,50 @@ async function logUpdateEvent(eventType, ver, relId) {
 }
 window.__BC_LOG_UPDATE_EVENT = logUpdateEvent;
 
+function bcSameMajorValidUpgrade(installedV, targetV) {
+  const a = String(installedV || '').trim().replace(/^v/i, '');
+  const b = String(targetV || '').trim().replace(/^v/i, '');
+  if (!/^\d+\.\d+(?:\.\d+)?/.test(a) || !/^\d+\.\d+(?:\.\d+)?/.test(b)) return false;
+  const majA = parseInt(a.split('.')[0], 10) || 0;
+  const majB = parseInt(b.split('.')[0], 10) || 0;
+  if (majA !== majB) return false;
+  return cmpSemver(a, b) >= 0;
+}
 async function reportInstalledVersionCompletion() {
   if (!currentUser || !db) return;
-  const curV = (typeof getAppVersionInfo === 'function' ? getAppVersionInfo().rawVersion : '') || '';
-  if (!curV) return;
-  await logUpdateEvent('impression', curV, '');
+  // STRICT: Only report update completion from the TRUE installed native APK / build version!
+  const installedV = (typeof getTrueInstalledVersion === 'function' ? getTrueInstalledVersion() : '') || '';
+  if (!installedV) return;
+  const vk = safeUpdateKey(installedV);
+  if (vk) {
+    const bid = `upd_ok_v_${vk}`.slice(0, 120);
+    const eid = `${bid}_impression_${currentUser.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+    if (!updateMetricLogged.has(eid)) {
+      let sent = false;
+      try { sent = localStorage.getItem('bc_ue_' + eid) === '1'; } catch {}
+      if (!sent) {
+        updateMetricLogged.add(eid);
+        try {
+          await F.setDoc(fbdoc('bannerEvents', eid), { bannerId: bid, userId: currentUser.uid, eventType: 'impression', createdAt: F.serverTimestamp() });
+          try { localStorage.setItem('bc_ue_' + eid, '1'); } catch {}
+        } catch {}
+      }
+    }
+  }
   const rels = Array.isArray(platData.releases) ? platData.releases : [];
   for (const r of rels) {
-    if (r && r.version && cmpSemver(curV, r.version) >= 0) {
-      await logUpdateEvent('impression', r.version, r.id);
+    if (r && r.id && r.version && bcSameMajorValidUpgrade(installedV, r.version)) {
+      const rk = String(r.id).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+      if (!rk) continue;
+      const bid = `upd_ok_r_${rk}`.slice(0, 120);
+      const eid = `${bid}_impression_${currentUser.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+      if (updateMetricLogged.has(eid)) continue;
+      try { if (localStorage.getItem('bc_ue_' + eid) === '1') { updateMetricLogged.add(eid); continue; } } catch {}
+      updateMetricLogged.add(eid);
+      try {
+        await F.setDoc(fbdoc('bannerEvents', eid), { bannerId: bid, userId: currentUser.uid, eventType: 'impression', createdAt: F.serverTimestamp() });
+        try { localStorage.setItem('bc_ue_' + eid, '1'); } catch {}
+      } catch {}
     }
   }
 }

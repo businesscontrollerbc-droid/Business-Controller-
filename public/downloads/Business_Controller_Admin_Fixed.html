@@ -69,12 +69,12 @@ button{font:inherit;cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 .bdg{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#dbeafe;color:#1e40af}
 .bdg.ok{background:#dcfce7;color:#166534}.bdg.wn{background:#fef3c7;color:#92400e}.bdg.er{background:#fee2e2;color:#991b1b}
-.tbl-wrap{overflow-x:auto}
+.tbl-wrap{overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:8px 7px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
 th{color:var(--mu);font-weight:700;font-size:12px;white-space:nowrap}
-.ov{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:80;padding:12px}
-.md{background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:16px;width:100%;max-width:540px;max-height:92vh;overflow:auto}
+.ov{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:80;padding:12px;box-sizing:border-box}
+.md{background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:16px;width:100%;max-width:540px;min-width:0;box-sizing:border-box;max-height:92vh;overflow:auto}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#16a34a;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-weight:600;box-shadow:0 6px 20px #0004}
 .toast.e{background:#dc2626}
 .gate{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(135deg,#0b132b,#1e293b)}
@@ -7253,6 +7253,20 @@ function bcCmpSemver(a, b) {
   }
   return 0;
 }
+function bcParseSemverParts(v) {
+  const clean = String(v || '').trim().replace(/^v/i, '');
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(clean)) return null;
+  const parts = clean.split('.').map(x => parseInt(x, 10) || 0);
+  return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+}
+function bcIsValidVerifiedUpgrade(installedV, targetV) {
+  const a = bcParseSemverParts(installedV);
+  const b = bcParseSemverParts(targetV);
+  if (!a || !b) return false;
+  // Reject legacy major mismatches (e.g. old 3.1.0 phones falsely passing 2.27.23)
+  if (a[0] !== b[0]) return false;
+  return bcCmpSemver(installedV, targetV) >= 0;
+}
 function bcSafeUpdKey(s) {
   return String(s || '').trim().replace(/^v/i, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
 }
@@ -7260,23 +7274,38 @@ function getUpdateStatsFor(version, releaseId = '') {
   const vk = bcSafeUpdKey(version);
   const rk = String(releaseId || '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
   const bids = new Set();
-  if (vk) bids.add(`upd_v_${vk}`.slice(0, 120));
-  if (rk) bids.add(`upd_r_${rk}`.slice(0, 120));
+  const okBids = new Set();
+  if (vk) {
+    bids.add(`upd_v_${vk}`.slice(0, 120));
+    okBids.add(`upd_ok_v_${vk}`.slice(0, 120));
+  }
+  if (rk) {
+    bids.add(`upd_r_${rk}`.slice(0, 120));
+    okBids.add(`upd_ok_r_${rk}`.slice(0, 120));
+  }
   const seenUids = new Set(), clickUids = new Set(), doneUids = new Set();
   for (const e of (A.bannerEvents || [])) {
-    if (!e || !e.userId || !bids.has(e.bannerId)) continue;
-    if (e.eventType === 'view') seenUids.add(e.userId);
-    else if (e.eventType === 'click') { seenUids.add(e.userId); clickUids.add(e.userId); }
-    else if (e.eventType === 'impression') { doneUids.add(e.userId); }
-  }
-  if (version) {
-    for (const d of (A.devices || [])) {
-      if (d && d.userId && d.appVersion && bcCmpSemver(d.appVersion, version) >= 0) {
-        doneUids.add(d.userId);
-      }
+    if (!e || !e.userId) continue;
+    if (bids.has(e.bannerId)) {
+      if (e.eventType === 'view') seenUids.add(e.userId);
+      else if (e.eventType === 'click') { seenUids.add(e.userId); clickUids.add(e.userId); }
+    } else if (okBids.has(e.bannerId) && e.eventType === 'impression') {
+      doneUids.add(e.userId);
     }
   }
-  return { seen: seenUids.size, clicked: clickUids.size, updated: doneUids.size, seenUids, clickUids, doneUids };
+  const installedByUid = new Map();
+  for (const d of (A.devices || [])) {
+    if (!d || !d.userId) continue;
+    const isVerified = d.versionVerified === true && typeof d.installedAppVersion === 'string' && d.installedAppVersion.trim().length > 0;
+    if (!isVerified) continue;
+    const iv = String(d.installedAppVersion).trim();
+    const prev = installedByUid.get(d.userId);
+    if (!prev || bcCmpSemver(iv, prev) > 0) installedByUid.set(d.userId, iv);
+    if (version && bcIsValidVerifiedUpgrade(iv, version)) {
+      doneUids.add(d.userId);
+    }
+  }
+  return { seen: seenUids.size, clicked: clickUids.size, updated: doneUids.size, seenUids, clickUids, doneUids, installedByUid };
 }
 function openUpdateAnalyticsModal(version, releaseId, title) {
   const st = getUpdateStatsFor(version, releaseId);
@@ -7290,19 +7319,32 @@ function openUpdateAnalyticsModal(version, releaseId, title) {
       <div class="bdg wn" style="padding:6px 10px">👆 ${esc(T('Clicked Update','আপডেট ক্লিক'))}: <b>${st.clicked}</b></div>
       <div class="bdg ok" style="padding:6px 10px">✅ ${esc(T('Completed Update','আপডেট সম্পন্ন'))}: <b>${st.updated}</b></div>
     </div>
-    <div class="tbl-wrap" style="max-height:320px;overflow:auto">
-      <table>
-        <tr><th>${esc(T('User','ব্যবহারকারী'))}</th><th>${esc(T('Seen','দেখেছে'))}</th><th>${esc(T('Clicked Update','ক্লিক করেছে'))}</th><th>${esc(T('Completed','সম্পন্ন'))}</th></tr>
+    <p style="font-size:11px;color:var(--mu);margin:0 0 8px">${esc(T('Only devices with a verified installed APK version matching this release line are marked as Updated.','শুধুমাত্র যেসব ফোনে সত্যিকারের ভেরিফায়েড APK ভার্সন ইনস্টল আছে, কেবল সেগুলোই আপডেট সম্পন্ন হিসেবে দেখানো হবে।'))}</p>
+    <div class="tbl-wrap" style="max-height:340px;max-width:100%;overflow:auto;-webkit-overflow-scrolling:touch">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:auto;margin:0">
+        <tr>
+          <th style="text-align:left;padding:7px 6px;min-width:128px">${esc(T('User','ব্যবহারকারী'))}</th>
+          <th style="text-align:center;padding:7px 5px;white-space:nowrap">${esc(T('Seen','দেখেছে'))}</th>
+          <th style="text-align:center;padding:7px 5px;white-space:nowrap">${esc(T('Clicked','ক্লিক'))}</th>
+          <th style="text-align:center;padding:7px 5px;white-space:nowrap">${esc(T('Status','অবস্থা'))}</th>
+        </tr>
         ${allUids.map(uid => {
           const u = um.get(uid) || {};
           const em = displayAdminEmail(u.email || '', uid, uid);
+          const iv = st.installedByUid.get(uid) || '';
+          const ivLabel = iv ? `${T('Installed','ইনস্টলড')}: v${iv}` : T('Not verified','যাচাই হয়নি');
+          const isDone = st.doneUids.has(uid);
           return `<tr>
-            <td><b>${esc(em)}</b><br><small style="color:var(--mu)"><code>${esc(uid)}</code></small></td>
-            <td>${st.seenUids.has(uid) ? '<span class="bdg ok">✓ Seen</span>' : '—'}</td>
-            <td>${st.clickUids.has(uid) ? '<span class="bdg wn">👆 Clicked</span>' : '—'}</td>
-            <td>${st.doneUids.has(uid) ? '<span class="bdg ok">✅ Updated</span>' : '<span class="bdg">Pending</span>'}</td>
+            <td style="text-align:left;padding:7px 6px;word-break:break-all;overflow-wrap:anywhere;vertical-align:top">
+              <b style="display:block;font-size:11.5px;line-height:1.3">${esc(em)}</b>
+              <small style="color:var(--mu);display:block;font-size:10px;line-height:1.3"><code>${esc(uid)}</code></small>
+              <small style="display:inline-block;margin-top:2px;font-size:10px;color:${iv ? 'var(--ok,#15803d)' : 'var(--mu)'}">${esc(ivLabel)}</small>
+            </td>
+            <td style="text-align:center;padding:7px 4px;white-space:nowrap;vertical-align:top">${st.seenUids.has(uid) ? '<span class="bdg ok" style="font-size:10.5px;padding:3px 6px">✓ Seen</span>' : '—'}</td>
+            <td style="text-align:center;padding:7px 4px;white-space:nowrap;vertical-align:top">${st.clickUids.has(uid) ? '<span class="bdg wn" style="font-size:10.5px;padding:3px 6px">👆 Clicked</span>' : '—'}</td>
+            <td style="text-align:center;padding:7px 4px;white-space:nowrap;vertical-align:top">${isDone ? '<span class="bdg ok" style="font-size:10.5px;padding:3px 6px">✅ Updated</span>' : '<span class="bdg" style="font-size:10.5px;padding:3px 6px">Pending</span>'}</td>
           </tr>`;
-        }).join('') || `<tr><td colspan="4">${esc(T('No user interactions recorded yet for this version.','এই ভার্সনের জন্য এখনো কোনো ইউজার তথ্য পাওয়া যায়নি।'))}</td></tr>`}
+        }).join('') || `<tr><td colspan="4" style="text-align:center;padding:12px 8px;color:var(--mu)">${esc(T('No verified user activity recorded yet for this version.','এই ভার্সনের জন্য এখনো কোনো ভেরিফায়েড ইউজার তথ্য পাওয়া যায়নি।'))}</td></tr>`}
       </table>
     </div>
     <div class="row" style="justify-content:flex-end;margin:10px 0 0"><button type="button" class="b1" id="ud-close">${esc(T('Close','বন্ধ'))}</button></div>`

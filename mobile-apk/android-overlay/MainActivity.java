@@ -3,12 +3,15 @@ package com.adyan.businesscontroller;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
@@ -20,6 +23,31 @@ public class MainActivity extends BridgeActivity {
         enableNativeTextEditing();
     }
 
+    public class BCNativeInfo {
+        @JavascriptInterface
+        public String getVersionName() {
+            try {
+                PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return info.versionName != null ? info.versionName : "";
+            } catch (PackageManager.NameNotFoundException e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public long getVersionCode() {
+            try {
+                PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    return info.getLongVersionCode();
+                }
+                return info.versionCode;
+            } catch (PackageManager.NameNotFoundException e) {
+                return 0L;
+            }
+        }
+    }
+
     private void enableNativeTextEditing() {
         try {
             if (getBridge() == null) return;
@@ -29,6 +57,7 @@ public class MainActivity extends BridgeActivity {
             webView.setHapticFeedbackEnabled(true);
             webView.setFocusable(true);
             webView.setFocusableInTouchMode(true);
+            webView.addJavascriptInterface(new BCNativeInfo(), "BCNativeInfo");
         } catch (Exception ignored) {
         }
     }

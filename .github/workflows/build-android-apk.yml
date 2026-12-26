@@ -112,6 +112,21 @@ jobs:
             fs.writeFileSync(gradlePath, gradle);
             console.log("Set Android versionName=" + verName + ", versionCode=" + verCode);
 
+            const idxPath = "www/index.html";
+            if (fs.existsSync(idxPath)) {
+              const safeVerJson = JSON.stringify(verName);
+              const safeCode = Number.isFinite(verCode) && verCode > 0 ? Math.floor(verCode) : 0;
+              const verTag = `<script>window.__BC_APK_BUILD_VERSION__=${safeVerJson};window.__BC_APK_BUILD_CODE__=${safeCode};<\/script>`;
+              let idxHtml = fs.readFileSync(idxPath, "utf8");
+              if (/<\/head>/i.test(idxHtml)) {
+                idxHtml = idxHtml.replace(/<\/head>/i, verTag + "\n</head>");
+              } else {
+                idxHtml = verTag + "\n" + idxHtml;
+              }
+              fs.writeFileSync(idxPath, idxHtml);
+              console.log("Injected __BC_APK_BUILD_VERSION__ into www/index.html");
+            }
+
             const raw = (process.env.GOOGLE_SERVICES_JSON || "").trim();
             let text = raw;
             if (!text && fs.existsSync("google-services.json")) {
