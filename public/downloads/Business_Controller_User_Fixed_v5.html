@@ -4799,7 +4799,7 @@ await renderPanel()}
 document.getElementById('bl').onclick=bellOpen;
 // ---------- v1.3: Audible Alert Chime + Notice/Stock/Due Watchers + Background Web Push + First-Launch Permission Manager
 (()=>{
-  const SOUND_KEY='bc_notif_sound',SEEN_KEY='bc_notif_seen_v1',HOSTED_PUSH_BASE='https://business-controller-rlqt.onrender.com';
+  const SOUND_KEY='bc_notif_sound',SEEN_KEY='bc_notif_seen_v1',HOSTED_PUSH_BASE='https://business-controller.onrender.com';
   const PERM_DONE_KEY='bc_perm_onboarded_v1',PERM_STATE_KEY='bc_perm_state_v1';
   let _ctx=null,_pendingKind='',_lastChimeAt=0,_pushState={subscribed:false,busy:false,err:''};
   const isBn=()=>!!(typeof S!=='undefined'&&S&&S.set&&S.set.lang==='bn');
@@ -6269,12 +6269,14 @@ function bcAiNeedsOnline(raw,rep){
   // When online, ALL other messages (general knowledge, Facebook/WhatsApp questions, strategy, writing, coding, identity, open chat) go straight to real online AI!
   return true;
 }
-const BC_AI_HOSTED_BASES=['https://business-controller-rlqt.onrender.com'];
+const BC_AI_HOSTED_BASES=['https://business-controller.onrender.com'];
 function bcAiApiEndpoints(){
   const out=[];
   const add=u=>{
-    const s=String(u||'').trim().replace(/\/$/,'');
+    let s=String(u||'').trim().replace(/\/$/,'');
     if(!s)return;
+    // Seamlessly upgrade stale old Render service URL cached in localStorage or Firestore
+    s=s.replace(/^https:\/\/business-controller-rlqt\.onrender\.com(?=\/|$)/i,'https://business-controller.onrender.com');
     const full=/\/api\/bc-ai\/chat$/i.test(s)?s:s+'/api/bc-ai/chat';
     if(!out.includes(full))out.push(full);
   };

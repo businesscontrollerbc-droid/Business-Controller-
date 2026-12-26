@@ -593,7 +593,7 @@ export const DEFAULT_WEBSITE_PORTAL_CONFIG = (): WebsitePortalConfig => ({
     playStoreUrl: '',
     androidPackageId: 'com.adyan.businesscontroller',
     preferPlayStoreOnMissingApp: false,
-    websiteBaseUrl: 'https://business-controller-rlqt.onrender.com',
+    websiteBaseUrl: 'https://business-controller.onrender.com',
   },
   support: {
     email: 'businesscontrolerbc@gmail.com',

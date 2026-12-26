@@ -4240,7 +4240,7 @@ async function runBannerRulesPreflight(force = false) {
 
 /* ---------- Admin Auth, Roles, Granular Permissions & Language ---------- */
 let adminUser = null, adminProfile = null, curSec = 'dashboard';
-const BC_HOSTED_PUSH_BASE = 'https://business-controller-rlqt.onrender.com';
+const BC_HOSTED_PUSH_BASE = 'https://business-controller.onrender.com';
 function bcPushApiEndpoints() {
   const out = [];
   const add = u => { const s = String(u || '').trim().replace(/\/$/, ''); if (s && !out.includes(s)) out.push(s); };
@@ -4586,7 +4586,7 @@ const DEFAULT_WEBSITE_PORTAL_CFG = () => ({
     playStoreUrl: '',
     androidPackageId: 'com.adyan.businesscontroller',
     preferPlayStoreOnMissingApp: false,
-    websiteBaseUrl: 'https://business-controller-rlqt.onrender.com'
+    websiteBaseUrl: 'https://business-controller.onrender.com'
   },
   support: {
     email: 'businesscontrolerbc@gmail.com',

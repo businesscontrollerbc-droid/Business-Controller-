@@ -2585,7 +2585,7 @@ async function fetchVisualMatchCard(rawUrl: string, fallbackTitle?: string): Pro
   }
 }
 
-const VISUAL_UA = 'BusinessControllerApp/1.0 (https://business-controller-rlqt.onrender.com)';
+const VISUAL_UA = 'BusinessControllerApp/1.0 (https://business-controller.onrender.com)';
 
 async function fetchOpenverseVisualMatches(query: string): Promise<VisualMatchCard[]> {
   const q = query.trim().slice(0, 90);
