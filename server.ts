@@ -1058,7 +1058,8 @@ app.use('/api', (req: Request, res: Response, next) => {
 });
 
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ ok: true });
+  const imageStudioReady = buildImageProviderRegistry().some((p) => p.isConfigured());
+  res.json({ ok: true, imageStudioReady });
 });
 
 app.get('/api/push/public-key', (_req: Request, res: Response) => {
@@ -1842,12 +1843,12 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
       id: 'cloudflare',
       supportsImg2Img: true,
       isConfigured: () =>
-        hasRealKey(process.env.CLOUDFLARE_API_TOKEN) &&
-        Boolean((process.env.CLOUDFLARE_ACCOUNT_ID || '').trim()) &&
-        !/^MY_/i.test(process.env.CLOUDFLARE_ACCOUNT_ID || ''),
+        hasRealKey(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY) &&
+        Boolean((process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || '').trim()) &&
+        !/^MY_/i.test(process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || ''),
       generate: async (r) => {
-        const acct = String(process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
-        const token = String(process.env.CLOUDFLARE_API_TOKEN || '').trim();
+        const acct = String(process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || '').trim();
+        const token = String(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY || '').trim();
         const model = r.refBase64
           ? (process.env.CLOUDFLARE_IMG2IMG_MODEL || '@cf/runwayml/stable-diffusion-v1-5-img2img').trim()
           : (process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell').trim();
@@ -1890,9 +1891,9 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     {
       id: 'runware',
       supportsImg2Img: true,
-      isConfigured: () => hasRealKey(process.env.RUNWARE_API_KEY),
+      isConfigured: () => hasRealKey(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY),
       generate: async (r) => {
-        const key = String(process.env.RUNWARE_API_KEY || '').trim();
+        const key = String(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY || '').trim();
         const model = (process.env.RUNWARE_IMAGE_MODEL || 'runware:100@1').trim();
         const round64 = (n: number) => Math.max(512, Math.min(1536, Math.round(n / 64) * 64));
         const task: Record<string, unknown> = {
@@ -1931,9 +1932,9 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     {
       id: 'stability',
       supportsImg2Img: true,
-      isConfigured: () => hasRealKey(process.env.STABILITY_API_KEY),
+      isConfigured: () => hasRealKey(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY),
       generate: async (r) => {
-        const key = String(process.env.STABILITY_API_KEY || '').trim();
+        const key = String(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY || '').trim();
         const form = new FormData();
         form.append('prompt', r.prompt);
         form.append('output_format', 'webp');
@@ -1967,9 +1968,9 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     {
       id: 'zhipu',
       supportsImg2Img: false,
-      isConfigured: () => hasRealKey(process.env.ZHIPU_API_KEY),
+      isConfigured: () => hasRealKey(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY),
       generate: async (r) => {
-        const key = String(process.env.ZHIPU_API_KEY || '').trim();
+        const key = String(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY || '').trim();
         const model = (process.env.ZHIPU_IMAGE_MODEL || 'cogview-3-flash').trim();
         const sizeMap: Record<ImageGenRequest['aspectRatio'], string> = {
           '1:1': '1024x1024',
@@ -1998,9 +1999,9 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     {
       id: 'magichour',
       supportsImg2Img: true,
-      isConfigured: () => hasRealKey(process.env.MAGICHOUR_API_KEY),
+      isConfigured: () => hasRealKey(process.env.MAGICHOUR_API_KEY || process.env.MAGIC_HOUR_API_KEY || process.env.MAGIC_HOUR_KEY),
       generate: async (r) => {
-        const key = String(process.env.MAGICHOUR_API_KEY || '').trim();
+        const key = String(process.env.MAGICHOUR_API_KEY || process.env.MAGIC_HOUR_API_KEY || process.env.MAGIC_HOUR_KEY || '').trim();
         const orientation = r.aspectRatio === '9:16' || r.aspectRatio === '3:4' ? 'portrait' : r.aspectRatio === '1:1' ? 'square' : 'landscape';
         const createRes = await fetchWithTimeout('https://api.magichour.ai/v1/ai-image-generator', {
           method: 'POST',
@@ -2040,9 +2041,11 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     {
       id: 'pollinations',
       supportsImg2Img: false,
-      isConfigured: () => hasRealKey(process.env.POLLINATIONS_API_KEY) || process.env.POLLINATIONS_ENABLED === 'true',
+      isConfigured: () =>
+        hasRealKey(process.env.POLLINATIONS_API_KEY || process.env.POLLINATIONS_KEY || process.env.POLLINATIONS_TOKEN) ||
+        process.env.POLLINATIONS_ENABLED === 'true',
       generate: async (r) => {
-        const key = (process.env.POLLINATIONS_API_KEY || '').trim();
+        const key = (process.env.POLLINATIONS_API_KEY || process.env.POLLINATIONS_KEY || process.env.POLLINATIONS_TOKEN || '').trim();
         const model = (process.env.POLLINATIONS_IMAGE_MODEL || 'flux').trim();
         const seed = Math.floor(Math.random() * 999999);
         const query = `width=${r.width}&height=${r.height}&model=${encodeURIComponent(model)}&seed=${seed}&nologo=true`;
@@ -2075,9 +2078,9 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     {
       id: 'ai-horde',
       supportsImg2Img: true,
-      isConfigured: () => hasRealKey(process.env.AI_HORDE_API_KEY),
+      isConfigured: () => hasRealKey(process.env.AI_HORDE_API_KEY || process.env.HORDE_API_KEY || process.env.AIHORDE_API_KEY),
       generate: async (r) => {
-        const key = String(process.env.AI_HORDE_API_KEY || '').trim();
+        const key = String(process.env.AI_HORDE_API_KEY || process.env.HORDE_API_KEY || process.env.AIHORDE_API_KEY || '').trim();
         const round64 = (n: number) => Math.max(512, Math.min(1024, Math.round(n / 64) * 64));
         const body: Record<string, unknown> = {
           prompt: r.prompt,

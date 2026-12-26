@@ -6778,6 +6778,18 @@ function bcAiMountEvents(){
     if(modeBtn){_bcAiMode=modeBtn.dataset.aiMode==='image'?'image':'chat';refreshTray();return}
     const rmAtt=e.target.closest('[data-ai-att-rm]');
     if(rmAtt){_bcAiPendingAtts.splice(Number(rmAtt.dataset.aiAttRm),1);refreshTray();return}
+    const viewImg=e.target.closest('[data-ai-view-img]');
+    if(viewImg){
+      const src=viewImg.getAttribute('src')||window.__bcAiSessionImgs.get(viewImg.dataset.aiViewImg||'');
+      if(src){
+        const ov=document.createElement('div');
+        ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(4,9,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px';
+        ov.innerHTML=`<img src="${src}" style="max-width:100%;max-height:80vh;border-radius:14px;object-fit:contain;box-shadow:0 16px 40px rgba(0,0,0,.55)"><div style="display:flex;gap:10px"><a href="${src}" download="bc-ai-image.png" style="background:#0b63f6;color:#fff;padding:9px 18px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13px">⬇ ${bcAiIsBn('')?'ডাউনলোড':'Download'}</a><button type="button" data-ov-x style="background:#1e293b;color:#fff;border:1px solid #475569;padding:9px 18px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer">${bcAiIsBn('')?'বন্ধ':'Close'}</button></div>`;
+        ov.onclick=ev=>{if(ev.target===ov||ev.target.closest('[data-ov-x]'))ov.remove()};
+        document.body.appendChild(ov);
+      }
+      return;
+    }
     const useRef=e.target.closest('[data-ai-use-ref]');
     if(useRef){
       const src=window.__bcAiSessionImgs.get(useRef.dataset.aiUseRef||'');
