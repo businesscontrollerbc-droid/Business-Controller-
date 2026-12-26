@@ -554,26 +554,26 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 @keyframes bcAiPulse{0%,100%{opacity:.3}50%{opacity:1}}
 .bc-ai-wrap{--ai-navy:#003ca6;--ai-blue:#0b63f6;--ai-blue2:#1d8bff;--ai-accent:#0b63f6;--ai-bg:#ffffff;--ai-subtle:#f4f8ff;--ai-surf:#eaf2ff;--ai-bd:#d6e4ff;--ai-bd2:#bfd4fa;--ai-tx:#0b1a36;--ai-tx2:#334155;--ai-mu:#64748b;--ai-u-grad:linear-gradient(135deg,#003799 0%,#0b63f6 100%);--ai-u-tx:#ffffff;--ai-card-bg:#eef4ff;--ai-card-bd:#b8d2ff;--ai-code-bg:#0a162c;--ai-code-tx:#e2e8f0;--ai-badge-bg:#dbeafe;--ai-badge-tx:#0b52c9;--ai-wave-a:#dbeafe;--ai-wave-b:#93c5fd;--ai-wave-op:.65;position:relative;display:flex;flex-direction:column;height:calc(100dvh - 96px);min-height:520px;max-height:900px;background:var(--ai-bg);border:1px solid var(--ai-bd);border-radius:18px;overflow:hidden;box-shadow:0 8px 32px rgba(0,55,153,.09)}
 [data-t=dark] .bc-ai-wrap{--ai-navy:#0a2559;--ai-blue:#2563eb;--ai-blue2:#3b82f6;--ai-accent:#60a5fa;--ai-bg:#050b16;--ai-subtle:#0a1428;--ai-surf:#0f1f3d;--ai-bd:#1b3158;--ai-bd2:#254275;--ai-tx:#f1f5f9;--ai-tx2:#cbd5e1;--ai-mu:#8aa3c7;--ai-u-grad:linear-gradient(135deg,#0047c7 0%,#1d8bff 100%);--ai-u-tx:#ffffff;--ai-card-bg:#091731;--ai-card-bd:#214075;--ai-code-bg:#040812;--ai-code-tx:#e2e8f0;--ai-badge-bg:#163060;--ai-badge-tx:#93c5fd;--ai-wave-a:#0d2c66;--ai-wave-b:#1d4ed8;--ai-wave-op:.48;box-shadow:0 16px 42px rgba(0,0,0,.55)}
-.bc-ai-hd{position:relative;display:flex;align-items:center;gap:10px;height:62px;padding:0 14px;background:var(--ai-bg);border-bottom:1px solid var(--ai-bd);flex:none;overflow:hidden;z-index:2}
+.bc-ai-hd{position:relative;display:flex;align-items:center;gap:9px;min-height:60px;padding:6px 12px;background:var(--ai-bg);border-bottom:1px solid var(--ai-bd);flex:none;overflow:hidden;z-index:2}
 .bc-ai-hd-wave{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .bc-ai-hd>*:not(.bc-ai-hd-wave){position:relative;z-index:1}
 .bc-ai-brand-mark{width:38px;height:38px;border-radius:11px;background:#ffffff;border:1px solid rgba(11,99,246,.18);display:grid;place-items:center;padding:3px;flex:none;overflow:hidden;box-shadow:0 3px 10px rgba(0,55,153,.14)}
 .bc-ai-brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
-.bc-ai-hd-info{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden}
-.bc-ai-hd-title{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ai-tx);white-space:nowrap}
-.bc-ai-online-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#0a2a6b;color:#ffffff;white-space:nowrap;flex:none}
+.bc-ai-hd-info{flex:1;min-width:0;display:flex;align-items:center;gap:7px;overflow:hidden}
+.bc-ai-hd-title{font-size:16.5px;font-weight:800;letter-spacing:-.02em;color:var(--ai-tx);white-space:nowrap;line-height:1.15}
+.bc-ai-online-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:#0a2a6b;color:#ffffff;white-space:nowrap;flex:none;line-height:1.3}
 [data-t=dark] .bc-ai-online-pill{background:#eff6ff;color:#0b2350}
-.bc-ai-online-pill i{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
+.bc-ai-online-pill i{width:6px;height:6px;border-radius:50%;background:#22c55e;display:inline-block;flex:none}
 .bc-ai-online-pill.off i{background:#f59e0b}
-.bc-ai-ctrls{display:flex;align-items:center;gap:5px;flex:none}
-.bc-ai-seg{display:inline-flex;align-items:center;background:rgba(255,255,255,.78);border:1px solid var(--ai-bd);border-radius:999px;padding:2px;height:30px;backdrop-filter:blur(6px)}
-[data-t=dark] .bc-ai-seg{background:rgba(15,31,61,.85)}
-.bc-ai-seg button{border:0;background:transparent;color:var(--ai-mu);font-size:10.5px;font-weight:700;padding:0 7px;height:24px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.bc-ai-ctrls{display:flex;align-items:center;gap:4px;flex:none}
+.bc-ai-seg{display:inline-flex;align-items:center;background:rgba(255,255,255,.82);border:1px solid var(--ai-bd);border-radius:999px;padding:2px;height:29px;backdrop-filter:blur(6px)}
+[data-t=dark] .bc-ai-seg{background:rgba(15,31,61,.88)}
+.bc-ai-seg button{border:0;background:transparent;color:var(--ai-mu);font-size:10px;font-weight:700;padding:0 6px;height:23px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
 .bc-ai-seg button.on{background:#0b63f6;color:#fff;box-shadow:0 2px 6px rgba(11,99,246,.32)}
-.bc-ai-hbtn{width:30px;height:30px;border-radius:50%;border:1px solid var(--ai-bd);background:rgba(255,255,255,.82);color:var(--ai-tx2);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none;transition:background .15s,border-color .15s,color .15s}
-[data-t=dark] .bc-ai-hbtn{background:rgba(15,31,61,.86)}
+.bc-ai-hbtn{width:29px;height:29px;border-radius:50%;border:1px solid var(--ai-bd);background:rgba(255,255,255,.86);color:var(--ai-tx2);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none;transition:background .15s,border-color .15s,color .15s}
+[data-t=dark] .bc-ai-hbtn{background:rgba(15,31,61,.88)}
 .bc-ai-hbtn:hover{background:var(--ai-surf);border-color:var(--ai-accent);color:var(--ai-accent)}
-.bc-ai-hbtn svg{width:14px;height:14px;display:block}
+.bc-ai-hbtn svg{width:13.5px;height:13.5px;display:block}
 .bc-ai-msgs{flex:1;min-height:0;overflow-y:auto;padding:18px 14px 16px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth;background:var(--ai-bg)}
 .bc-ai-msgs::-webkit-scrollbar{width:5px}
 .bc-ai-msgs::-webkit-scrollbar-thumb{background:var(--ai-bd2);border-radius:99px}
@@ -672,7 +672,7 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 .bc-ai-send:disabled{opacity:.45;cursor:not-allowed}
 .bc-ai-foot-note{position:relative;z-index:2;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ai-mu)}
 .bc-ai-foot-note svg{width:15px;height:15px;flex:none}
-@media(max-width:640px){.bc-ai-wrap{height:calc(100dvh - 76px);border-radius:14px}.bc-ai-hd{padding:0 10px;height:56px}.bc-ai-hd-title{font-size:15.5px}.bc-ai-msgs{padding:14px 11px 12px;gap:16px}.bc-ai-hero-grid{grid-template-columns:1fr}.bc-ai-dock{padding:7px 9px 9px}.bc-ai-ubub{max-width:86%}.bc-ai-stat{border-right:0}.bc-ai-plus-menu{right:10px}}
+@media(max-width:640px){.bc-ai-wrap{height:calc(100dvh - 76px);border-radius:14px}.bc-ai-hd{padding:6px 10px;min-height:56px;gap:7px}.bc-ai-brand-mark{width:34px;height:34px;border-radius:10px}.bc-ai-hd-info{flex-direction:column;align-items:flex-start;gap:2px}.bc-ai-hd-title{font-size:15px}.bc-ai-online-pill{font-size:9.5px;padding:1.5px 7px}.bc-ai-seg button{padding:0 5.5px;font-size:9.8px}.bc-ai-hbtn{width:28px;height:28px}.bc-ai-msgs{padding:14px 11px 12px;gap:16px}.bc-ai-hero-grid{grid-template-columns:1fr}.bc-ai-dock{padding:7px 9px 9px}.bc-ai-ubub{max-width:86%}.bc-ai-stat{border-right:0}.bc-ai-plus-menu{right:10px}}
 @media(prefers-reduced-motion:reduce){.bc-ai-row,.bc-ai-think i{animation:none!important}}
 /* Pro Multi-Engine Scanner UI */
 .bc-sc-box{position:relative;border-radius:16px;overflow:hidden;background:#040b18;border:1.5px solid #2b478f;aspect-ratio:9/16;width:100%;max-width:300px;max-height:58vh;margin:4px auto 8px;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(2,6,23,.4)}
@@ -856,7 +856,7 @@ function getAppVersionInfo(){
   const safeUrl=/^https?:\/\/[^\s<>"']{5,1500}$/i.test(rawUrl)?rawUrl:'';
   const hasNewer=!!(adminVer&&latVer&&cmpSemver(latVer,adminVer)>0);
   const belowMin=!!(adminVer&&minVer&&cmpSemver(adminVer,minVer)<0);
-  const hasForcedLink=!!(safeUrl&&(vc.forceUpdate||hasNewer||belowMin));
+  const needUpdate=hasNewer||belowMin||(!adminVer&&!!(safeUrl&&vc.forceUpdate));
   return{
     currentVersion:adminVer||'—',
     rawVersion:adminVer,
@@ -867,8 +867,8 @@ function getAppVersionInfo(){
     updateUrl:safeUrl,
     releaseId:exactRel&&exactRel.id?String(exactRel.id):'',
     updateTag:String(vc.updateTag||vc.updatedAtMs||(exactRel&&exactRel.updatedAtMs)||latVer||safeUrl||''),
-    forceUpdate:!!vc.forceUpdate||belowMin||!!(exactRel&&exactRel.forceUpdate),
-    hasUpdate:hasNewer||belowMin||hasForcedLink
+    forceUpdate:needUpdate&&(!!vc.forceUpdate||belowMin||!!(exactRel&&exactRel.forceUpdate)),
+    hasUpdate:needUpdate
   };
 }
 const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -6331,12 +6331,21 @@ function bcAiImageEndpoints(){
   return bcAiApiEndpoints().map(u=>u.replace(/\/api\/bc-ai\/chat$/i,'/api/bc-ai/generate-image'));
 }
 function bcAiDetectImageIntent(text){
-  const t=String(text||'').trim();
-  if(!t)return false;
+  const raw=String(text||'').trim();
+  if(!raw)return false;
   if(_bcAiMode==='image')return true;
-  if(/(?:ছবি\s*(?:বানা|তৈরি|আঁক|এঁকে|জেনারেট)|ইমেজ\s*(?:বানা|তৈরি|জেনারেট)|পোস্টার\s*(?:বানা|তৈরি)|লোগো\s*(?:বানা|তৈরি)|ব্যানার\s*(?:বানা|তৈরি)|বানায়ে\s*দাও.*ছবি)/i.test(t))return true;
-  if(/\b(?:generate|create|draw|make|design|render|paint)\s+(?:me\s+)?(?:an?\s+)?(?:image|photo|picture|illustration|logo|poster|banner|flyer|thumbnail|artwork|wallpaper|portrait)\b/i.test(t))return true;
-  if(/\b(?:chobi|chhobi|image|poster|banner|logo)\s+(?:baniye|banaye|banao|toiri|dao|make)\b/i.test(t))return true;
+  // Normalize Bengali keyboard variants (য় U+09AF+U+09BC -> য় U+09DF, etc.)
+  const t=raw.normalize('NFC').replace(/\u09AF\u09BC/g,'\u09DF').replace(/\u09A1\u09BC/g,'\u09DC').replace(/\u09A2\u09BC/g,'\u09DD');
+  // Avoid triggering image generation when user is asking to inspect/describe an image
+  if(/(?:ছবিতে|ছবিটাতে|ছবির|ইমেজে|এই\s*ছবি\s*(?:দেখে|পড়ে|বিশ্লেষণ|কী|কি)|what\s+is\s+in\s+this\s+image|analyze\s+this\s+image|read\s+this\s+image|describe\s+this\s+(?:image|photo))/i.test(t))return false;
+  // Bengali: match noun + any natural creation verb (বানিয়ে/বানিয়ে/বানাও/বানান/বানা/তৈরি/তৈরী/আঁক/এঁকে/ডিজাইন/জেনারেট/করে দাও/দাও)
+  const bnNoun='(?:ছবি|ইমেজ|পোস্টার|ব্যানার|লোগো|থাম্বনেইল|ফ্লায়ার|কার্ড|প্রোমো\\s*ছবি|বিজ্ঞাপনের\\s*ছবি|ডিজাইন|পিকচার|ফটো|আর্ট)';
+  const bnVerb='(?:বানি|বানা|তৈরি|তৈরী|আঁক|আক|এঁকে|একে|জেনারেট|ডিজাইন|ক্রিয়েট|করে\\s*দা|দাও|দিন|করো|করুন|রেন্ডার|পেইন্ট)';
+  if(new RegExp(bnNoun+'[^\\n]{0,28}'+bnVerb,'i').test(t))return true;
+  if(new RegExp(bnVerb+'[^\\n]{0,28}'+bnNoun,'i').test(t))return true;
+  if(/\b(?:generate|create|draw|make|design|render|paint|produce|craft)\s+(?:me\s+)?(?:an?\s+|some\s+|the\s+|modern\s+|nice\s+|cool\s+|professional\s+|promo(?:tional)?\s+|product\s+|business\s+|custom\s+|hd\s+|4k\s+)*(?:image|photo|picture|illustration|logo|poster|banner|flyer|thumbnail|artwork|wallpaper|portrait|graphic|ad\s*visual|pic)\b/i.test(t))return true;
+  if(/\b(?:chobi|chhobi|chovi|pic|photo|image|poster|banner|logo|flyer|thumbnail|design)\s+(?:baniy|banay|bana|toiri|tori|kore\s*dao|dao|din|kor|draw|make|create|generate)\w*/i.test(t))return true;
+  if(/\b(?:baniy|banay|bana|toiri|tori)\w*\s+(?:\w+\s+){0,3}(?:chobi|chhobi|chovi|pic|photo|image|poster|banner|logo|flyer|thumbnail)\b/i.test(t))return true;
   return false;
 }
 function bcAiCopyBtnSvg(){
@@ -6567,7 +6576,7 @@ function bcAiRenderShell(){
   const hdWave=`<svg class="bc-ai-hd-wave" viewBox="0 0 800 90" preserveAspectRatio="none"><path d="M0,45 C160,92 310,-8 480,48 C630,96 710,16 800,36 L800,0 L0,0 Z" fill="var(--ai-wave-a)" opacity="var(--ai-wave-op)"/><path d="M320,90 C470,22 610,96 800,30 L800,90 Z" fill="var(--ai-wave-b)" opacity=".28"/></svg>`;
   const ftWave=`<svg class="bc-ai-foot-wave" viewBox="0 0 800 60" preserveAspectRatio="none"><path d="M0,18 C170,66 360,2 560,34 C680,52 745,22 800,12 L800,60 L0,60 Z" fill="var(--ai-wave-a)" opacity="var(--ai-wave-op)"/><path d="M0,38 C210,8 420,58 640,26 C720,14 765,30 800,38 L800,60 L0,60 Z" fill="var(--ai-wave-b)" opacity=".26"/></svg>`;
   const chips=bn
-    ?[['আজকের সারাংশ','আজকের সারাংশ'],['এই মাসের লাভ','মাসিক লাভ'],['মোট বাকি কত?','বকেয়া রিপোর্ট'],['কম স্টক দেখাও','কম স্টক'],['একটি প্রোমো ছবি বানিয়ে দাও','ইমেজ তৈরি'],['Adyan এর প্রতিষ্ঠাতা কে?','প্রতিষ্ঠাতা সম্পর্কে']]
+    ?[['আজকের সারাংশ','আজকের সারাংশ'],['এই মাসের লাভ','মাসিক লাভ'],['মোট বাকি কত?','বকেয়া রিপোর্ট'],['কম স্টক দেখাও','কম স্টক'],['একটি আধুনিক প্রোমোশনাল পোস্টার ছবি বানিয়ে দাও','ইমেজ তৈরি'],['Adyan এর প্রতিষ্ঠাতা কে?','প্রতিষ্ঠাতা সম্পর্কে']]
     :[['Today summary','Daily summary'],['This month profit','Monthly profit'],['Total dues','Receivables'],['Low stock','Low stock'],['Generate a modern product poster','Create image'],['Who founded Adyan?','Founder']];
   const starters=bn
     ?[['ব্যবসার হিসাব','আজকের সারাংশ','আজকের বিক্রি, খরচ ও নিট হিসাব'],['ইমেজ স্টুডিও','__IMG_MODE__','প্রম্পট বা রেফারেন্স ছবি দিয়ে ইমেজ তৈরি'],['রাইটিং অ্যাসিস্ট্যান্ট','আমার ভাইকে সংবাদপত্র পড়ার গুরুত্ব নিয়ে একটি চিঠি লিখে দাও','চিঠি, পোস্ট ও কপি-রেডি বার্তা'],['প্রতিষ্ঠান','Adyan এর প্রতিষ্ঠাতা কে?','অনিন্দ্য দেব নিলয় ও Business Controller']]

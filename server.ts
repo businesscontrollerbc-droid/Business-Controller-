@@ -542,7 +542,8 @@ const buildSystemInstruction = (
   bizContext: string,
   message = '',
   hasImages = false,
-  hasDocs = false
+  hasDocs = false,
+  hasImageStudio = false
 ): string => {
   const langRule =
     lang === 'bn'
@@ -553,10 +554,14 @@ const buildSystemInstruction = (
 
   const extraTraining = (process.env.BC_AI_EXTRA_TRAINING || '').trim().slice(0, 4000);
   const masteryGuide = detectTaskMasteryGuide(message, hasImages, hasDocs);
+  const imgStudioNote = hasImageStudio
+    ? 'CAPABILITY FACT: BC AI Image Studio IS ACTIVE and ready on this server. NEVER say image generation is unavailable or disabled. If a user asks to generate an image in regular chat, invite them to tap the "+ → Create Image" button or write a clear image description (e.g. "Generate a poster for...") and it will be created immediately.'
+    : '';
 
   return [
     BC_AI_UNIVERSAL_TRAINING,
     masteryGuide,
+    imgStudioNote,
     extraTraining ? `OWNER-CONFIGURED ADDITIONAL RULES:\n${extraTraining}` : '',
     langRule,
     bizContext ? `\nLive Business Context (strictly respect user permissions — never invent numbers not shown here):\n${bizContext}` : '',
@@ -969,7 +974,8 @@ const warmUpAndAutoTrainProviders = async () => {
       (hasRealKey(process.env.GROQ_API_KEY) ? 1 : 0) +
       (hasRealKey(process.env.OPENROUTER_API_KEY) ? 1 : 0);
     const total = coreCount + knownAuto.length + customSlots.length;
-    console.log(`[BC AI Auto-Training] Ready — ${total} configured AI engine(s) bound to universal executive training profile.`);
+    const imgCount = buildImageProviderRegistry().filter((p) => p.isConfigured()).length;
+    console.log(`[BC AI Auto-Training] Ready — ${total} chat AI engine(s), ${imgCount} image engine(s) bound to universal executive training profile.`);
   } catch {
     // Non-fatal startup warm-up
   }
@@ -1530,7 +1536,8 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
     : [];
 
   const hasDocs = attachments.some((a) => !a.isImage);
-  const systemInstruction = buildSystemInstruction(lang, bizContext, effectiveMessage, imageAtts.length > 0, hasDocs);
+  const hasImageStudio = buildImageProviderRegistry().some((p) => p.isConfigured());
+  const systemInstruction = buildSystemInstruction(lang, bizContext, effectiveMessage, imageAtts.length > 0, hasDocs, hasImageStudio);
   const knownAutoSlots = discoverKnownAutoProviders();
   const customSlots = discoverCustomChatProviders();
 
@@ -1850,11 +1857,19 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
           body.image = Array.from(Buffer.from(r.refBase64, 'base64'));
           body.strength = 0.65;
         }
-        const res = await fetchWithTimeout(url, {
+        let res = await fetchWithTimeout(url, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         }, 35000);
+        // Some Cloudflare models (e.g. flux-1-schnell) reject explicit width/height with HTTP 400 — retry cleanly
+        if (!res.ok && res.status === 400 && !r.refBase64) {
+          res = await fetchWithTimeout(url, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: r.prompt, num_steps: 4 }),
+          }, 35000);
+        }
         if (!res.ok) {
           const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
           e.status = res.status;
@@ -2030,19 +2045,30 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         const key = (process.env.POLLINATIONS_API_KEY || '').trim();
         const model = (process.env.POLLINATIONS_IMAGE_MODEL || 'flux').trim();
         const seed = Math.floor(Math.random() * 999999);
-        const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(r.prompt)}?width=${r.width}&height=${r.height}&model=${encodeURIComponent(model)}&seed=${seed}&nologo=true`;
+        const query = `width=${r.width}&height=${r.height}&model=${encodeURIComponent(model)}&seed=${seed}&nologo=true`;
+        const candidates = hasRealKey(key)
+          ? [
+              `https://gen.pollinations.ai/image/${encodeURIComponent(r.prompt)}?${query}`,
+              `https://image.pollinations.ai/prompt/${encodeURIComponent(r.prompt)}?${query}`,
+            ]
+          : [`https://image.pollinations.ai/prompt/${encodeURIComponent(r.prompt)}?${query}`];
         const headers: Record<string, string> = {};
         if (hasRealKey(key)) headers.Authorization = `Bearer ${key}`;
-        const res = await fetchWithTimeout(url, { method: 'GET', headers }, 35000);
-        if (!res.ok) {
-          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
-          e.status = res.status;
-          throw e;
+        let lastStatus = 502;
+        for (const url of candidates) {
+          const res = await fetchWithTimeout(url, { method: 'GET', headers }, 35000);
+          if (!res.ok) {
+            lastStatus = res.status;
+            continue;
+          }
+          const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.length < 1500) continue;
+          const ctype = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
+          return `data:${ctype};base64,${buf.toString('base64')}`;
         }
-        const buf = Buffer.from(await res.arrayBuffer());
-        if (buf.length < 1500) throw new Error('EMPTY_IMAGE');
-        const ctype = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
-        return `data:${ctype};base64,${buf.toString('base64')}`;
+        const e = new Error(`HTTP_${lastStatus}`) as Error & { status?: number };
+        e.status = lastStatus;
+        throw e;
       },
     },
     // 7. AI Horde (async community/keyed Stable Diffusion cluster)
@@ -2261,6 +2287,7 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
       const e = err as { status?: number; message?: string };
       const status = e?.status;
       const msg = String(e?.message || '');
+      console.warn(`[BC AI Image Studio] Engine "${adapter.id}" skipped (${status || msg.slice(0, 40) || 'ERR'})`);
       if (isQuotaError(status, msg)) {
         sawQuota = true;
         setImgCooldown(adapter.id, DEFAULT_QUOTA_COOLDOWN_MS);
