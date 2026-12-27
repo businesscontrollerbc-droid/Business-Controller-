@@ -12,6 +12,16 @@ import * as webpush from 'web-push';
 import { cert, getApp, getApps, initializeApp, type App as FbApp } from 'firebase-admin/app';
 import { getAuth, type Auth as FbAuth } from 'firebase-admin/auth';
 import { getMessaging, type Messaging as FbMessaging } from 'firebase-admin/messaging';
+import {
+  BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT,
+  type BengaliPosterPlan,
+  buildFallbackPosterPlan,
+  composeBengaliPoster,
+  hasBundledBengaliFonts,
+  parseAiPosterPlanJson,
+  shouldAttachRefAsLogo,
+  shouldUseBengaliPosterEngine,
+} from './server-lib/bengaliPosterEngine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1710,11 +1720,14 @@ app.post('/api/bc-ai/chat', async (req: Request, res: Response) => {
 // ==================== Dynamic Multi-Provider Image Generation Engine ====================
 interface ImageGenRequest {
   prompt: string;
+  editPrompt?: string;
+  negativePrompt?: string;
   aspectRatio: '1:1' | '9:16' | '16:9' | '3:4' | '4:3';
   width: number;
   height: number;
   refBase64?: string;
   refMimeType?: string;
+  editMode?: 'edit' | 'name-replace' | 'generate';
 }
 
 const IMAGE_RATIO_DIMS: Record<ImageGenRequest['aspectRatio'], { width: number; height: number }> = {
@@ -1796,6 +1809,31 @@ async function extractReferenceStyleDna(refBase64: string, refMimeType: string):
   return '';
 }
 
+const DEFAULT_IMAGE_NEGATIVE_PROMPT =
+  'blurry, low quality, distorted, deformed, watermark, signature, extra limbs, cropped text, gibberish text, fake Devanagari, fake Hindi, messy typography, cluttered living room wall frame, amateur stock photo, oversaturated artifacts, plastic skin, jpeg compression artifacts';
+
+const extractQuotedTarget = (s: string): string => {
+  const m = s.match(/["'“”‘’]([^"'“”‘’]{2,32})["'“”‘’]/);
+  return m ? m[1].trim() : '';
+};
+
+const parseDataUrlParts = (dataUrl: string): { mimeType: string; base64: string } | null => {
+  const m = String(dataUrl || '').match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!m) return null;
+  return { mimeType: m[1].toLowerCase(), base64: m[2].replace(/\s+/g, '') };
+};
+
+const buildKontextEditPrompt = (rawPrompt: string, styleDna: string, stripBn: boolean): string => {
+  if (stripBn) {
+    return 'Keep the exact visual aesthetic, clean colors, and studio polish from the reference image, while transforming the composition into a crisp, ultra-modern commercial promotional graphic background with smooth negative space for typography. Strictly remove and exclude all text, letters, numbers, and watermarks.';
+  }
+  const target = extractQuotedTarget(rawPrompt);
+  if (target && !hasBengaliScript(target)) {
+    return `Replace the existing letter, word, or main text in the reference image with the EXACT English text "${target}" spelled clearly and legibly from left to right. Completely remove the original letter/text. Keep the EXACT same material finish, lighting, shadows, pedestal/surface, reflections, color palette, and luxury studio photography mood${styleDna ? ` (${styleDna})` : ''}. Make "${target}" the sharp, bold, unobstructed central hero subject.`;
+  }
+  return `Edit the reference image carefully to fulfill this instruction: ${rawPrompt.trim()}. Preserve the original material quality, crisp studio lighting, natural shadows, depth of field, and high-end commercial realism. Completely remove any conflicting old subject or old lettering if a replacement is requested.`;
+};
+
 async function enhanceImagePrompt(
   rawPrompt: string,
   hasRef: boolean,
@@ -1807,23 +1845,25 @@ async function enhanceImagePrompt(
   const stripBn = Boolean(opts?.stripBengaliText);
 
   const sysParts = [
-    'You are an elite commercial art director crafting ONE studio-grade English image generation prompt (65–115 words).',
+    'You are an award-winning commercial art director crafting ONE ultra-detailed English image generation prompt (75–130 words).',
     'Output ONLY the final prompt text — no quotes, no commentary, no labels.',
-    'If the user asks for a "poster", "banner", or "promo", design a bold, high-craft studio commercial advertisement scene with hero subject lighting, luxury gradient backdrop, crisp modern graphic composition, and depth of field — NEVER turn it into a framed painting hanging in a living room.',
+    'Specify exact hero subject, surface/material micro-textures, lighting setup (key light, rim light, soft shadows), lens/camera framing (e.g., 85mm studio macro, shallow depth of field), color harmony, and composition hierarchy.',
+    'If the user asks for a "poster", "banner", "ad", or "promo", design a bold, agency-grade studio commercial advertisement hero visual with rich layered gradients, sculptural podium or dynamic depth, crisp product/tech hero elements, and clean graphic layout zones — NEVER turn it into a framed picture hanging on a living room wall.',
+    'Never output quality buzzwords like "4k, 8k, masterpiece, best quality" alone — describe real physical lighting, reflections, and visual craft instead.',
   ];
   if (stripBn) {
     sysParts.push(
-      'CRITICAL: The prompt contains Bengali text that standard image generators scramble into gibberish. Describe the EXACT intended visual theme, colors, badges, icons, layout zones, and professional graphic composition, BUT explicitly keep the image 100% TEXT-FREE (write: "clean minimalist graphic background with open space for typography, no text, no letters, no watermark, no signage").'
+      'CRITICAL: The prompt contains Bengali text that standard diffusion engines scramble into fake Hindi/gibberish. Capture the EXACT intended brand theme, colors, badges, icon motifs, layout zones, and modern commercial fintech/app graphic style, BUT explicitly keep the image 100% TEXT-FREE (end with: "clean minimalist graphic design background with generous open space for typography, strictly no text, no letters, no numbers, no Hindi or Devanagari script, no watermark").'
     );
   } else if (styleDna) {
     sysParts.push(
       `STYLE REFERENCE DNA (match this exact visual material, lighting, mood, and finish): ${styleDna}.`,
-      'Compose the user’s requested new name/word/subject freshly as the clear central hero sculpture/typography in that exact style. Spell quoted English names accurately in bold, clean, unobstructed lettering.'
+      'Compose the user’s requested new name/word/subject completely fresh as the clear central hero sculpture/typography in that exact style. Do NOT include any old letters from the reference. Spell any quoted English word accurately in bold, clean, unobstructed lettering centered in frame.'
     );
   } else if (hasRef) {
-    sysParts.push('Refine the image-editing instruction faithfully while enhancing lighting, sharpness, and professional composition.');
+    sysParts.push('Write a crystal-clear, faithful image-editing instruction enhancing realism, lighting, material sharpness, and professional composition.');
   } else {
-    sysParts.push('Elevate vague/short prompts into vivid, photorealistic, high-aesthetic commercial quality with crisp lighting, material texture, and clean focal hierarchy.');
+    sysParts.push('Elevate vague or short prompts into unforgettable, studio-grade, agency-level commercial visuals with strong focal hierarchy, authentic materials, and cinematic lighting.');
   }
   const sys = sysParts.join(' ');
   const userInput = styleDna ? `Create a fresh design for: ${clean}\nMatch style: ${styleDna}` : clean;
@@ -1841,7 +1881,7 @@ async function enhanceImagePrompt(
         new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 5500)),
       ]);
       const polished = (out.output_text || '').trim().replace(/^["'`]+|["'`]+$/g, '');
-      if (polished.length >= 16) return polished.slice(0, 850);
+      if (polished.length >= 16) return polished.slice(0, 950);
     } catch {
       // fall through to other configured engines
     }
@@ -1878,34 +1918,198 @@ async function enhanceImagePrompt(
         new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 5500)),
       ]);
       const polished = out.text.trim().replace(/^["'`]+|["'`]+$/g, '');
-      if (polished.length >= 16) return polished.slice(0, 850);
+      if (polished.length >= 16) return polished.slice(0, 950);
     } catch {
       continue;
     }
   }
   if (stripBn) {
-    return 'Sleek modern fintech mobile app promotional banner background, clean white and deep navy blue theme with emerald green accents, minimalist smartphone payment notification icon illustration on the right, smooth rounded glassmorphic card layout, generous open negative space for typography, crisp studio lighting, ultra-sharp commercial graphic design, strictly no text, no letters, no numbers, no watermark';
+    return 'Sleek modern fintech mobile app promotional banner background, crisp white and deep royal navy blue gradient with glowing emerald green accent waves, minimalist glassmorphic smartphone notification emblem hovering on the right with subtle drop shadows, balanced geometric card zones, generous open negative space on the left for typography, soft studio key lighting, ultra-sharp agency commercial graphic design, strictly no text, no letters, no numbers, no Hindi or Devanagari script, no watermark';
   }
-  if (styleDna) return `${clean}, rendered as a stunning 3D centerpiece in the style of: ${styleDna}, sharp luxury studio photography`;
-  if (/poster|banner|promo/i.test(clean) && clean.length < 48) {
-    return `High-impact modern commercial studio advertisement featuring sleek flagship smartphone and tech accessories on a sculptural dark royal-blue podium, dramatic cyan and gold rim lighting, subtle glossy reflections, ultra-sharp macro photography, luxury minimal graphic design backdrop, clean composition, no text, no watermark`;
+  if (styleDna) return `${clean}, rendered as a stunning 3D centerpiece sculpture matching this style: ${styleDna}, dramatic directional sunlight, shallow depth of field, sharp luxury studio macro photography, clean centered composition`;
+  if (/poster|banner|promo|\bad\b/i.test(clean) && clean.length < 56) {
+    return 'High-impact modern commercial studio product advertisement featuring a sleek flagship matte-black smartphone and sculptural geometric display cubes on a dark royal-blue reflective obsidian podium, dramatic cyan and warm gold rim lighting, subtle floating glass bokeh accents, 85mm studio macro lens with crisp shallow depth of field, luxury minimalist brand campaign backdrop, generous clean negative space, strictly no text, no letters, no watermark';
   }
   return clean;
+}
+
+async function planBengaliPoster(rawPrompt: string, aspectRatio: ImageGenRequest['aspectRatio']): Promise<BengaliPosterPlan> {
+  const userInput = `Target aspect ratio: ${aspectRatio}\nUser request:\n${rawPrompt.trim()}\n\nReturn ONLY the valid JSON object.`;
+  const ai = getGeminiClient();
+  if (ai && !isOnCooldown('gemini-3.5-flash-lite')) {
+    try {
+      const out = await Promise.race([
+        ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT,
+          input: userInput,
+          store: false,
+        }),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6500)),
+      ]);
+      const parsed = parseAiPosterPlanJson(out.output_text || '', rawPrompt);
+      if (parsed) return parsed;
+    } catch {
+      // fall through to other engines
+    }
+  }
+
+  const helperSlots: Array<{ id: string; endpoint: string; apiKey: string; model: string }> = [];
+  if (hasRealKey(process.env.GROQ_API_KEY)) {
+    helperSlots.push({
+      id: 'groq',
+      endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+      apiKey: String(process.env.GROQ_API_KEY).trim(),
+      model: (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim(),
+    });
+  }
+  if (hasRealKey(process.env.OPENAI_API_KEY)) {
+    helperSlots.push({
+      id: 'openai',
+      endpoint: 'https://api.openai.com/v1/chat/completions',
+      apiKey: String(process.env.OPENAI_API_KEY).trim(),
+      model: (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
+    });
+  }
+  for (const s of discoverKnownAutoProviders()) helperSlots.push(s);
+  for (const s of discoverCustomChatProviders()) {
+    const m = await resolveCustomModel(s.id, s.endpoint, s.apiKey, s.model);
+    if (m) helperSlots.push({ ...s, model: m });
+  }
+  for (const slot of helperSlots.slice(0, 3)) {
+    if (isOnCooldown(slot.id)) continue;
+    try {
+      const out = await Promise.race([
+        callOpenAiCompatible('custom', slot.endpoint, slot.apiKey, slot.model, BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT, [], userInput),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6500)),
+      ]);
+      const parsed = parseAiPosterPlanJson(out.text || '', rawPrompt);
+      if (parsed) return parsed;
+    } catch {
+      continue;
+    }
+  }
+  return buildFallbackPosterPlan(rawPrompt);
+}
+
+interface ImageCriticResult {
+  score: number;
+  issue: string;
+  improvedPrompt: string;
+}
+
+async function critiqueGeneratedImage(
+  imageDataUrl: string,
+  rawPrompt: string,
+  opts: { stripBengaliText: boolean; refBase64?: string; refMimeType?: string }
+): Promise<ImageCriticResult | null> {
+  const gen = parseDataUrlParts(imageDataUrl);
+  if (!gen) return null;
+
+  const target = extractQuotedTarget(rawPrompt);
+  const sys = [
+    'You are a strict commercial creative director inspecting an AI-generated image.',
+    'Score the image from 1 to 10 on: (a) faithfully fulfilling the user prompt, (b) aesthetic studio polish & lighting, (c) clean composition, (d) zero gibberish/misspelled/wrong text.',
+    opts.stripBengaliText
+      ? 'IMPORTANT: This image was intentionally generated as a TEXT-FREE graphic background for Bengali typography later. Penalize severely (score <= 3) if ANY fake Hindi/Devanagari/gibberish letters or random text appear anywhere!'
+      : '',
+    target && !hasBengaliScript(target)
+      ? `CRITICAL: The user explicitly requested the text/name "${target}". If the image shows a completely different single letter or omits "${target}", score <= 3!`
+      : '',
+    /poster|banner|promo|\bad\b/i.test(rawPrompt)
+      ? 'If the user asked for a poster/banner/promo and the image instead shows a framed painting hanging inside a living room or empty interior wall, score <= 4!'
+      : '',
+    'Reply ONLY with strict JSON (no markdown, no backticks): {"score": number, "issue": "short phrase under 18 words", "improvedPrompt": "complete improved 80-115 word English prompt fixing the issue"}',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const attachments: ChatAttachment[] = [
+    { name: 'generated.webp', mimeType: gen.mimeType, base64: gen.base64, isImage: true },
+  ];
+  const refNote = opts.refBase64
+    ? 'Image 1 is the GENERATED result. Image 2 is the user REFERENCE image.'
+    : 'Image 1 is the GENERATED result.';
+  if (opts.refBase64) {
+    attachments.push({
+      name: 'reference.jpg',
+      mimeType: opts.refMimeType || 'image/jpeg',
+      base64: opts.refBase64,
+      isImage: true,
+    });
+  }
+  const userMsg = `${refNote}\nOriginal user request: ${rawPrompt}\nEvaluate strictly and output JSON only.`;
+
+  const parseCriticJson = (txt: string): ImageCriticResult | null => {
+    const cleaned = txt.trim().replace(/^```json\s*|^```\s*|```$/gi, '').trim();
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    try {
+      const obj = JSON.parse(m[0]) as { score?: unknown; issue?: unknown; improvedPrompt?: unknown };
+      const score = Number(obj.score);
+      if (!Number.isFinite(score) || score < 1 || score > 10) return null;
+      return {
+        score: Math.round(score),
+        issue: typeof obj.issue === 'string' ? obj.issue.trim().slice(0, 140) : '',
+        improvedPrompt: typeof obj.improvedPrompt === 'string' ? obj.improvedPrompt.trim().slice(0, 950) : '',
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  try {
+    if (getGeminiClient() && !isOnCooldown('gemini-3.5-flash-lite')) {
+      const r = await Promise.race([
+        callGemini('gemini-3.5-flash-lite', sys, [], userMsg, attachments),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6000)),
+      ]);
+      const parsed = parseCriticJson(r.text);
+      if (parsed) return parsed;
+    }
+  } catch {
+    // fall through
+  }
+  try {
+    if (hasRealKey(process.env.OPENAI_API_KEY) && !isOnCooldown('openai')) {
+      const r = await Promise.race([
+        callOpenAiCompatible(
+          'openai',
+          'https://api.openai.com/v1/chat/completions',
+          String(process.env.OPENAI_API_KEY),
+          (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
+          sys,
+          [],
+          userMsg,
+          undefined,
+          attachments
+        ),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6000)),
+      ]);
+      const parsed = parseCriticJson(r.text);
+      if (parsed) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 interface ImageProviderAdapter {
   id: string;
   supportsImg2Img: boolean;
+  supportsInstructionEdit?: boolean;
   isConfigured: () => boolean;
   generate: (req: ImageGenRequest) => Promise<string>;
 }
 
 const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
   const adapters: ImageProviderAdapter[] = [
-    // 1. OpenAI Images (highest typography & instruction fidelity when configured)
+    // 1. OpenAI Images (highest typography & Bengali/English fidelity when configured)
     {
       id: 'openai-images',
       supportsImg2Img: false,
+      supportsInstructionEdit: false,
       isConfigured: () => hasRealKey(process.env.OPENAI_API_KEY) && process.env.DISABLE_OPENAI_IMAGES !== 'true',
       generate: async (r) => {
         const key = String(process.env.OPENAI_API_KEY || '').trim();
@@ -1915,7 +2119,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
           method: 'POST',
           headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model, prompt: r.prompt, size, n: 1 }),
-        }, 38000);
+        }, 42000);
         if (!res.ok) {
           const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
           e.status = res.status;
@@ -1927,15 +2131,230 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         return img;
       },
     },
-    // 2. Stability AI (sharp commercial lighting & composition, strong img2img)
+    // 2. Runware AI — Next-Gen FLUX.2 [dev], FLUX.1 Kontext [dev] (instruction editing!), FLUX.1 [dev], schnell (4 steps)
+    {
+      id: 'runware',
+      supportsImg2Img: true,
+      supportsInstructionEdit: true,
+      isConfigured: () => hasRealKey(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY),
+      generate: async (r) => {
+        const key = String(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY || '').trim();
+        const customModel = (process.env.RUNWARE_IMAGE_MODEL || '').trim();
+        const round64 = (n: number) => Math.max(512, Math.min(1536, Math.round(n / 64) * 64));
+        const width = round64(r.width);
+        const height = round64(r.height);
+        const refDataUri = r.refBase64 ? `data:${r.refMimeType || 'image/jpeg'};base64,${r.refBase64}` : '';
+
+        type RunwareAttempt = { model: string; steps: number; cfg: number; mode: 'kontext' | 'seed' | 'txt2img' };
+        const attempts: RunwareAttempt[] = [];
+        if (refDataUri) {
+          if (customModel) attempts.push({ model: customModel, steps: 26, cfg: 3.0, mode: 'kontext' });
+          attempts.push(
+            { model: 'runware:106@1', steps: 28, cfg: 2.5, mode: 'kontext' }, // FLUX.1 Kontext [dev]
+            { model: 'runware:400@1', steps: 26, cfg: 3.5, mode: 'kontext' }  // FLUX.2 [dev] multi-ref
+          );
+          if (r.editMode !== 'name-replace') {
+            attempts.push({ model: 'runware:101@1', steps: 25, cfg: 3.5, mode: 'seed' }); // FLUX.1 [dev] img2img
+          }
+        } else {
+          if (customModel) {
+            const isSchnell = customModel === 'runware:100@1';
+            attempts.push({ model: customModel, steps: isSchnell ? 4 : 26, cfg: isSchnell ? 1.0 : 3.5, mode: 'txt2img' });
+          }
+          attempts.push(
+            { model: 'runware:400@1', steps: 26, cfg: 3.5, mode: 'txt2img' }, // FLUX.2 [dev]
+            { model: 'runware:400@2', steps: 8, cfg: 3.0, mode: 'txt2img' },  // FLUX.2 [klein] 9B
+            { model: 'runware:101@1', steps: 25, cfg: 3.5, mode: 'txt2img' }, // FLUX.1 [dev]
+            { model: 'runware:100@1', steps: 4, cfg: 1.0, mode: 'txt2img' }   // FLUX.1 [schnell] (strictly 4 steps!)
+          );
+        }
+
+        let lastStatus = 502;
+        let lastMsg = 'EMPTY_IMAGE';
+        const seen = new Set<string>();
+        for (const a of attempts) {
+          const sig = `${a.model}:${a.mode}`;
+          if (seen.has(sig)) continue;
+          seen.add(sig);
+
+          const task: Record<string, unknown> = {
+            taskType: 'imageInference',
+            taskUUID: crypto.randomUUID(),
+            positivePrompt: a.mode === 'kontext' && r.editPrompt ? r.editPrompt : r.prompt,
+            model: a.model,
+            width,
+            height,
+            steps: a.steps,
+            CFGScale: a.cfg,
+            numberResults: 1,
+            outputType: 'base64Data',
+            outputFormat: 'WEBP',
+          };
+          if (a.mode !== 'kontext' && r.negativePrompt && a.model !== 'runware:100@1') {
+            task.negativePrompt = r.negativePrompt;
+          }
+          if (a.mode === 'kontext' && refDataUri) {
+            task.inputs = { referenceImages: [refDataUri] };
+          } else if (a.mode === 'seed' && refDataUri) {
+            task.seedImage = refDataUri;
+            task.strength = 0.78;
+          }
+
+          const res = await fetchWithTimeout('https://api.runware.ai/v1', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify([task]),
+          }, 38000);
+          if (!res.ok) {
+            lastStatus = res.status;
+            lastMsg = `HTTP_${res.status}`;
+            if (res.status === 401 || res.status === 402 || res.status === 403 || res.status === 429) {
+              const e = new Error(lastMsg) as Error & { status?: number };
+              e.status = res.status;
+              throw e;
+            }
+            console.warn(`[BC AI Image Studio] Runware model "${a.model}" (${a.mode}) HTTP ${res.status}, trying fallback...`);
+            continue;
+          }
+          const d = (await res.json()) as {
+            data?: Array<{ imageBase64Data?: string; imageURL?: string }>;
+            errors?: Array<{ code?: string; message?: string }>;
+          };
+          const item = d?.data?.[0];
+          const img = await normalizeReturnedImage(item?.imageBase64Data || item?.imageURL || '', 'image/webp');
+          if (img) return img;
+          const errMsg = String(d?.errors?.[0]?.message || d?.errors?.[0]?.code || 'EMPTY_IMAGE');
+          lastMsg = errMsg;
+          console.warn(`[BC AI Image Studio] Runware model "${a.model}" (${a.mode}) skipped: ${errMsg.slice(0, 80)}`);
+        }
+        const e = new Error(lastMsg) as Error & { status?: number };
+        e.status = lastStatus;
+        throw e;
+      },
+    },
+    // 3. Cloudflare Workers AI — FLUX.2 [dev] (multipart/form-data, supports multi-reference!), fallback to flux-1-schnell
+    {
+      id: 'cloudflare',
+      supportsImg2Img: true,
+      supportsInstructionEdit: true,
+      isConfigured: () =>
+        hasRealKey(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY) &&
+        Boolean((process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || '').trim()) &&
+        !/^MY_/i.test(process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || ''),
+      generate: async (r) => {
+        const acct = String(process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || '').trim();
+        const token = String(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY || '').trim();
+        const base = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(acct)}/ai/run`;
+
+        const readCfImage = async (res: globalThis.Response): Promise<string | null> => {
+          const ctype = (res.headers.get('content-type') || '').toLowerCase();
+          if (ctype.includes('image/')) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length < 500) return null;
+            return `data:${ctype.split(';')[0]};base64,${buf.toString('base64')}`;
+          }
+          const d = (await res.json()) as { result?: { image?: string } };
+          return normalizeReturnedImage(d?.result?.image || '', 'image/png');
+        };
+
+        // Primary: @cf/black-forest-labs/flux-2-dev (requires multipart/form-data — let fetch set boundary!)
+        const flux2Model = (process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-dev').trim();
+        const runFlux2Multipart = async (imgField: 'image_0' | 'image') => {
+          const form = new FormData();
+          form.append('prompt', r.refBase64 && r.editPrompt ? r.editPrompt : r.prompt);
+          form.append('width', String(r.width));
+          form.append('height', String(r.height));
+          form.append('steps', '25');
+          if (r.refBase64) {
+            const buf = Buffer.from(r.refBase64, 'base64');
+            form.append(imgField, new Blob([buf], { type: r.refMimeType || 'image/jpeg' }), 'reference.jpg');
+          }
+          return fetchWithTimeout(`${base}/${flux2Model}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: form,
+          }, 42000);
+        };
+
+        let lastStatus = 502;
+        if (flux2Model.includes('flux-2')) {
+          try {
+            let res = await runFlux2Multipart('image_0');
+            if (!res.ok && res.status === 400 && r.refBase64) {
+              res = await runFlux2Multipart('image');
+            }
+            if (res.ok) {
+              const img = await readCfImage(res);
+              if (img) return img;
+            } else {
+              lastStatus = res.status;
+              if (res.status === 401 || res.status === 429) {
+                const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
+                e.status = res.status;
+                throw e;
+              }
+              console.warn(`[BC AI Image Studio] Cloudflare "${flux2Model}" HTTP ${res.status}, falling back...`);
+            }
+          } catch (err: unknown) {
+            const e = err as { status?: number };
+            if (e?.status === 401 || e?.status === 429) throw err;
+            console.warn(`[BC AI Image Studio] Cloudflare "${flux2Model}" error, falling back...`);
+          }
+        }
+
+        // Optional explicit img2img override only (avoid 2022 SD 1.5 default quality collapse!)
+        if (r.refBase64 && (process.env.CLOUDFLARE_IMG2IMG_MODEL || '').trim() && r.editMode !== 'name-replace') {
+          const img2imgModel = String(process.env.CLOUDFLARE_IMG2IMG_MODEL).trim();
+          const res = await fetchWithTimeout(`${base}/${img2imgModel}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: r.prompt, image: Array.from(Buffer.from(r.refBase64, 'base64')), strength: 0.78, width: r.width, height: r.height }),
+          }, 35000);
+          if (res.ok) {
+            const img = await readCfImage(res);
+            if (img) return img;
+          }
+        }
+
+        // Fallback for text-to-image: flux-1-schnell (max 8 steps)
+        if (!r.refBase64) {
+          const schnellModel = '@cf/black-forest-labs/flux-1-schnell';
+          let res = await fetchWithTimeout(`${base}/${schnellModel}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: r.prompt, num_steps: 8 }),
+          }, 35000);
+          if (!res.ok && res.status === 400) {
+            res = await fetchWithTimeout(`${base}/${schnellModel}`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prompt: r.prompt, num_steps: 4 }),
+            }, 35000);
+          }
+          if (res.ok) {
+            const img = await readCfImage(res);
+            if (img) return img;
+          } else {
+            lastStatus = res.status;
+          }
+        }
+
+        const e = new Error(`HTTP_${lastStatus}`) as Error & { status?: number };
+        e.status = lastStatus;
+        throw e;
+      },
+    },
+    // 4. Stability AI (sharp commercial lighting & composition, supports negative_prompt & img2img)
     {
       id: 'stability',
       supportsImg2Img: true,
+      supportsInstructionEdit: false,
       isConfigured: () => hasRealKey(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY),
       generate: async (r) => {
         const key = String(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY || '').trim();
         const form = new FormData();
         form.append('prompt', r.prompt);
+        if (r.negativePrompt) form.append('negative_prompt', r.negativePrompt.slice(0, 600));
         form.append('output_format', 'webp');
         if (r.refBase64) {
           const buf = Buffer.from(r.refBase64, 'base64');
@@ -1951,7 +2370,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
           method: 'POST',
           headers: { Authorization: `Bearer ${key}`, Accept: 'image/*' },
           body: form,
-        }, 35000);
+        }, 38000);
         if (!res.ok) {
           const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
           e.status = res.status;
@@ -1963,10 +2382,11 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         return `data:${ctype};base64,${buf.toString('base64')}`;
       },
     },
-    // 3. Zhipu AI (CogView-4 first, graceful fallback to cogview-3-flash)
+    // 5. Zhipu AI (CogView-4 first, graceful fallback to cogview-3-flash)
     {
       id: 'zhipu',
       supportsImg2Img: false,
+      supportsInstructionEdit: false,
       isConfigured: () => hasRealKey(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY),
       generate: async (r) => {
         const key = String(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY || '').trim();
@@ -1985,7 +2405,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
             method: 'POST',
             headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ model, prompt: r.prompt, size: sizeMap[r.aspectRatio] || '1024x1024', quality: 'hd' }),
-          }, 35000);
+          }, 38000);
           if (!res.ok) {
             lastStatus = res.status;
             continue;
@@ -1999,99 +2419,121 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         throw e;
       },
     },
-    // 4. Runware AI (higher steps & CFG for sharp commercial output)
+    // 6. Hugging Face Inference Providers Router (100% free, NO credit card — FLUX.1-dev -> FLUX.1-schnell)
     {
-      id: 'runware',
-      supportsImg2Img: true,
-      isConfigured: () => hasRealKey(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY),
+      id: 'huggingface',
+      supportsImg2Img: false,
+      supportsInstructionEdit: false,
+      isConfigured: () => hasRealKey(process.env.HF_API_KEY || process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY),
       generate: async (r) => {
-        const key = String(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY || '').trim();
-        const model = (process.env.RUNWARE_IMAGE_MODEL || 'runware:100@1').trim();
-        const round64 = (n: number) => Math.max(512, Math.min(1536, Math.round(n / 64) * 64));
-        const task: Record<string, unknown> = {
-          taskType: 'imageInference',
-          taskUUID: crypto.randomUUID(),
-          positivePrompt: r.prompt,
-          model,
-          width: round64(r.width),
-          height: round64(r.height),
-          steps: 26,
-          CFGScale: 4.5,
-          numberResults: 1,
-          outputType: 'base64Data',
-          outputFormat: 'WEBP',
-        };
-        if (r.refBase64) {
-          task.seedImage = `data:${r.refMimeType || 'image/jpeg'};base64,${r.refBase64}`;
-          task.strength = 0.78;
-        }
-        const res = await fetchWithTimeout('https://api.runware.ai/v1', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify([task]),
-        }, 35000);
-        if (!res.ok) {
-          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
-          e.status = res.status;
-          throw e;
-        }
-        const d = (await res.json()) as { data?: Array<{ imageBase64Data?: string; imageURL?: string }> };
-        const item = d?.data?.[0];
-        const img = await normalizeReturnedImage(item?.imageBase64Data || item?.imageURL || '', 'image/webp');
-        if (!img) throw new Error('EMPTY_IMAGE');
-        return img;
-      },
-    },
-    // 5. Cloudflare Workers AI (flux-1-schnell at max 8 steps; SD img2img at higher strength)
-    {
-      id: 'cloudflare',
-      supportsImg2Img: true,
-      isConfigured: () =>
-        hasRealKey(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY) &&
-        Boolean((process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || '').trim()) &&
-        !/^MY_/i.test(process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || ''),
-      generate: async (r) => {
-        const acct = String(process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || '').trim();
-        const token = String(process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_API_KEY || '').trim();
-        const model = r.refBase64
-          ? (process.env.CLOUDFLARE_IMG2IMG_MODEL || '@cf/runwayml/stable-diffusion-v1-5-img2img').trim()
-          : (process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell').trim();
-        const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(acct)}/ai/run/${model}`;
-        const body: Record<string, unknown> = r.refBase64
-          ? { prompt: r.prompt, image: Array.from(Buffer.from(r.refBase64, 'base64')), strength: 0.78, width: r.width, height: r.height }
-          : { prompt: r.prompt, num_steps: 8 };
-        let res = await fetchWithTimeout(url, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }, 35000);
-        if (!res.ok && res.status === 400 && !r.refBase64) {
-          res = await fetchWithTimeout(url, {
+        const key = String(process.env.HF_API_KEY || process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || '').trim();
+        const customModel = (process.env.HF_IMAGE_MODEL || '').trim();
+        const models = Array.from(
+          new Set(
+            [customModel, 'black-forest-labs/FLUX.1-dev', 'black-forest-labs/FLUX.1-schnell'].filter(Boolean)
+          )
+        );
+        let lastStatus = 502;
+        for (const model of models) {
+          const isSchnell = /schnell/i.test(model);
+          const res = await fetchWithTimeout(`https://router.huggingface.co/models/${model}`, {
             method: 'POST',
-            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt: r.prompt, num_steps: 4 }),
-          }, 35000);
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              inputs: r.prompt,
+              parameters: {
+                width: r.width,
+                height: r.height,
+                num_inference_steps: isSchnell ? 4 : 28,
+                guidance_scale: isSchnell ? 0 : 3.5,
+              },
+            }),
+          }, 42000);
+          if (!res.ok) {
+            lastStatus = res.status;
+            if (res.status === 401 || res.status === 429) {
+              const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
+              e.status = res.status;
+              throw e;
+            }
+            continue;
+          }
+          const ctype = (res.headers.get('content-type') || '').toLowerCase();
+          if (ctype.includes('image/')) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length > 1000) return `data:${ctype.split(';')[0]};base64,${buf.toString('base64')}`;
+          }
+          try {
+            const d = (await res.json()) as { image?: string; data?: Array<{ b64_json?: string; url?: string }> };
+            const img = await normalizeReturnedImage(d?.image || d?.data?.[0]?.b64_json || d?.data?.[0]?.url || '', 'image/png');
+            if (img) return img;
+          } catch {
+            // continue to fallback model
+          }
         }
-        if (!res.ok) {
-          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
-          e.status = res.status;
-          throw e;
-        }
-        const ctype = (res.headers.get('content-type') || '').toLowerCase();
-        if (ctype.includes('image/')) {
-          const buf = Buffer.from(await res.arrayBuffer());
-          return `data:${ctype.split(';')[0]};base64,${buf.toString('base64')}`;
-        }
-        const d = (await res.json()) as { result?: { image?: string } };
-        const img = await normalizeReturnedImage(d?.result?.image || '', 'image/png');
-        if (!img) throw new Error('EMPTY_IMAGE');
-        return img;
+        const e = new Error(`HTTP_${lastStatus}`) as Error & { status?: number };
+        e.status = lastStatus;
+        throw e;
       },
     },
-    // 6. MagicHour API
+    // 7. Together AI (free starter credits, FLUX.1-dev -> FLUX.1-schnell-Free -> FLUX.1-schnell)
+    {
+      id: 'together',
+      supportsImg2Img: false,
+      supportsInstructionEdit: false,
+      isConfigured: () => hasRealKey(process.env.TOGETHER_API_KEY),
+      generate: async (r) => {
+        const key = String(process.env.TOGETHER_API_KEY || '').trim();
+        const customModel = (process.env.TOGETHER_IMAGE_MODEL || '').trim();
+        const models = Array.from(
+          new Set(
+            [
+              customModel,
+              'black-forest-labs/FLUX.1-dev',
+              'black-forest-labs/FLUX.1-schnell-Free',
+              'black-forest-labs/FLUX.1-schnell',
+            ].filter(Boolean)
+          )
+        );
+        let lastStatus = 502;
+        for (const model of models) {
+          const isSchnell = /schnell/i.test(model);
+          const res = await fetchWithTimeout('https://api.together.xyz/v1/images/generations', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model,
+              prompt: r.prompt,
+              width: r.width,
+              height: r.height,
+              steps: isSchnell ? 4 : 26,
+              n: 1,
+              response_format: 'b64_json',
+            }),
+          }, 40000);
+          if (!res.ok) {
+            lastStatus = res.status;
+            if (res.status === 401 || res.status === 429) {
+              const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
+              e.status = res.status;
+              throw e;
+            }
+            continue;
+          }
+          const d = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
+          const img = await normalizeReturnedImage(d?.data?.[0]?.b64_json || d?.data?.[0]?.url || '', 'image/png');
+          if (img) return img;
+        }
+        const e = new Error(`HTTP_${lastStatus}`) as Error & { status?: number };
+        e.status = lastStatus;
+        throw e;
+      },
+    },
+    // 8. MagicHour API
     {
       id: 'magichour',
       supportsImg2Img: true,
+      supportsInstructionEdit: false,
       isConfigured: () => hasRealKey(process.env.MAGICHOUR_API_KEY || process.env.MAGIC_HOUR_API_KEY || process.env.MAGIC_HOUR_KEY),
       generate: async (r) => {
         const key = String(process.env.MAGICHOUR_API_KEY || process.env.MAGIC_HOUR_API_KEY || process.env.MAGIC_HOUR_KEY || '').trim();
@@ -2130,10 +2572,11 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         throw new Error('JOB_TIMEOUT');
       },
     },
-    // 7. Pollinations AI
+    // 9. Pollinations AI
     {
       id: 'pollinations',
       supportsImg2Img: false,
+      supportsInstructionEdit: false,
       isConfigured: () =>
         hasRealKey(process.env.POLLINATIONS_API_KEY || process.env.POLLINATIONS_KEY || process.env.POLLINATIONS_TOKEN) ||
         process.env.POLLINATIONS_ENABLED === 'true',
@@ -2167,10 +2610,11 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         throw e;
       },
     },
-    // 8. AI Horde (async community/keyed Stable Diffusion cluster — last resort)
+    // 10. AI Horde (async community/keyed Stable Diffusion cluster — last resort)
     {
       id: 'ai-horde',
       supportsImg2Img: true,
+      supportsInstructionEdit: false,
       isConfigured: () => hasRealKey(process.env.AI_HORDE_API_KEY || process.env.HORDE_API_KEY || process.env.AIHORDE_API_KEY),
       generate: async (r) => {
         const key = String(process.env.AI_HORDE_API_KEY || process.env.HORDE_API_KEY || process.env.AIHORDE_API_KEY || '').trim();
@@ -2222,7 +2666,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     },
   ];
 
-  // 9. Unlimited Dynamic Custom Image Slots: CUSTOM_IMAGE_* & CUSTOM_IMAGE_1_*, CUSTOM_IMAGE_2_*, ...
+  // 11. Unlimited Dynamic Custom Image Slots: CUSTOM_IMAGE_* & CUSTOM_IMAGE_1_*, CUSTOM_IMAGE_2_*, ...
   const addCustomImg = (id: string, keyVal?: string, urlVal?: string, modelVal?: string) => {
     const endpoint = isSafeCustomAiUrl(urlVal);
     const model = (modelVal || '').trim();
@@ -2230,6 +2674,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
     adapters.push({
       id,
       supportsImg2Img: true,
+      supportsInstructionEdit: false,
       isConfigured: () => true,
       generate: async (r) => {
         const payload: Record<string, unknown> = {
@@ -2331,48 +2776,109 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
   }
 
   const hasOpenAiImg = registry.some((p) => p.id === 'openai-images');
-  const wantsBengaliTextFree = hasBengaliScript(rawPrompt) && !hasOpenAiImg;
-  const wantsStyleWordTransform = hasRef && isNameOrWordRedesign(rawPrompt);
+  const useBengaliPoster = hasBundledBengaliFonts() && shouldUseBengaliPosterEngine(rawPrompt);
+  const attachRefAsLogo = useBengaliPoster && hasRef && shouldAttachRefAsLogo(rawPrompt);
+  const effectiveHasRefForBg = hasRef && !attachRefAsLogo;
+  const wantsBengaliTextFree = useBengaliPoster || (hasBengaliScript(rawPrompt) && !hasOpenAiImg);
+  const wantsStyleWordTransform = effectiveHasRefForBg && !useBengaliPoster && isNameOrWordRedesign(rawPrompt);
 
-  // Extract visual style DNA when user wants a new name/word styled like the reference image
-  const styleDna = wantsStyleWordTransform ? await extractReferenceStyleDna(refRaw, refMimeType) : '';
-  const useText2ImgStyleTransform = wantsStyleWordTransform && Boolean(styleDna);
+  // Stage 1: For Bengali posters/banners ONLY, run the Ultra-Pro Creative Director & Copywriter
+  let posterPlan: BengaliPosterPlan | null = null;
+  if (useBengaliPoster) {
+    posterPlan = await planBengaliPoster(rawPrompt, aspectRatio);
+    console.warn(`[BC AI Poster Engine] Active (layout=${posterPlan.layout}, mood=${posterPlan.theme.mood}, font=${posterPlan.fontFamily}, logo=${attachRefAsLogo})`);
+  }
 
-  // Prioritize img2img only for genuine photo edits; for new names/words use best text-to-image with style DNA!
-  const ordered =
-    hasRef && !useText2ImgStyleTransform
-      ? [...registry.filter((p) => p.supportsImg2Img), ...registry.filter((p) => !p.supportsImg2Img)]
-      : registry;
+  // Stage 1B: Extract Style DNA (for non-Kontext fresh text-to-image) + Craft Studio Art-Direction Prompt
+  const styleDna = effectiveHasRefForBg && wantsStyleWordTransform ? await extractReferenceStyleDna(refRaw, refMimeType) : '';
+  const editPrompt = effectiveHasRefForBg
+    ? buildKontextEditPrompt(rawPrompt, styleDna, wantsBengaliTextFree)
+    : undefined;
+  const polishedPrompt = posterPlan
+    ? posterPlan.backgroundPrompt
+    : await enhanceImagePrompt(rawPrompt, effectiveHasRefForBg, {
+        styleDna: wantsStyleWordTransform ? styleDna : '',
+        stripBengaliText: wantsBengaliTextFree,
+      });
+  const negativePrompt = wantsBengaliTextFree
+    ? `${DEFAULT_IMAGE_NEGATIVE_PROMPT}, text, words, letters, typography, numbers, logo text, captions, bengali script, hindi script, devanagari`
+    : DEFAULT_IMAGE_NEGATIVE_PROMPT;
 
-  const polishedPrompt = await enhanceImagePrompt(rawPrompt, hasRef, {
-    styleDna,
-    stripBengaliText: wantsBengaliTextFree,
-  });
-  const reqPayload: ImageGenRequest = {
-    prompt: polishedPrompt,
-    aspectRatio,
-    width: dims.width,
-    height: dims.height,
-    ...(hasRef && !useText2ImgStyleTransform ? { refBase64: refRaw, refMimeType } : {}),
+  // Order adapters: instruction-edit (FLUX.1 Kontext / FLUX.2 multi-ref) FIRST when user attaches reference photo!
+  const ordered = effectiveHasRefForBg
+    ? [
+        ...registry.filter((p) => p.supportsInstructionEdit),
+        ...registry.filter((p) => !p.supportsInstructionEdit && (wantsStyleWordTransform ? !p.supportsImg2Img : p.supportsImg2Img)),
+        ...registry.filter((p) => !p.supportsInstructionEdit && (wantsStyleWordTransform ? p.supportsImg2Img : !p.supportsImg2Img)),
+      ]
+    : registry;
+
+  const buildPayloadForAdapter = (adapter: ImageProviderAdapter, promptOverride?: string): ImageGenRequest => {
+    const canPassRef = effectiveHasRefForBg && (!wantsStyleWordTransform ? adapter.supportsImg2Img : Boolean(adapter.supportsInstructionEdit));
+    return {
+      prompt: promptOverride || polishedPrompt,
+      editPrompt: promptOverride ? promptOverride : editPrompt,
+      negativePrompt,
+      aspectRatio,
+      width: dims.width,
+      height: dims.height,
+      editMode: wantsStyleWordTransform ? 'name-replace' : effectiveHasRefForBg ? 'edit' : 'generate',
+      ...(canPassRef ? { refBase64: refRaw, refMimeType } : {}),
+    };
   };
 
+  // Stage 2 + Stage 3: Generate → Vision Quality Critic → Auto-Retry ONCE on next engine if score < 7
   let sawQuota = false;
+  let bestCandidate: { imageDataUrl: string; score: number; usedRef: boolean; usedStyleTransform: boolean } | null = null;
+  let retryPromptOverride: string | undefined;
+  let attemptedSuccesses = 0;
+
   for (const adapter of ordered) {
     if (isImgOnCooldown(adapter.id)) {
       sawQuota = true;
       continue;
     }
     try {
-      const imageDataUrl = await adapter.generate(reqPayload);
-      res.json({
-        ok: true,
-        imageDataUrl,
-        aspectRatio,
-        usedReference: hasRef && (adapter.supportsImg2Img || useText2ImgStyleTransform),
-        usedStyleTransform: useText2ImgStyleTransform,
-        cleanBackgroundNote: wantsBengaliTextFree,
-      });
-      return;
+      const payload = buildPayloadForAdapter(adapter, retryPromptOverride);
+      const imageDataUrl = await adapter.generate(payload);
+      attemptedSuccesses += 1;
+      const usedRefNow = Boolean(payload.refBase64);
+      const usedStyleNow = hasRef && wantsStyleWordTransform && !usedRefNow && Boolean(styleDna);
+
+      // Run Stage 3 Vision Quality Critic (only when we have another chance or want score comparison)
+      const hasMoreEngines = attemptedSuccesses < 2 && ordered.slice(ordered.indexOf(adapter) + 1).some((p) => !isImgOnCooldown(p.id));
+      const critic: ImageCriticResult | null = hasMoreEngines || bestCandidate
+        ? await critiqueGeneratedImage(imageDataUrl, rawPrompt, {
+            stripBengaliText: wantsBengaliTextFree,
+            refBase64: effectiveHasRefForBg ? refRaw : undefined,
+            refMimeType,
+          })
+        : null;
+      const score: number = critic?.score ?? 8;
+      if (critic) {
+        console.warn(`[BC AI Image Studio] Quality check #${attemptedSuccesses} (${adapter.id}): ${score}/10${critic.issue ? ` — ${critic.issue}` : ''}`);
+      }
+
+      if (!bestCandidate || score > bestCandidate.score) {
+        bestCandidate = {
+          imageDataUrl,
+          score,
+          usedRef: usedRefNow || usedStyleNow,
+          usedStyleTransform: usedStyleNow,
+        };
+      }
+
+      // Pass immediately if quality >= 7, critic unavailable, or we already did 1 auto-retry!
+      if (score >= 7 || !critic || attemptedSuccesses >= 2 || !hasMoreEngines) {
+        break;
+      }
+
+      // Prepare upgraded prompt for single automatic cross-engine retry
+      retryPromptOverride =
+        critic.improvedPrompt && critic.improvedPrompt.length >= 24
+          ? critic.improvedPrompt
+          : `${polishedPrompt}${critic.issue ? `. Fix this defect strictly: ${critic.issue}` : ''}`;
+      continue;
     } catch (err: unknown) {
       const e = err as { status?: number; message?: string };
       const status = e?.status;
@@ -2389,6 +2895,35 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
       }
       continue;
     }
+  }
+
+  if (bestCandidate) {
+    let finalImageDataUrl = bestCandidate.imageDataUrl;
+    let compositedBengali = false;
+    if (useBengaliPoster && posterPlan) {
+      try {
+        finalImageDataUrl = await composeBengaliPoster({
+          backgroundImageDataUrl: bestCandidate.imageDataUrl,
+          width: dims.width,
+          height: dims.height,
+          plan: posterPlan,
+          ...(attachRefAsLogo ? { logoBase64: refRaw, logoMimeType: refMimeType } : {}),
+        });
+        compositedBengali = true;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[BC AI Poster Engine] Composite fallback (${msg.slice(0, 80)})`);
+      }
+    }
+    res.json({
+      ok: true,
+      imageDataUrl: finalImageDataUrl,
+      aspectRatio,
+      usedReference: bestCandidate.usedRef || (compositedBengali && attachRefAsLogo),
+      usedStyleTransform: bestCandidate.usedStyleTransform,
+      cleanBackgroundNote: compositedBengali ? false : wantsBengaliTextFree,
+    });
+    return;
   }
 
   res.status(sawQuota ? 429 : 503).json({
