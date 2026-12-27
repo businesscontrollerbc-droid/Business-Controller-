@@ -649,9 +649,9 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 .bc-ai-att-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bc-ai-att-x{border:0;background:#ef4444;color:#fff;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
 .bc-ai-mode-bar{display:flex;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap}
-.bc-ai-mpill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ai-bd2);background:var(--ai-subtle);color:var(--ai-tx2);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+.bc-ai-mpill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ai-bd2);background:var(--ai-subtle);color:var(--ai-tx2);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none}
 .bc-ai-mpill.on{background:#0b63f6;border-color:#0b63f6;color:#fff}
-.bc-ai-ar-sel{height:28px;border-radius:999px;border:1px solid var(--ai-bd2);background:var(--ai-bg);color:var(--ai-tx);font-size:11.5px;font-weight:700;padding:0 10px}
+.bc-ai-mode-bar select.bc-ai-ar-sel{width:auto!important;min-width:68px;max-width:96px;flex:0 0 auto!important;display:inline-block!important;height:28px;margin:0;border-radius:999px;border:1px solid var(--ai-bd2);background:var(--ai-bg);color:var(--ai-tx);font-size:11.5px;font-weight:700;padding:0 8px}
 .bc-ai-plus-menu{position:absolute;bottom:62px;right:48px;min-width:228px;background:var(--ai-bg);border:1px solid var(--ai-bd2);border-radius:16px;padding:7px;box-shadow:0 14px 36px rgba(2,6,23,.24);z-index:20;display:flex;flex-direction:column;gap:3px}
 [data-t=dark] .bc-ai-plus-menu{background:#0c1830;box-shadow:0 18px 44px rgba(0,0,0,.6)}
 .bc-ai-pm-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ai-tx);padding:9px 11px;border-radius:11px;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
@@ -663,8 +663,8 @@ html,body{overflow-x:hidden}.rw b,.rw small,.md{overflow-wrap:anywhere}pre{overf
 .bc-ai-clip{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--ai-mu);display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
 .bc-ai-clip:hover{background:var(--ai-surf);color:var(--ai-accent)}
 .bc-ai-clip svg{width:20px;height:20px;display:block}
-.bc-ai-foot textarea.bc-ai-inp{width:auto;flex:1;min-width:0;min-height:36px;max-height:110px;resize:none;margin:0;padding:8px 2px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ai-tx);font:inherit;font-size:14.2px;line-height:1.4}
-.bc-ai-inp::placeholder{color:var(--ai-mu)}
+.bc-ai-foot textarea.bc-ai-inp{width:auto;flex:1;min-width:0;height:38px;min-height:38px;max-height:132px;resize:none;margin:0;padding:8px 4px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ai-tx);font:inherit;font-size:14px;line-height:22px;overflow-y:auto;box-sizing:border-box}
+.bc-ai-inp::placeholder{color:var(--ai-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bc-ai-inp:focus{outline:none;box-shadow:none}
 .bc-ai-plus,.bc-ai-send{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(135deg,#0047c7 0%,#0b63f6 100%);color:#ffffff;display:grid;place-items:center;padding:0;cursor:pointer;flex:none;box-shadow:0 4px 12px rgba(11,99,246,.32);transition:transform .14s,opacity .14s}
 .bc-ai-plus:active,.bc-ai-send:active{transform:scale(.94)}
@@ -6520,7 +6520,7 @@ async function bcAiCallImageGen(prompt,refAtt,ratio){
       const res=await fetch(ep,{method:'POST',mode:isCross?'cors':'same-origin',credentials:isCross?'omit':'same-origin',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl?ctrl.signal:undefined});
       const data=await res.json().catch(()=>null);
       if(res.ok&&data&&data.ok&&data.imageDataUrl){
-        return{ok:true,imageDataUrl:String(data.imageDataUrl),aspectRatio:data.aspectRatio||ratio||'1:1'};
+        return{ok:true,imageDataUrl:String(data.imageDataUrl),aspectRatio:data.aspectRatio||ratio||'1:1',cleanBackgroundNote:!!data.cleanBackgroundNote,usedStyleTransform:!!data.usedStyleTransform};
       }
       lastReason=(data&&data.code)?String(data.code):'unavailable';
     }catch{lastReason='network'}
@@ -6622,7 +6622,7 @@ function bcAiRenderShell(){
         <input type="file" id="bc-ai-file-doc" accept=".txt,.csv,.md,.json,.pdf,.doc,.docx,image/*" multiple hidden>
         <div class="bc-ai-foot">
           <button type="button" class="bc-ai-clip" id="bc-ai-clip" aria-label="${bn?'ফাইল যুক্ত করুন':'Attach file'}">${clipSvg}</button>
-          <textarea class="bc-ai-inp" id="bc-ai-inp" rows="1" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${_bcAiMode==='image'?(bn?'কিরকম ইমেজ চান লিখুন…':'Describe the image to create…'):(bn?'আপনার বার্তা লিখুন…':'Type your message...')}"></textarea>
+          <textarea class="bc-ai-inp" id="bc-ai-inp" rows="1" enterkeyhint="enter" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="${_bcAiMode==='image'?(bn?'কিরকম ইমেজ চান লিখুন…':'Describe your image…'):(bn?'আপনার বার্তা লিখুন…':'Type your message…')}"></textarea>
           <button type="button" class="bc-ai-plus" id="bc-ai-plus" aria-label="${bn?'অপশন ও আপলোড':'Add image or file'}">${plusSvg}</button>
           <button type="button" class="bc-ai-send" id="bc-ai-send" aria-label="${bn?'পাঠান':'Send'}">${sendSvg}</button>
         </div>
@@ -6673,7 +6673,12 @@ async function bcAiSend(overrideText){
     if(gr.ok){
       const imgId='gen_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
       window.__bcAiSessionImgs.set(imgId,gr.imageDataUrl);
-      aMsg={role:'a',mode:'online',imgId,genImg:gr.imageDataUrl,text:bn?(refImg?'আপনার রেফারেন্স ছবি ও বর্ণনা অনুযায়ী ইমেজ তৈরি করা হয়েছে।':'আপনার বর্ণনা অনুযায়ী ইমেজ তৈরি করা হয়েছে।'):(refImg?'Here is the generated image based on your reference and prompt.':'Here is your generated image.'),stats:[],quote:'',acts:[],t:bcAiTime()};
+      const imgTxt=gr.cleanBackgroundNote
+        ?(bn?'আপনার জন্য একটি পরিষ্কার ও টেক্সট-ফ্রি প্রফেশনাল পোস্টার ব্যাকগ্রাউন্ড তৈরি করা হয়েছে। অটো-জেনারেটেড ছবিতে বাংলা যুক্তাক্ষর ভেঙে যেতে পারে বলে টেক্সট বসানো হয়নি — চাইলে এখন যেকোনো এডিটরে আপনার বাংলা লেখা ও লোগো পরিষ্কারভাবে বসাতে পারবেন।':'I created a clean, text-free commercial design background so Bengali script does not get garbled. You can place your exact Bengali headline and logo neatly on top.')
+        :gr.usedStyleTransform
+          ?(bn?'আপনার রেফারেন্স ছবির স্টাইল অনুসরণ করে নতুন ডিজাইন তৈরি করা হয়েছে।':'Here is your new design crafted in the style of your reference image.')
+          :(bn?(refImg?'আপনার রেফারেন্স ছবি ও বর্ণনা অনুযায়ী ইমেজ তৈরি করা হয়েছে।':'আপনার বর্ণনা অনুযায়ী ইমেজ তৈরি করা হয়েছে।'):(refImg?'Here is the generated image based on your reference and prompt.':'Here is your generated image.'));
+      aMsg={role:'a',mode:'online',imgId,genImg:gr.imageDataUrl,text:imgTxt,stats:[],quote:'',acts:[],t:bcAiTime()};
     }else{
       const gErr=gr.reason==='NOT_CONFIGURED'
         ?(bn?'ইমেজ স্টুডিওটি এখনো সার্ভারে চালু করা হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।':'BC AI Image Studio is not activated on the server yet.')
@@ -6728,7 +6733,7 @@ function bcAiMountEvents(){
     if(area)area.innerHTML=bcAiRenderAttTray(bcAiIsBn(''));
     const arSel=document.getElementById('bc-ai-ar');
     if(arSel)arSel.onchange=()=>{_bcAiRatio=arSel.value||'1:1'};
-    if(inp)inp.placeholder=_bcAiMode==='image'?(bcAiIsBn('')?'কিরকম ইমেজ চান লিখুন…':'Describe the image to create…'):(bcAiIsBn('')?'আপনার বার্তা লিখুন…':'Type your message...');
+    if(inp)inp.placeholder=_bcAiMode==='image'?(bcAiIsBn('')?'কিরকম ইমেজ চান লিখুন…':'Describe your image…'):(bcAiIsBn('')?'আপনার বার্তা লিখুন…':'Type your message…');
   };
   const handleFiles=async fileList=>{
     const files=Array.from(fileList||[]).slice(0,4-_bcAiPendingAtts.length);
@@ -6751,9 +6756,21 @@ function bcAiMountEvents(){
   if(clipBtn)clipBtn.onclick=()=>{if(docIn)docIn.click()};
   if(sendBtn)sendBtn.onclick=()=>bcAiSend();
   if(inp){
+    const isTouchDevice=()=>Boolean(
+      (typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)||
+      (typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)||
+      (typeof window!=='undefined'&&'ontouchstart' in window)
+    );
     inp.onfocus=()=>{try{bcAiWarmupServer()}catch{};_bcAiPlusOpen=false;if(plusMenu)plusMenu.style.display='none'};
-    inp.oninput=()=>{try{bcAiWarmupServer()}catch{}inp.style.height='36px';inp.style.height=Math.min(110,inp.scrollHeight)+'px'};
-    inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();bcAiSend()}};
+    inp.oninput=()=>{try{bcAiWarmupServer()}catch{}inp.style.height='38px';inp.style.height=Math.min(132,Math.max(38,inp.scrollHeight))+'px'};
+    inp.onkeydown=e=>{
+      // On mobile/touch keyboards (Desh Keyboard, Gboard, etc.), Return/Enter MUST insert a real newline!
+      if(e.key==='Enter'){
+        if(e.ctrlKey||e.metaKey){e.preventDefault();bcAiSend();return}
+        if(isTouchDevice())return;
+        if(!e.shiftKey){e.preventDefault();bcAiSend()}
+      }
+    };
   }
   const tb=document.getElementById('bc-ai-theme');
   if(tb)tb.onclick=()=>{

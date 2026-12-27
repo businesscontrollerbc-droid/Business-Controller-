@@ -1761,15 +1761,72 @@ const normalizeReturnedImage = async (val: string, defaultMime = 'image/png'): P
   return null;
 };
 
-async function enhanceImagePrompt(rawPrompt: string, hasRef: boolean): Promise<string> {
+const hasBengaliScript = (s: string): boolean => /[\u0980-\u09FF]/.test(s);
+const isNameOrWordRedesign = (s: string): boolean =>
+  /(?:["'“”‘’][^"'“”‘’]{2,32}["'“”‘’]|\b(?:name|word|text|letter|spell|title|write|replace|change)\b|নাম|লেখা|অক্ষর)/i.test(s);
+
+async function extractReferenceStyleDna(refBase64: string, refMimeType: string): Promise<string> {
+  if (!refBase64) return '';
+  const sys = 'Inspect this reference image and describe ONLY its visual art style, material, textures, lighting, color palette, background surface, and photography mood in one concise English phrase (max 45 words). Do NOT mention any specific letters, words, or names visible in the image.';
+  const imgAtt: ChatAttachment[] = [{ name: 'ref.jpg', mimeType: refMimeType || 'image/jpeg', base64: refBase64, isImage: true }];
+  try {
+    if (getGeminiClient() && !isOnCooldown('gemini-3.5-flash-lite')) {
+      const r = await Promise.race([
+        callGemini('gemini-3.5-flash-lite', sys, [], 'Describe the visual style DNA of this image.', imgAtt),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6500)),
+      ]);
+      const d = r.text.trim().replace(/^["'`]+|["'`]+$/g, '');
+      if (d.length >= 12) return d.slice(0, 320);
+    }
+  } catch {
+    // fall through
+  }
+  try {
+    if (hasRealKey(process.env.OPENAI_API_KEY) && !isOnCooldown('openai')) {
+      const r = await Promise.race([
+        callOpenAiCompatible('openai', 'https://api.openai.com/v1/chat/completions', String(process.env.OPENAI_API_KEY), (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(), sys, [], 'Describe the visual style DNA.', undefined, imgAtt),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6500)),
+      ]);
+      const d = r.text.trim().replace(/^["'`]+|["'`]+$/g, '');
+      if (d.length >= 12) return d.slice(0, 320);
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+async function enhanceImagePrompt(
+  rawPrompt: string,
+  hasRef: boolean,
+  opts?: { styleDna?: string; stripBengaliText?: boolean }
+): Promise<string> {
   const clean = rawPrompt.trim();
   if (!clean) return clean;
-  // Skip prompt polishing if prompt is already detailed ASCII English
-  const hasNonAscii = /[^\x00-\x7F]/.test(clean);
-  if (!hasNonAscii && clean.length >= 60) return clean;
-  const sys = hasRef
-    ? 'Translate/refine the user image-editing instruction into one crisp, vivid, faithful English image generation prompt (under 90 words). Output ONLY the prompt text, no quotes or commentary.'
-    : 'Translate/expand the user image request into one crisp, high-craft, photorealistic or stylistically faithful English image prompt (under 90 words). Output ONLY the prompt text, no quotes or commentary.';
+  const styleDna = (opts?.styleDna || '').trim();
+  const stripBn = Boolean(opts?.stripBengaliText);
+
+  const sysParts = [
+    'You are an elite commercial art director crafting ONE studio-grade English image generation prompt (65–115 words).',
+    'Output ONLY the final prompt text — no quotes, no commentary, no labels.',
+    'If the user asks for a "poster", "banner", or "promo", design a bold, high-craft studio commercial advertisement scene with hero subject lighting, luxury gradient backdrop, crisp modern graphic composition, and depth of field — NEVER turn it into a framed painting hanging in a living room.',
+  ];
+  if (stripBn) {
+    sysParts.push(
+      'CRITICAL: The prompt contains Bengali text that standard image generators scramble into gibberish. Describe the EXACT intended visual theme, colors, badges, icons, layout zones, and professional graphic composition, BUT explicitly keep the image 100% TEXT-FREE (write: "clean minimalist graphic background with open space for typography, no text, no letters, no watermark, no signage").'
+    );
+  } else if (styleDna) {
+    sysParts.push(
+      `STYLE REFERENCE DNA (match this exact visual material, lighting, mood, and finish): ${styleDna}.`,
+      'Compose the user’s requested new name/word/subject freshly as the clear central hero sculpture/typography in that exact style. Spell quoted English names accurately in bold, clean, unobstructed lettering.'
+    );
+  } else if (hasRef) {
+    sysParts.push('Refine the image-editing instruction faithfully while enhancing lighting, sharpness, and professional composition.');
+  } else {
+    sysParts.push('Elevate vague/short prompts into vivid, photorealistic, high-aesthetic commercial quality with crisp lighting, material texture, and clean focal hierarchy.');
+  }
+  const sys = sysParts.join(' ');
+  const userInput = styleDna ? `Create a fresh design for: ${clean}\nMatch style: ${styleDna}` : clean;
 
   const ai = getGeminiClient();
   if (ai && !isOnCooldown('gemini-3.5-flash-lite')) {
@@ -1778,13 +1835,13 @@ async function enhanceImagePrompt(rawPrompt: string, hasRef: boolean): Promise<s
         ai.interactions.create({
           model: 'gemini-3.5-flash-lite',
           system_instruction: sys,
-          input: clean,
+          input: userInput,
           store: false,
         }),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 4500)),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 5500)),
       ]);
       const polished = (out.output_text || '').trim().replace(/^["'`]+|["'`]+$/g, '');
-      if (polished.length >= 8) return polished.slice(0, 700);
+      if (polished.length >= 16) return polished.slice(0, 850);
     } catch {
       // fall through to other configured engines
     }
@@ -1817,14 +1874,21 @@ async function enhanceImagePrompt(rawPrompt: string, hasRef: boolean): Promise<s
     if (isOnCooldown(slot.id)) continue;
     try {
       const out = await Promise.race([
-        callOpenAiCompatible('custom', slot.endpoint, slot.apiKey, slot.model, sys, [], clean),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 4500)),
+        callOpenAiCompatible('custom', slot.endpoint, slot.apiKey, slot.model, sys, [], userInput),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 5500)),
       ]);
       const polished = out.text.trim().replace(/^["'`]+|["'`]+$/g, '');
-      if (polished.length >= 8) return polished.slice(0, 700);
+      if (polished.length >= 16) return polished.slice(0, 850);
     } catch {
       continue;
     }
+  }
+  if (stripBn) {
+    return 'Sleek modern fintech mobile app promotional banner background, clean white and deep navy blue theme with emerald green accents, minimalist smartphone payment notification icon illustration on the right, smooth rounded glassmorphic card layout, generous open negative space for typography, crisp studio lighting, ultra-sharp commercial graphic design, strictly no text, no letters, no numbers, no watermark';
+  }
+  if (styleDna) return `${clean}, rendered as a stunning 3D centerpiece in the style of: ${styleDna}, sharp luxury studio photography`;
+  if (/poster|banner|promo/i.test(clean) && clean.length < 48) {
+    return `High-impact modern commercial studio advertisement featuring sleek flagship smartphone and tech accessories on a sculptural dark royal-blue podium, dramatic cyan and gold rim lighting, subtle glossy reflections, ultra-sharp macro photography, luxury minimal graphic design backdrop, clean composition, no text, no watermark`;
   }
   return clean;
 }
@@ -1838,7 +1902,147 @@ interface ImageProviderAdapter {
 
 const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
   const adapters: ImageProviderAdapter[] = [
-    // 1. Cloudflare Workers AI
+    // 1. OpenAI Images (highest typography & instruction fidelity when configured)
+    {
+      id: 'openai-images',
+      supportsImg2Img: false,
+      isConfigured: () => hasRealKey(process.env.OPENAI_API_KEY) && process.env.DISABLE_OPENAI_IMAGES !== 'true',
+      generate: async (r) => {
+        const key = String(process.env.OPENAI_API_KEY || '').trim();
+        const model = (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1').trim();
+        const size = r.aspectRatio === '9:16' || r.aspectRatio === '3:4' ? '1024x1536' : r.aspectRatio === '16:9' || r.aspectRatio === '4:3' ? '1536x1024' : '1024x1024';
+        const res = await fetchWithTimeout('https://api.openai.com/v1/images/generations', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, prompt: r.prompt, size, n: 1 }),
+        }, 38000);
+        if (!res.ok) {
+          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
+          e.status = res.status;
+          throw e;
+        }
+        const d = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
+        const img = await normalizeReturnedImage(d?.data?.[0]?.b64_json || d?.data?.[0]?.url || '', 'image/png');
+        if (!img) throw new Error('EMPTY_IMAGE');
+        return img;
+      },
+    },
+    // 2. Stability AI (sharp commercial lighting & composition, strong img2img)
+    {
+      id: 'stability',
+      supportsImg2Img: true,
+      isConfigured: () => hasRealKey(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY),
+      generate: async (r) => {
+        const key = String(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY || '').trim();
+        const form = new FormData();
+        form.append('prompt', r.prompt);
+        form.append('output_format', 'webp');
+        if (r.refBase64) {
+          const buf = Buffer.from(r.refBase64, 'base64');
+          const mime = r.refMimeType || 'image/jpeg';
+          form.append('image', new Blob([buf], { type: mime }), 'reference.jpg');
+          form.append('mode', 'image-to-image');
+          form.append('strength', '0.78');
+        } else {
+          form.append('aspect_ratio', r.aspectRatio);
+        }
+        const endpoint = (process.env.STABILITY_IMAGE_ENDPOINT || 'https://api.stability.ai/v2beta/stable-image/generate/core').trim();
+        const res = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}`, Accept: 'image/*' },
+          body: form,
+        }, 35000);
+        if (!res.ok) {
+          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
+          e.status = res.status;
+          throw e;
+        }
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (!buf.length) throw new Error('EMPTY_IMAGE');
+        const ctype = (res.headers.get('content-type') || 'image/webp').split(';')[0];
+        return `data:${ctype};base64,${buf.toString('base64')}`;
+      },
+    },
+    // 3. Zhipu AI (CogView-4 first, graceful fallback to cogview-3-flash)
+    {
+      id: 'zhipu',
+      supportsImg2Img: false,
+      isConfigured: () => hasRealKey(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY),
+      generate: async (r) => {
+        const key = String(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY || '').trim();
+        const primaryModel = (process.env.ZHIPU_IMAGE_MODEL || 'cogview-4').trim();
+        const models = primaryModel === 'cogview-3-flash' ? [primaryModel] : [primaryModel, 'cogview-3-flash'];
+        const sizeMap: Record<ImageGenRequest['aspectRatio'], string> = {
+          '1:1': '1024x1024',
+          '9:16': '768x1344',
+          '16:9': '1344x768',
+          '3:4': '864x1152',
+          '4:3': '1152x864',
+        };
+        let lastStatus = 502;
+        for (const model of models) {
+          const res = await fetchWithTimeout('https://open.bigmodel.cn/api/paas/v4/images/generations', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model, prompt: r.prompt, size: sizeMap[r.aspectRatio] || '1024x1024', quality: 'hd' }),
+          }, 35000);
+          if (!res.ok) {
+            lastStatus = res.status;
+            continue;
+          }
+          const d = (await res.json()) as { data?: Array<{ url?: string; b64_json?: string }> };
+          const img = await normalizeReturnedImage(d?.data?.[0]?.b64_json || d?.data?.[0]?.url || '', 'image/png');
+          if (img) return img;
+        }
+        const e = new Error(`HTTP_${lastStatus}`) as Error & { status?: number };
+        e.status = lastStatus;
+        throw e;
+      },
+    },
+    // 4. Runware AI (higher steps & CFG for sharp commercial output)
+    {
+      id: 'runware',
+      supportsImg2Img: true,
+      isConfigured: () => hasRealKey(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY),
+      generate: async (r) => {
+        const key = String(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY || '').trim();
+        const model = (process.env.RUNWARE_IMAGE_MODEL || 'runware:100@1').trim();
+        const round64 = (n: number) => Math.max(512, Math.min(1536, Math.round(n / 64) * 64));
+        const task: Record<string, unknown> = {
+          taskType: 'imageInference',
+          taskUUID: crypto.randomUUID(),
+          positivePrompt: r.prompt,
+          model,
+          width: round64(r.width),
+          height: round64(r.height),
+          steps: 26,
+          CFGScale: 4.5,
+          numberResults: 1,
+          outputType: 'base64Data',
+          outputFormat: 'WEBP',
+        };
+        if (r.refBase64) {
+          task.seedImage = `data:${r.refMimeType || 'image/jpeg'};base64,${r.refBase64}`;
+          task.strength = 0.78;
+        }
+        const res = await fetchWithTimeout('https://api.runware.ai/v1', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify([task]),
+        }, 35000);
+        if (!res.ok) {
+          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
+          e.status = res.status;
+          throw e;
+        }
+        const d = (await res.json()) as { data?: Array<{ imageBase64Data?: string; imageURL?: string }> };
+        const item = d?.data?.[0];
+        const img = await normalizeReturnedImage(item?.imageBase64Data || item?.imageURL || '', 'image/webp');
+        if (!img) throw new Error('EMPTY_IMAGE');
+        return img;
+      },
+    },
+    // 5. Cloudflare Workers AI (flux-1-schnell at max 8 steps; SD img2img at higher strength)
     {
       id: 'cloudflare',
       supportsImg2Img: true,
@@ -1853,17 +2057,14 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
           ? (process.env.CLOUDFLARE_IMG2IMG_MODEL || '@cf/runwayml/stable-diffusion-v1-5-img2img').trim()
           : (process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell').trim();
         const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(acct)}/ai/run/${model}`;
-        const body: Record<string, unknown> = { prompt: r.prompt, width: r.width, height: r.height };
-        if (r.refBase64) {
-          body.image = Array.from(Buffer.from(r.refBase64, 'base64'));
-          body.strength = 0.65;
-        }
+        const body: Record<string, unknown> = r.refBase64
+          ? { prompt: r.prompt, image: Array.from(Buffer.from(r.refBase64, 'base64')), strength: 0.78, width: r.width, height: r.height }
+          : { prompt: r.prompt, num_steps: 8 };
         let res = await fetchWithTimeout(url, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         }, 35000);
-        // Some Cloudflare models (e.g. flux-1-schnell) reject explicit width/height with HTTP 400 — retry cleanly
         if (!res.ok && res.status === 400 && !r.refBase64) {
           res = await fetchWithTimeout(url, {
             method: 'POST',
@@ -1887,115 +2088,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         return img;
       },
     },
-    // 2. Runware AI
-    {
-      id: 'runware',
-      supportsImg2Img: true,
-      isConfigured: () => hasRealKey(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY),
-      generate: async (r) => {
-        const key = String(process.env.RUNWARE_API_KEY || process.env.RUNWARE_KEY || '').trim();
-        const model = (process.env.RUNWARE_IMAGE_MODEL || 'runware:100@1').trim();
-        const round64 = (n: number) => Math.max(512, Math.min(1536, Math.round(n / 64) * 64));
-        const task: Record<string, unknown> = {
-          taskType: 'imageInference',
-          taskUUID: crypto.randomUUID(),
-          positivePrompt: r.prompt,
-          model,
-          width: round64(r.width),
-          height: round64(r.height),
-          numberResults: 1,
-          outputType: 'base64Data',
-          outputFormat: 'WEBP',
-        };
-        if (r.refBase64) {
-          task.seedImage = `data:${r.refMimeType || 'image/jpeg'};base64,${r.refBase64}`;
-          task.strength = 0.72;
-        }
-        const res = await fetchWithTimeout('https://api.runware.ai/v1', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify([task]),
-        }, 35000);
-        if (!res.ok) {
-          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
-          e.status = res.status;
-          throw e;
-        }
-        const d = (await res.json()) as { data?: Array<{ imageBase64Data?: string; imageURL?: string }> };
-        const item = d?.data?.[0];
-        const img = await normalizeReturnedImage(item?.imageBase64Data || item?.imageURL || '', 'image/webp');
-        if (!img) throw new Error('EMPTY_IMAGE');
-        return img;
-      },
-    },
-    // 3. Stability AI
-    {
-      id: 'stability',
-      supportsImg2Img: true,
-      isConfigured: () => hasRealKey(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY),
-      generate: async (r) => {
-        const key = String(process.env.STABILITY_API_KEY || process.env.STABILITY_KEY || '').trim();
-        const form = new FormData();
-        form.append('prompt', r.prompt);
-        form.append('output_format', 'webp');
-        if (r.refBase64) {
-          const buf = Buffer.from(r.refBase64, 'base64');
-          const mime = r.refMimeType || 'image/jpeg';
-          form.append('image', new Blob([buf], { type: mime }), 'reference.jpg');
-          form.append('mode', 'image-to-image');
-          form.append('strength', '0.68');
-        } else {
-          form.append('aspect_ratio', r.aspectRatio);
-        }
-        const endpoint = (process.env.STABILITY_IMAGE_ENDPOINT || 'https://api.stability.ai/v2beta/stable-image/generate/core').trim();
-        const res = await fetchWithTimeout(endpoint, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key}`, Accept: 'image/*' },
-          body: form,
-        }, 35000);
-        if (!res.ok) {
-          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
-          e.status = res.status;
-          throw e;
-        }
-        const buf = Buffer.from(await res.arrayBuffer());
-        if (!buf.length) throw new Error('EMPTY_IMAGE');
-        const ctype = (res.headers.get('content-type') || 'image/webp').split(';')[0];
-        return `data:${ctype};base64,${buf.toString('base64')}`;
-      },
-    },
-    // 4. Zhipu AI (CogView)
-    {
-      id: 'zhipu',
-      supportsImg2Img: false,
-      isConfigured: () => hasRealKey(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY),
-      generate: async (r) => {
-        const key = String(process.env.ZHIPU_API_KEY || process.env.ZHIPU_KEY || process.env.GLM_API_KEY || '').trim();
-        const model = (process.env.ZHIPU_IMAGE_MODEL || 'cogview-3-flash').trim();
-        const sizeMap: Record<ImageGenRequest['aspectRatio'], string> = {
-          '1:1': '1024x1024',
-          '9:16': '768x1344',
-          '16:9': '1344x768',
-          '3:4': '864x1152',
-          '4:3': '1152x864',
-        };
-        const res = await fetchWithTimeout('https://open.bigmodel.cn/api/paas/v4/images/generations', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, prompt: r.prompt, size: sizeMap[r.aspectRatio] || '1024x1024' }),
-        }, 35000);
-        if (!res.ok) {
-          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
-          e.status = res.status;
-          throw e;
-        }
-        const d = (await res.json()) as { data?: Array<{ url?: string; b64_json?: string }> };
-        const img = await normalizeReturnedImage(d?.data?.[0]?.b64_json || d?.data?.[0]?.url || '', 'image/png');
-        if (!img) throw new Error('EMPTY_IMAGE');
-        return img;
-      },
-    },
-    // 5. MagicHour API
+    // 6. MagicHour API
     {
       id: 'magichour',
       supportsImg2Img: true,
@@ -2037,7 +2130,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         throw new Error('JOB_TIMEOUT');
       },
     },
-    // 6. Pollinations AI
+    // 7. Pollinations AI
     {
       id: 'pollinations',
       supportsImg2Img: false,
@@ -2048,7 +2141,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         const key = (process.env.POLLINATIONS_API_KEY || process.env.POLLINATIONS_KEY || process.env.POLLINATIONS_TOKEN || '').trim();
         const model = (process.env.POLLINATIONS_IMAGE_MODEL || 'flux').trim();
         const seed = Math.floor(Math.random() * 999999);
-        const query = `width=${r.width}&height=${r.height}&model=${encodeURIComponent(model)}&seed=${seed}&nologo=true`;
+        const query = `width=${r.width}&height=${r.height}&model=${encodeURIComponent(model)}&seed=${seed}&nologo=true&enhance=true`;
         const candidates = hasRealKey(key)
           ? [
               `https://gen.pollinations.ai/image/${encodeURIComponent(r.prompt)}?${query}`,
@@ -2074,7 +2167,7 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
         throw e;
       },
     },
-    // 7. AI Horde (async community/keyed Stable Diffusion cluster)
+    // 8. AI Horde (async community/keyed Stable Diffusion cluster — last resort)
     {
       id: 'ai-horde',
       supportsImg2Img: true,
@@ -2087,9 +2180,9 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
           params: {
             width: round64(r.width),
             height: round64(r.height),
-            steps: 22,
+            steps: 26,
             n: 1,
-            ...(r.refBase64 ? { denoising_strength: 0.65 } : {}),
+            ...(r.refBase64 ? { denoising_strength: 0.78 } : {}),
           },
           nsfw: false,
           censor_nsfw: true,
@@ -2125,31 +2218,6 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
           }
         }
         throw new Error('JOB_TIMEOUT');
-      },
-    },
-    // 8. OpenAI-compatible Images (auto-active if OPENAI_API_KEY present)
-    {
-      id: 'openai-images',
-      supportsImg2Img: false,
-      isConfigured: () => hasRealKey(process.env.OPENAI_API_KEY) && process.env.DISABLE_OPENAI_IMAGES !== 'true',
-      generate: async (r) => {
-        const key = String(process.env.OPENAI_API_KEY || '').trim();
-        const model = (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1').trim();
-        const size = r.aspectRatio === '9:16' || r.aspectRatio === '3:4' ? '1024x1536' : r.aspectRatio === '16:9' || r.aspectRatio === '4:3' ? '1536x1024' : '1024x1024';
-        const res = await fetchWithTimeout('https://api.openai.com/v1/images/generations', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, prompt: r.prompt, size, n: 1 }),
-        }, 38000);
-        if (!res.ok) {
-          const e = new Error(`HTTP_${res.status}`) as Error & { status?: number };
-          e.status = res.status;
-          throw e;
-        }
-        const d = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
-        const img = await normalizeReturnedImage(d?.data?.[0]?.b64_json || d?.data?.[0]?.url || '', 'image/png');
-        if (!img) throw new Error('EMPTY_IMAGE');
-        return img;
       },
     },
   ];
@@ -2262,18 +2330,30 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
     return;
   }
 
-  // Prioritize img2img-capable providers first when a reference image is provided
-  const ordered = hasRef
-    ? [...registry.filter((p) => p.supportsImg2Img), ...registry.filter((p) => !p.supportsImg2Img)]
-    : registry;
+  const hasOpenAiImg = registry.some((p) => p.id === 'openai-images');
+  const wantsBengaliTextFree = hasBengaliScript(rawPrompt) && !hasOpenAiImg;
+  const wantsStyleWordTransform = hasRef && isNameOrWordRedesign(rawPrompt);
 
-  const polishedPrompt = await enhanceImagePrompt(rawPrompt, hasRef);
+  // Extract visual style DNA when user wants a new name/word styled like the reference image
+  const styleDna = wantsStyleWordTransform ? await extractReferenceStyleDna(refRaw, refMimeType) : '';
+  const useText2ImgStyleTransform = wantsStyleWordTransform && Boolean(styleDna);
+
+  // Prioritize img2img only for genuine photo edits; for new names/words use best text-to-image with style DNA!
+  const ordered =
+    hasRef && !useText2ImgStyleTransform
+      ? [...registry.filter((p) => p.supportsImg2Img), ...registry.filter((p) => !p.supportsImg2Img)]
+      : registry;
+
+  const polishedPrompt = await enhanceImagePrompt(rawPrompt, hasRef, {
+    styleDna,
+    stripBengaliText: wantsBengaliTextFree,
+  });
   const reqPayload: ImageGenRequest = {
     prompt: polishedPrompt,
     aspectRatio,
     width: dims.width,
     height: dims.height,
-    ...(hasRef ? { refBase64: refRaw, refMimeType } : {}),
+    ...(hasRef && !useText2ImgStyleTransform ? { refBase64: refRaw, refMimeType } : {}),
   };
 
   let sawQuota = false;
@@ -2284,7 +2364,14 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
     }
     try {
       const imageDataUrl = await adapter.generate(reqPayload);
-      res.json({ ok: true, imageDataUrl, aspectRatio, usedReference: hasRef && adapter.supportsImg2Img });
+      res.json({
+        ok: true,
+        imageDataUrl,
+        aspectRatio,
+        usedReference: hasRef && (adapter.supportsImg2Img || useText2ImgStyleTransform),
+        usedStyleTransform: useText2ImgStyleTransform,
+        cleanBackgroundNote: wantsBengaliTextFree,
+      });
       return;
     } catch (err: unknown) {
       const e = err as { status?: number; message?: string };
