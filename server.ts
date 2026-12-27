@@ -1823,7 +1823,15 @@ const parseDataUrlParts = (dataUrl: string): { mimeType: string; base64: string 
   return { mimeType: m[1].toLowerCase(), base64: m[2].replace(/\s+/g, '') };
 };
 
-const buildKontextEditPrompt = (rawPrompt: string, styleDna: string, stripBn: boolean): string => {
+const buildKontextEditPrompt = (
+  rawPrompt: string,
+  styleDna: string,
+  stripBn: boolean,
+  opts?: { isProductPoster?: boolean }
+): string => {
+  if (opts?.isProductPoster) {
+    return 'Stage the EXACT hero product/subject from the reference image prominently on the RIGHT 42% of a luxury dark commercial studio advertisement scene, standing on a sleek matching dark sculpted podium with dramatic studio rim lighting and natural contact shadows. Preserve the product’s exact shape, colors, and original packaging brand label 100% intact and razor-sharp. Keep the LEFT 55% deep, dark, smooth, uncluttered studio background space with strictly zero extra floating text, zero random letters, and zero watermarks.';
+  }
   if (stripBn) {
     return 'Keep the exact visual aesthetic, clean colors, and studio polish from the reference image, while transforming the composition into a crisp, ultra-modern commercial promotional graphic background with smooth negative space for typography. Strictly remove and exclude all text, letters, numbers, and watermarks.';
   }
@@ -1933,36 +1941,35 @@ async function enhanceImagePrompt(
   return clean;
 }
 
-async function planBengaliPoster(rawPrompt: string, aspectRatio: ImageGenRequest['aspectRatio']): Promise<BengaliPosterPlan> {
-  const userInput = `Target aspect ratio: ${aspectRatio}\nUser request:\n${rawPrompt.trim()}\n\nReturn ONLY the valid JSON object.`;
+async function planBengaliPoster(
+  rawPrompt: string,
+  aspectRatio: ImageGenRequest['aspectRatio'],
+  refOpts?: { refBase64?: string; refMimeType?: string }
+): Promise<BengaliPosterPlan> {
+  const hasProdRef = Boolean(refOpts?.refBase64);
+  const imgAtt: ChatAttachment[] | undefined = refOpts?.refBase64
+    ? [{ name: 'product.jpg', mimeType: refOpts.refMimeType || 'image/jpeg', base64: refOpts.refBase64, isImage: true }]
+    : undefined;
+  const userInput = hasProdRef
+    ? `Target aspect ratio: ${aspectRatio}\nAttached image: This is the user's REAL product/subject photo. Inspect EVERY label, brand name, spec, and color in the image first, write authentic Bengali commercial ad copy specifically for THIS exact product, and make sure backgroundPrompt preserves this exact product on the right 42%.\nUser request:\n${rawPrompt.trim()}\n\nReturn ONLY the valid JSON object.`
+    : `Target aspect ratio: ${aspectRatio}\nUser request:\n${rawPrompt.trim()}\n\nReturn ONLY the valid JSON object.`;
+
   const ai = getGeminiClient();
   if (ai && !isOnCooldown('gemini-3.5-flash-lite')) {
     try {
-      const out = await Promise.race([
-        ai.interactions.create({
-          model: 'gemini-3.5-flash-lite',
-          system_instruction: BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT,
-          input: userInput,
-          store: false,
-        }),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6500)),
+      const r = await Promise.race([
+        callGemini('gemini-3.5-flash-lite', BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT, [], userInput, imgAtt),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 7500)),
       ]);
-      const parsed = parseAiPosterPlanJson(out.output_text || '', rawPrompt);
+      const parsed = parseAiPosterPlanJson(r.text || '', rawPrompt, hasProdRef);
       if (parsed) return parsed;
     } catch {
       // fall through to other engines
     }
   }
 
+  // Prefer vision-capable OpenAI first when product photo is attached
   const helperSlots: Array<{ id: string; endpoint: string; apiKey: string; model: string }> = [];
-  if (hasRealKey(process.env.GROQ_API_KEY)) {
-    helperSlots.push({
-      id: 'groq',
-      endpoint: 'https://api.groq.com/openai/v1/chat/completions',
-      apiKey: String(process.env.GROQ_API_KEY).trim(),
-      model: (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim(),
-    });
-  }
   if (hasRealKey(process.env.OPENAI_API_KEY)) {
     helperSlots.push({
       id: 'openai',
@@ -1971,25 +1978,35 @@ async function planBengaliPoster(rawPrompt: string, aspectRatio: ImageGenRequest
       model: (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
     });
   }
-  for (const s of discoverKnownAutoProviders()) helperSlots.push(s);
-  for (const s of discoverCustomChatProviders()) {
-    const m = await resolveCustomModel(s.id, s.endpoint, s.apiKey, s.model);
-    if (m) helperSlots.push({ ...s, model: m });
+  if (!hasProdRef) {
+    if (hasRealKey(process.env.GROQ_API_KEY)) {
+      helperSlots.push({
+        id: 'groq',
+        endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+        apiKey: String(process.env.GROQ_API_KEY).trim(),
+        model: (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim(),
+      });
+    }
+    for (const s of discoverKnownAutoProviders()) helperSlots.push(s);
+    for (const s of discoverCustomChatProviders()) {
+      const m = await resolveCustomModel(s.id, s.endpoint, s.apiKey, s.model);
+      if (m) helperSlots.push({ ...s, model: m });
+    }
   }
   for (const slot of helperSlots.slice(0, 3)) {
     if (isOnCooldown(slot.id)) continue;
     try {
       const out = await Promise.race([
-        callOpenAiCompatible('custom', slot.endpoint, slot.apiKey, slot.model, BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT, [], userInput),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6500)),
+        callOpenAiCompatible('custom', slot.endpoint, slot.apiKey, slot.model, BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT, [], userInput, undefined, slot.id === 'openai' ? imgAtt : undefined),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 7000)),
       ]);
-      const parsed = parseAiPosterPlanJson(out.text || '', rawPrompt);
+      const parsed = parseAiPosterPlanJson(out.text || '', rawPrompt, hasProdRef);
       if (parsed) return parsed;
     } catch {
       continue;
     }
   }
-  return buildFallbackPosterPlan(rawPrompt);
+  return buildFallbackPosterPlan(rawPrompt, hasProdRef);
 }
 
 interface ImageCriticResult {
@@ -2001,22 +2018,25 @@ interface ImageCriticResult {
 async function critiqueGeneratedImage(
   imageDataUrl: string,
   rawPrompt: string,
-  opts: { stripBengaliText: boolean; refBase64?: string; refMimeType?: string }
+  opts: { stripBengaliText: boolean; isProductPoster?: boolean; refBase64?: string; refMimeType?: string }
 ): Promise<ImageCriticResult | null> {
   const gen = parseDataUrlParts(imageDataUrl);
   if (!gen) return null;
 
   const target = extractQuotedTarget(rawPrompt);
+  const hasProdCheck = Boolean(opts.refBase64 && opts.isProductPoster);
   const sys = [
     'You are a strict commercial creative director inspecting an AI-generated image.',
     'Score the image from 1 to 10 on: (a) faithfully fulfilling the user prompt, (b) aesthetic studio polish & lighting, (c) clean composition, (d) zero gibberish/misspelled/wrong text.',
-    opts.stripBengaliText
+    hasProdCheck
+      ? 'CRITICAL PRODUCT CHECK: Image 2 is the user’s REAL product photo. Image 1 MUST visibly feature that EXACT same product prominently on the right side (its shape, color, and original label on the product packaging should remain intact). If Image 1 shows an EMPTY pedestal, replaced it with a generic object, or lost the product from Image 2 -> SCORE = 1 immediately! Keep the LEFT background clean and text-free, while allowing the genuine brand text ON the product itself.'
+      : opts.stripBengaliText
       ? 'IMPORTANT: This image was intentionally generated as a TEXT-FREE graphic background for Bengali typography later. Penalize severely (score <= 3) if ANY fake Hindi/Devanagari/gibberish letters or random text appear anywhere!'
       : '',
     target && !hasBengaliScript(target)
       ? `CRITICAL: The user explicitly requested the text/name "${target}". If the image shows a completely different single letter or omits "${target}", score <= 3!`
       : '',
-    /poster|banner|promo|\bad\b/i.test(rawPrompt)
+    !hasProdCheck && /poster|banner|promo|\bad\b/i.test(rawPrompt)
       ? 'If the user asked for a poster/banner/promo and the image instead shows a framed painting hanging inside a living room or empty interior wall, score <= 4!'
       : '',
     'Reply ONLY with strict JSON (no markdown, no backticks): {"score": number, "issue": "short phrase under 18 words", "improvedPrompt": "complete improved 80-115 word English prompt fixing the issue"}',
@@ -2028,7 +2048,7 @@ async function critiqueGeneratedImage(
     { name: 'generated.webp', mimeType: gen.mimeType, base64: gen.base64, isImage: true },
   ];
   const refNote = opts.refBase64
-    ? 'Image 1 is the GENERATED result. Image 2 is the user REFERENCE image.'
+    ? 'Image 1 is the GENERATED result. Image 2 is the user REFERENCE product image.'
     : 'Image 1 is the GENERATED result.';
   if (opts.refBase64) {
     attachments.push({
@@ -2200,11 +2220,19 @@ const buildImageProviderRegistry = (): ImageProviderAdapter[] => {
             task.strength = 0.78;
           }
 
-          const res = await fetchWithTimeout('https://api.runware.ai/v1', {
+          let res = await fetchWithTimeout('https://api.runware.ai/v1', {
             method: 'POST',
             headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
             body: JSON.stringify([task]),
           }, 38000);
+          if (!res.ok && res.status === 400 && a.mode === 'kontext' && refDataUri) {
+            const altTask = { ...task, taskUUID: crypto.randomUUID(), inputs: { referenceImages: [{ image: refDataUri }] } };
+            res = await fetchWithTimeout('https://api.runware.ai/v1', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify([altTask]),
+            }, 38000);
+          }
           if (!res.ok) {
             lastStatus = res.status;
             lastMsg = `HTTP_${res.status}`;
@@ -2779,29 +2807,36 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
   const useBengaliPoster = hasBundledBengaliFonts() && shouldUseBengaliPosterEngine(rawPrompt);
   const attachRefAsLogo = useBengaliPoster && hasRef && shouldAttachRefAsLogo(rawPrompt);
   const effectiveHasRefForBg = hasRef && !attachRefAsLogo;
+  const isProductPoster = effectiveHasRefForBg && (useBengaliPoster || /poster|banner|promo|\bad\b|পোস্টার|ব্যানার|প্রোমো|প্রমো/i.test(rawPrompt));
   const wantsBengaliTextFree = useBengaliPoster || (hasBengaliScript(rawPrompt) && !hasOpenAiImg);
   const wantsStyleWordTransform = effectiveHasRefForBg && !useBengaliPoster && isNameOrWordRedesign(rawPrompt);
 
-  // Stage 1: For Bengali posters/banners ONLY, run the Ultra-Pro Creative Director & Copywriter
+  // Stage 1: For Bengali posters/banners ONLY, run the Product-Aware Creative Director & Copywriter
   let posterPlan: BengaliPosterPlan | null = null;
   if (useBengaliPoster) {
-    posterPlan = await planBengaliPoster(rawPrompt, aspectRatio);
-    console.warn(`[BC AI Poster Engine] Active (layout=${posterPlan.layout}, mood=${posterPlan.theme.mood}, font=${posterPlan.fontFamily}, logo=${attachRefAsLogo})`);
+    posterPlan = await planBengaliPoster(
+      rawPrompt,
+      aspectRatio,
+      effectiveHasRefForBg ? { refBase64: refRaw, refMimeType } : undefined
+    );
+    console.warn(`[BC AI Poster Engine] Active (layout=${posterPlan.layout}, mood=${posterPlan.theme.mood}, font=${posterPlan.fontFamily}, prodRef=${effectiveHasRefForBg}, logo=${attachRefAsLogo})`);
   }
 
   // Stage 1B: Extract Style DNA (for non-Kontext fresh text-to-image) + Craft Studio Art-Direction Prompt
   const styleDna = effectiveHasRefForBg && wantsStyleWordTransform ? await extractReferenceStyleDna(refRaw, refMimeType) : '';
   const editPrompt = effectiveHasRefForBg
-    ? buildKontextEditPrompt(rawPrompt, styleDna, wantsBengaliTextFree)
+    ? posterPlan
+      ? posterPlan.backgroundPrompt
+      : buildKontextEditPrompt(rawPrompt, styleDna, wantsBengaliTextFree && !isProductPoster, { isProductPoster })
     : undefined;
   const polishedPrompt = posterPlan
     ? posterPlan.backgroundPrompt
     : await enhanceImagePrompt(rawPrompt, effectiveHasRefForBg, {
         styleDna: wantsStyleWordTransform ? styleDna : '',
-        stripBengaliText: wantsBengaliTextFree,
+        stripBengaliText: wantsBengaliTextFree && !isProductPoster,
       });
   const negativePrompt = wantsBengaliTextFree
-    ? `${DEFAULT_IMAGE_NEGATIVE_PROMPT}, text, words, letters, typography, numbers, logo text, captions, bengali script, hindi script, devanagari`
+    ? `${DEFAULT_IMAGE_NEGATIVE_PROMPT}, floating text, captions, overlay words, typography, bengali script, hindi script, devanagari`
     : DEFAULT_IMAGE_NEGATIVE_PROMPT;
 
   // Order adapters: instruction-edit (FLUX.1 Kontext / FLUX.2 multi-ref) FIRST when user attaches reference photo!
@@ -2845,11 +2880,12 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
       const usedRefNow = Boolean(payload.refBase64);
       const usedStyleNow = hasRef && wantsStyleWordTransform && !usedRefNow && Boolean(styleDna);
 
-      // Run Stage 3 Vision Quality Critic (only when we have another chance or want score comparison)
+      // Run Stage 3 Vision Quality Critic (also always verify product preservation when user attached a product photo!)
       const hasMoreEngines = attemptedSuccesses < 2 && ordered.slice(ordered.indexOf(adapter) + 1).some((p) => !isImgOnCooldown(p.id));
-      const critic: ImageCriticResult | null = hasMoreEngines || bestCandidate
+      const critic: ImageCriticResult | null = hasMoreEngines || bestCandidate || isProductPoster
         ? await critiqueGeneratedImage(imageDataUrl, rawPrompt, {
             stripBengaliText: wantsBengaliTextFree,
+            isProductPoster,
             refBase64: effectiveHasRefForBg ? refRaw : undefined,
             refMimeType,
           })
@@ -2902,12 +2938,14 @@ app.post('/api/bc-ai/generate-image', async (req: Request, res: Response) => {
     let compositedBengali = false;
     if (useBengaliPoster && posterPlan) {
       try {
+        const shouldUseProductFallbackCard = isProductPoster && bestCandidate.score <= 4;
         finalImageDataUrl = await composeBengaliPoster({
           backgroundImageDataUrl: bestCandidate.imageDataUrl,
           width: dims.width,
           height: dims.height,
           plan: posterPlan,
           ...(attachRefAsLogo ? { logoBase64: refRaw, logoMimeType: refMimeType } : {}),
+          ...(shouldUseProductFallbackCard ? { fallbackProductBase64: refRaw } : {}),
         });
         compositedBengali = true;
       } catch (err: unknown) {

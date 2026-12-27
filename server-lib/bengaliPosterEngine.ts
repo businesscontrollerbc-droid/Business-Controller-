@@ -191,42 +191,38 @@ const MOOD_PRESETS: Record<BengaliPosterTheme['mood'], BengaliPosterTheme> = {
   },
 };
 
-export const BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT = `You are a Principal Brand Creative Director & Bengali Copywriter working at a world-class design agency.
-Your task: convert ANY user request (even messy, unorganized Bengali, Banglish, or English) into ONE ultra-professional, agency-ready Bengali poster/banner design plan AND a 100% TEXT-FREE studio background art-direction prompt.
+export const BENGALI_POSTER_DIRECTOR_SYSTEM_PROMPT = `You are an elite Brand Creative Director & Senior Bengali Ad Copywriter at a top agency (like Ogilvy / Leo Burnett).
+Your task: convert ANY user request (even short or messy Bengali, Banglish, or English) + optional ATTACHED PRODUCT IMAGE into ONE ultra-sleek, commercial agency Bengali poster plan AND a studio-grade background prompt.
 
-STRICT RULES:
-1. If the user placed specific phrases in quotes (like "১ ক্লিকেই পাঠান", "কাস্টমার রিমাইন্ডার", "SMS ও WhatsApp"), PRESERVE those exact quoted phrases verbatim in the right slots (eyebrow / headline / subheadline / highlights / cta)! Do NOT drop or alter them.
-2. If the user wrote messy or unorganized Banglish/English/Bengali (e.g., "amar dokaner eid offer er jonno sundor banner 50% char"), transform it into punchy, grammatically PERFECT, high-converting commercial Bengali marketing copy!
-3. Keep copy crisp and balanced for a real poster:
-   - eyebrow: 2–4 words (short tag/pill above headline, e.g. "স্মার্ট টাকা আদায়")
-   - headline: 2–5 bold words (main hero message)
-   - subheadline: 2–5 punchy words (complementary highlight)
-   - bodyLine: optional 0–10 words supporting benefit (leave "" if user gave tight exact copy)
-   - highlights: 0–3 very short chip labels (2–4 words each, e.g. ["SMS ও WhatsApp"])
-   - cta: 0–4 words action label (or "" for clean minimal editorial/greeting posters)
-   - footerTag: subtle 2–5 word brand sign-off only if relevant (e.g. "Business Controller • Adyan"), otherwise ""
-4. Choose "layout" thoughtfully:
-   - "hero-left": best for app/fintech/product/offer/business posters (clean text left 55%, rich 3D visual right 45%)
-   - "glass-showcase": sleek modern SaaS/premium promo with frosted panel
-   - "editorial-bold": striking big headline banner with bold left accent bar
-   - "center-luxury": Eid, greetings, quotes, invitations, luxury announcements
-   - "diagonal-promo": urgent flash sales, discounts, bold campaigns
-5. Choose "fontFamily": "serif" for Eid/traditional/literature/luxury/wedding/greeting posters; "sans" for modern tech/fintech/business/ecommerce/ads.
-6. Choose "mood" & colors to match the brand and user prompt:
-   - If user requests white/light/clean/emerald corporate theme -> "emerald-clean" (overlayTint: "light")
-   - If fintech/payment/app/digital -> "dark-fintech" or "emerald-clean"
-   - If luxury/Eid/gold/premium -> "royal-gold"
-   - If flash sale/discount/hot offer -> "crimson-offer"
-   - If food/restaurant/festival/warm -> "sunrise-warm"
-   - If corporate/software/education -> "ocean-corporate"
-7. "logoPlacement": honor user instruction (e.g., top-left / top-right / top-center). Default "top-left".
-8. "backgroundPrompt" MUST be in English (75–120 words):
-   - Describe an agency-grade, photorealistic, high-aesthetic commercial visual matching the exact theme and mood!
-   - If layout is "hero-left", "editorial-bold", or "diagonal-promo", place the hero 3D visual/object/illustration strictly on the RIGHT 42% of the frame, keeping the LEFT 58% clean, smooth, uncluttered negative space for typography.
-   - If layout is "center-luxury", use symmetrical soft ambient lighting with dark vignette in the center.
-   - If mood is "emerald-clean" (light), keep the background clean bright white/soft-mint studio minimalism with crisp emerald glassmorphic accents.
-   - END "backgroundPrompt" with: "strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos".
-9. Output ONLY valid JSON (no markdown fences, no commentary) matching this exact shape:
+CRITICAL PRODUCT & COPY RULES:
+1. ATTACHED PRODUCT / SUBJECT INSPECTION:
+   - If an image is attached (and is a product, tool, item, food, device, bottle, box, etc., NOT just a tiny brand logo):
+     * INSPECT THE PHOTO CAREFULLY! Identify the exact brand name, model code, product type, temperature/size specs, and dominant brand color visible in the image (e.g., "RELIFE RL-402 183°C Solder Paste", "iPhone", "perfume", etc.).
+     * Write copy 100% SPECIFIC to THAT exact product and its real use-case!
+     * NEVER write meta-slop about making posters or generic marketing slogans!
+     * STRICTLY BANNED PHRASES: "স্মার্ট প্রমোশনে এগিয়ে থাকুন", "আপনার ব্যবসাকে দিন নতুন গতি", "ডিজিটাল ব্যানার ও প্রমোশনাল পোস্টার", "আকর্ষণীয় ডিজাইন", "সহজ ব্যবহার", "দ্রুত ডেলিভারি", "Brand Creative • Studio".
+2. PRESERVE USER QUOTED TEXT VERBATIM:
+   - If the user put exact phrases in quotes (e.g. "১ ক্লিকেই পাঠান"), keep them verbatim in the appropriate fields.
+3. KEEP COPY CONCISE, PUNCHY & LUXURIOUS (3–4 elements max, NEVER a cluttered essay!):
+   - eyebrow: 2–3 words brand/category tag (e.g. "অরিজিনাল RELIFE" or "স্মার্ট টাকা আদায়")
+   - headline: 2–4 bold impactful words (e.g. "নিখুঁত সোল্ডারিং পেস্ট" or "১ ক্লিকেই পাঠান")
+   - subheadline: 2–5 specific spec/benefit words (e.g. "RL-402 • ১৮৩° সে. হাই-প্রিসিশন")
+   - bodyLine: LEAVE EMPTY "" in most product/promo ads! Only write 4–9 words if the user specifically asked for explanatory details.
+   - highlights: MAX 2 ultra-short specific tags (2–3 words each, e.g. ["লিড-ফ্রি ফর্মুলা", "মসৃণ ফিনিশ"]), or [] if not needed.
+   - cta: crisp 2–3 word callout ("এখনই অর্ডার করুন" / "বিস্তারিত জানুন") or "" for minimalist/greeting posters.
+   - footerTag: LEAVE EMPTY "" unless the user explicitly mentioned a brand/company/shop name!
+4. CHOOSE LAYOUT & MOOD THAT MATCHES THE PRODUCT:
+   - For dark/vibrant/electronic/luxury/tool/gadget products: prefer DARK rich studio moods ("dark-fintech", "royal-gold", "crimson-offer", "ocean-corporate") and set primaryHex to match the product's deep obsidian studio shadow (e.g. "#051914" deep forest-emerald black for a green RELIFE product, "#091224" for blue tech, "#180a0f" for red)!
+   - Choose "emerald-clean" (light mode) ONLY when the user explicitly requests white/light background ("সাদা", "white", "clean light").
+   - "layout": use "hero-left" for 90% of product & commercial ads (leaves right 44% wide open for the hero product!), "center-luxury" for Eid/greetings/quotes/invitations, "editorial-bold" for clean corporate/service ads, "diagonal-promo" for urgent discounts. Never pick "glass-showcase" when staging a real 3D product photo.
+   - "fontFamily": "serif" for Eid/luxury/greetings/literature; "sans" for products/tech/business/ads.
+5. "logoPlacement": top-left / top-right / top-center (default "top-left").
+6. "backgroundPrompt" MUST be in English (80–125 words):
+   - IF A REFERENCE PRODUCT PHOTO IS ATTACHED (not just a logo):
+     * Command explicitly: "Feature the EXACT hero product from the reference image prominently on the RIGHT 42% of a luxury commercial studio advertisement scene, standing on a sleek dark matching sculpted pedestal with dramatic rim lighting, micro-reflections, and soft natural contact shadows. Preserve the product's exact shape, colors, and original packaging branding intact and razor-sharp. Keep the LEFT 55% deep, dark, smooth, uncluttered moody gradient studio space for clean typography, with ZERO extra floating text, ZERO random letters, ZERO signage, and ZERO watermarks."
+   - IF NO REFERENCE PRODUCT IS ATTACHED:
+     * Describe a photorealistic, high-aesthetic studio scene on the RIGHT 42% (for left-aligned layouts) or subtle symmetrical ambiance (for center-luxury), keeping the typography zone completely uncluttered, ending with: "strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos".
+7. Output ONLY valid JSON (no markdown fences):
 {
   "layout": "hero-left|glass-showcase|editorial-bold|center-luxury|diagonal-promo",
   "fontFamily": "sans|serif",
@@ -256,12 +252,12 @@ const extractQuotedPhrases = (raw: string): string[] => {
   return out;
 };
 
-export const buildFallbackPosterPlan = (rawPrompt: string): BengaliPosterPlan => {
+export const buildFallbackPosterPlan = (rawPrompt: string, hasProductRef = false): BengaliPosterPlan => {
   const quotes = extractQuotedPhrases(rawPrompt);
   const lower = rawPrompt.toLowerCase();
 
   let mood: BengaliPosterTheme['mood'] = 'dark-fintech';
-  if (/white|clean|light|navy|emerald|সাদা|পরিষ্কার/i.test(rawPrompt)) mood = 'emerald-clean';
+  if (/\b(?:white|light\s*theme)\b|সাদা\s*ব্যাকগ্রাউন্ড/i.test(rawPrompt)) mood = 'emerald-clean';
   else if (/eid|luxury|gold|premium|ঈদ|সোনালি|রয়েল|রাজকীয়/i.test(rawPrompt)) mood = 'royal-gold';
   else if (/sale|discount|off|offer|ছাড়|ছাড়|অফার|সেল/i.test(rawPrompt)) mood = 'crimson-offer';
   else if (/food|restaurant|cafe|খাবার|রেস্টুরেন্ট|বিরিয়ানি|পিঠা/i.test(rawPrompt)) mood = 'sunrise-warm';
@@ -278,17 +274,17 @@ export const buildFallbackPosterPlan = (rawPrompt: string): BengaliPosterPlan =>
 
   const theme = { ...MOOD_PRESETS[mood] };
 
-  let eyebrow = '';
-  let headline = 'বিশেষ প্রোমোশন';
-  let subheadline = '';
+  let eyebrow = hasProductRef ? 'প্রিমিয়াম কালেকশন' : '';
+  let headline = hasProductRef ? 'সেরা মানের নিশ্চয়তা' : 'বিশেষ প্রোমোশন';
+  let subheadline = hasProductRef ? 'অরিজিনাল প্রোডাক্ট • নির্ভরযোগ্য পারফরম্যান্স' : '';
   let highlights: string[] = [];
-  let cta = 'বিস্তারিত জানুন';
+  let cta = 'অর্ডার করুন';
 
   if (quotes.length >= 4) {
     eyebrow = quotes[0];
     headline = quotes[1];
     subheadline = quotes[2];
-    highlights = quotes.slice(3, 6);
+    highlights = quotes.slice(3, 5);
     cta = '';
   } else if (quotes.length === 3) {
     headline = quotes[0];
@@ -299,18 +295,22 @@ export const buildFallbackPosterPlan = (rawPrompt: string): BengaliPosterPlan =>
     subheadline = quotes[1];
   } else if (quotes.length === 1) {
     headline = quotes[0];
-    subheadline = 'আধুনিক ও নির্ভরযোগ্য সমাধান';
-  } else if (isBengaliScriptPresent(rawPrompt)) {
+    subheadline = hasProductRef ? 'অরিজিনাল ও প্রিমিয়াম মান' : 'আধুনিক ও নির্ভরযোগ্য সমাধান';
+  } else if (isBengaliScriptPresent(rawPrompt) && !hasProductRef) {
     const stripped = rawPrompt.replace(/\s+/g, ' ').trim();
-    headline = stripped.length <= 36 ? stripped : stripped.slice(0, 34).trim() + '…';
+    if (!/একটি\s*(?:প্রোমো|পোস্টার|ব্যানার)\s*(?:ছবি\s*)?বানিয়ে\s*দাও/i.test(stripped)) {
+      headline = stripped.length <= 36 ? stripped : stripped.slice(0, 34).trim() + '…';
+    }
   }
 
   const isLight = theme.overlayTint === 'light';
-  const backgroundPrompt = isLight
-    ? 'Ultra-clean minimalist studio fintech promotional banner background, bright crisp white left side negative space with subtle soft emerald and navy glassmorphic curved waves, sleek hovering 3D smartphone notification emblem and glowing geometric coin/message icons positioned strictly on the right 40 percent, soft diffused studio lighting, delicate depth shadows, modern agency commercial graphic design, strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos'
+  const backgroundPrompt = hasProductRef
+    ? 'Feature the EXACT hero product from the reference image prominently on the RIGHT 42% of a luxury dark commercial studio advertisement scene, standing on a sleek dark sculpted stone podium illuminated by dramatic emerald-teal rim lighting, subtle floating glass bokeh, and crisp contact shadows. Keep the exact product shape, color, and original label branding completely intact and sharp. Keep the LEFT 55% deep dark moody uncluttered studio space with strictly zero extra floating text, zero random letters, and zero watermarks.'
+    : isLight
+    ? 'Ultra-clean minimalist studio promotional banner background, bright crisp white left side negative space with subtle soft emerald and navy glassmorphic curved waves, sleek hovering 3D geometric product showcase objects strictly on the right 42 percent, soft diffused studio lighting, strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos'
     : layout === 'center-luxury'
-    ? 'Symmetrical luxury editorial banner background, rich dark velvet navy and warm subtle golden bokeh ambient lights softly framing the edges, delicate geometric ornamental linework near corners, deep smooth uncluttered gradient center for typography, cinematic studio lighting, ultra-sharp commercial elegance, strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos'
-    : 'Agency-grade modern commercial advertisement banner background, rich deep royal gradient sweeping across the left 58 percent as smooth uncluttered negative space for typography, sleek sculptural 3D tech hero objects and luminous glassmorphic elements arranged strictly on the right 42 percent with dramatic cyan and warm rim lighting, subtle floating reflections and shallow depth of field, high-craft studio photography aesthetic, strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos';
+    ? 'Symmetrical luxury editorial banner background, rich dark velvet navy and warm subtle golden bokeh ambient lights softly framing the edges, delicate geometric ornamental linework near corners, deep smooth uncluttered gradient center for typography, cinematic studio lighting, strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos'
+    : 'Agency-grade modern commercial advertisement banner background, rich deep dark gradient sweeping across the left 58 percent as smooth uncluttered negative space for typography, sleek sculptural 3D product stage with luminous metallic accents strictly on the right 42 percent under dramatic studio rim lighting and shallow depth of field, strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no signage, no watermark, no logos';
 
   return {
     layout,
@@ -330,7 +330,7 @@ export const buildFallbackPosterPlan = (rawPrompt: string): BengaliPosterPlan =>
   };
 };
 
-export const parseAiPosterPlanJson = (rawText: string, rawPrompt: string): BengaliPosterPlan | null => {
+export const parseAiPosterPlanJson = (rawText: string, rawPrompt: string, hasProductRef = false): BengaliPosterPlan | null => {
   const cleaned = String(rawText || '')
     .trim()
     .replace(/^```json\s*|^```\s*|```$/gi, '')
@@ -339,7 +339,7 @@ export const parseAiPosterPlanJson = (rawText: string, rawPrompt: string): Benga
   if (!match) return null;
   try {
     const o = JSON.parse(match[0]) as Record<string, unknown>;
-    const fallback = buildFallbackPosterPlan(rawPrompt);
+    const fallback = buildFallbackPosterPlan(rawPrompt, hasProductRef);
 
     const moodRaw = String(o.mood || fallback.theme.mood) as BengaliPosterTheme['mood'];
     const baseTheme = MOOD_PRESETS[moodRaw] ? { ...MOOD_PRESETS[moodRaw] } : { ...fallback.theme };
@@ -355,7 +355,7 @@ export const parseAiPosterPlanJson = (rawText: string, rawPrompt: string): Benga
     }
 
     const layoutRaw = String(o.layout || fallback.layout);
-    const layout: BengaliPosterPlan['layout'] =
+    let layout: BengaliPosterPlan['layout'] =
       layoutRaw === 'hero-left' ||
       layoutRaw === 'glass-showcase' ||
       layoutRaw === 'editorial-bold' ||
@@ -363,6 +363,9 @@ export const parseAiPosterPlanJson = (rawText: string, rawPrompt: string): Benga
       layoutRaw === 'diagonal-promo'
         ? layoutRaw
         : fallback.layout;
+    if (hasProductRef && layout === 'glass-showcase') {
+      layout = 'hero-left';
+    }
 
     const fontFamily: BengaliPosterPlan['fontFamily'] = o.fontFamily === 'serif' ? 'serif' : 'sans';
     const lpRaw = String(o.logoPlacement || fallback.logoPlacement);
@@ -372,11 +375,16 @@ export const parseAiPosterPlanJson = (rawText: string, rawPrompt: string): Benga
     const clampStr = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
     const headline = clampStr(o.headline, 68) || fallback.copy.headline;
     const rawHighlights = Array.isArray(o.highlights)
-      ? o.highlights.map((x) => clampStr(x, 34)).filter(Boolean).slice(0, 3)
+      ? o.highlights.map((x) => clampStr(x, 34)).filter(Boolean).slice(0, 2)
       : fallback.copy.highlights;
 
+    let footerTag = clampStr(o.footerTag, 48);
+    if (/brand creative|creative studio|studio design/i.test(footerTag) && !/studio|brand/i.test(rawPrompt)) {
+      footerTag = '';
+    }
+
     let bgPrompt = clampStr(o.backgroundPrompt, 950) || fallback.backgroundPrompt;
-    if (!/no text/i.test(bgPrompt)) {
+    if (!hasProductRef && !/no text/i.test(bgPrompt)) {
       bgPrompt += ', strictly no text, no letters, no words, no numbers, no Bengali or Hindi or Devanagari script, no watermark, no logos';
     }
 
@@ -391,7 +399,7 @@ export const parseAiPosterPlanJson = (rawText: string, rawPrompt: string): Benga
         bodyLine: clampStr(o.bodyLine, 96),
         highlights: rawHighlights,
         cta: clampStr(o.cta, 32),
-        footerTag: clampStr(o.footerTag, 48),
+        footerTag,
       },
       logoPlacement,
       backgroundPrompt: bgPrompt,
@@ -528,76 +536,66 @@ const buildBackdropDesignOverlaySvg = (
 ): Buffer => {
   const { theme, layout } = plan;
   const baseDark = theme.primaryHex;
-  const pad = Math.round(Math.min(W, H) * 0.045);
+  const pad = Math.round(Math.min(W, H) * 0.04);
 
   let scrim = '';
   if (layout === 'center-luxury') {
     scrim = isLight
-      ? `<radialGradient id="sc" cx="50%" cy="50%" r="72%">
-           <stop offset="0%" stop-color="#ffffff" stop-opacity="0.93"/>
-           <stop offset="55%" stop-color="#f8fafc" stop-opacity="0.72"/>
-           <stop offset="100%" stop-color="${theme.accentHex}" stop-opacity="0.18"/>
+      ? `<radialGradient id="sc" cx="50%" cy="50%" r="74%">
+           <stop offset="0%" stop-color="#ffffff" stop-opacity="0.86"/>
+           <stop offset="52%" stop-color="#f8fafc" stop-opacity="0.56"/>
+           <stop offset="100%" stop-color="${theme.accentHex}" stop-opacity="0.10"/>
          </radialGradient>`
-      : `<radialGradient id="sc" cx="50%" cy="50%" r="72%">
-           <stop offset="0%" stop-color="${baseDark}" stop-opacity="0.82"/>
-           <stop offset="58%" stop-color="${baseDark}" stop-opacity="0.62"/>
-           <stop offset="100%" stop-color="#020617" stop-opacity="0.88"/>
+      : `<radialGradient id="sc" cx="50%" cy="50%" r="74%">
+           <stop offset="0%" stop-color="${baseDark}" stop-opacity="0.72"/>
+           <stop offset="55%" stop-color="${baseDark}" stop-opacity="0.48"/>
+           <stop offset="100%" stop-color="#020617" stop-opacity="0.84"/>
          </radialGradient>`;
   } else if (layout === 'glass-showcase') {
-    scrim = `<linearGradient id="sc" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${isLight ? '#ffffff' : baseDark}" stop-opacity="${isLight ? '0.78' : '0.74'}"/>
-      <stop offset="100%" stop-color="${isLight ? '#f1f5f9' : '#020617'}" stop-opacity="${isLight ? '0.52' : '0.58'}"/>
+    scrim = `<linearGradient id="sc" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="${isLight ? '#ffffff' : baseDark}" stop-opacity="${isLight ? '0.68' : '0.64'}"/>
+      <stop offset="55%" stop-color="${isLight ? '#f8fafc' : baseDark}" stop-opacity="${isLight ? '0.35' : '0.34'}"/>
+      <stop offset="100%" stop-color="${isLight ? '#ffffff' : baseDark}" stop-opacity="0.02"/>
     </linearGradient>`;
   } else {
-    // Directional left-to-right readability scrim (leaves right hero subject shining brightly!)
+    // Wide smooth feathered scrim (6 gentle stops -> ZERO harsh vertical white slab line!)
     scrim = isLight
       ? `<linearGradient id="sc" x1="0%" y1="0%" x2="100%" y2="0%">
-           <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
-           <stop offset="44%" stop-color="#ffffff" stop-opacity="0.88"/>
-           <stop offset="64%" stop-color="#ffffff" stop-opacity="0.22"/>
-           <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+           <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+           <stop offset="28%" stop-color="#ffffff" stop-opacity="0.78"/>
+           <stop offset="48%" stop-color="#ffffff" stop-opacity="0.52"/>
+           <stop offset="68%" stop-color="#ffffff" stop-opacity="0.18"/>
+           <stop offset="86%" stop-color="#ffffff" stop-opacity="0.03"/>
+           <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
          </linearGradient>`
       : `<linearGradient id="sc" x1="0%" y1="0%" x2="100%" y2="0%">
-           <stop offset="0%" stop-color="${baseDark}" stop-opacity="0.95"/>
-           <stop offset="44%" stop-color="${baseDark}" stop-opacity="0.86"/>
-           <stop offset="66%" stop-color="${baseDark}" stop-opacity="0.24"/>
-           <stop offset="100%" stop-color="${baseDark}" stop-opacity="0.02"/>
+           <stop offset="0%" stop-color="${baseDark}" stop-opacity="0.86"/>
+           <stop offset="28%" stop-color="${baseDark}" stop-opacity="0.74"/>
+           <stop offset="48%" stop-color="${baseDark}" stop-opacity="0.46"/>
+           <stop offset="68%" stop-color="${baseDark}" stop-opacity="0.16"/>
+           <stop offset="86%" stop-color="${baseDark}" stop-opacity="0.02"/>
+           <stop offset="100%" stop-color="${baseDark}" stop-opacity="0"/>
          </linearGradient>`;
   }
 
-  // Extra layout accent graphics
   let accents = '';
   if (layout === 'diagonal-promo') {
-    accents += `<polygon points="0,0 ${Math.round(W * 0.62)},0 ${Math.round(W * 0.46)},${H} 0,${H}" fill="${rgba(baseDark, isLight ? 0.55 : 0.32)}"/>`;
-    accents += `<line x1="${Math.round(W * 0.62)}" y1="0" x2="${Math.round(W * 0.46)}" y2="${H}" stroke="${rgba(theme.accentHex, 0.48)}" stroke-width="3"/>`;
+    accents += `<polygon points="0,0 ${Math.round(W * 0.56)},0 ${Math.round(W * 0.42)},${H} 0,${H}" fill="${rgba(baseDark, isLight ? 0.36 : 0.28)}"/>`;
+    accents += `<line x1="${Math.round(W * 0.56)}" y1="0" x2="${Math.round(W * 0.42)}" y2="${H}" stroke="${rgba(theme.accentHex, 0.42)}" stroke-width="2.5"/>`;
   } else if (layout === 'editorial-bold') {
-    accents += `<rect x="${pad}" y="${pad}" width="6" height="${H - pad * 2}" rx="3" fill="url(#accGrad)"/>`;
+    accents += `<rect x="${pad}" y="${pad}" width="5" height="${H - pad * 2}" rx="2.5" fill="url(#accGrad)"/>`;
   } else if (layout === 'glass-showcase') {
-    const gw = Math.round(W * (W > H ? 0.62 : 0.88));
+    const gw = Math.round(W * (W > H ? 0.54 : 0.86));
     const gh = Math.round(H * 0.82);
     const gx = Math.round(W > H ? pad * 1.15 : (W - gw) / 2);
     const gy = Math.round((H - gh) / 2);
-    accents += `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="28" fill="${isLight ? 'rgba(255,255,255,0.74)' : 'rgba(9,18,38,0.68)'}" stroke="${isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.18)'}" stroke-width="2"/>`;
+    accents += `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="26" fill="${isLight ? 'rgba(255,255,255,0.68)' : 'rgba(9,18,38,0.60)'}" stroke="${isLight ? 'rgba(15,23,42,0.10)' : 'rgba(255,255,255,0.15)'}" stroke-width="1.5"/>`;
   }
 
-  // Subtle agency frame border + soft ambient corner glow + delicate geometric dots
-  const frameStroke = isLight ? rgba('#0f172a', 0.08) : rgba('#ffffff', 0.12);
-  const orbX = layout === 'center-luxury' ? W / 2 : Math.round(W * 0.18);
-  const orbY = Math.round(H * 0.16);
-  const orbR = Math.round(Math.max(W, H) * 0.34);
-
-  const dotGroup: string[] = [];
-  if (layout !== 'center-luxury') {
-    const startX = Math.round(W * 0.032);
-    const startY = Math.round(H * 0.055);
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 6; col++) {
-        dotGroup.push(
-          `<circle cx="${startX + col * 16}" cy="${startY + row * 16}" r="1.8" fill="${rgba(theme.accentHex, isLight ? 0.16 : 0.20)}"/>`
-        );
-      }
-    }
-  }
+  const frameStroke = isLight ? rgba('#0f172a', 0.07) : rgba('#ffffff', 0.11);
+  const orbX = layout === 'center-luxury' ? W / 2 : Math.round(W * 0.16);
+  const orbY = Math.round(H * 0.18);
+  const orbR = Math.round(Math.max(W, H) * 0.36);
 
   return Buffer.from(
     `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
@@ -608,15 +606,14 @@ const buildBackdropDesignOverlaySvg = (
           <stop offset="100%" stop-color="${theme.accent2Hex}"/>
         </linearGradient>
         <radialGradient id="orb" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="${theme.accentHex}" stop-opacity="${isLight ? '0.10' : '0.19'}"/>
+          <stop offset="0%" stop-color="${theme.accentHex}" stop-opacity="${isLight ? '0.09' : '0.20'}"/>
           <stop offset="100%" stop-color="${theme.accentHex}" stop-opacity="0"/>
         </radialGradient>
       </defs>
       <rect width="${W}" height="${H}" fill="url(#sc)"/>
       <circle cx="${orbX}" cy="${orbY}" r="${orbR}" fill="url(#orb)"/>
       ${accents}
-      ${dotGroup.join('')}
-      <rect x="${Math.round(pad * 0.5)}" y="${Math.round(pad * 0.5)}" width="${W - pad}" height="${H - pad}" rx="20" fill="none" stroke="${frameStroke}" stroke-width="1.5"/>
+      <rect x="${Math.round(pad * 0.5)}" y="${Math.round(pad * 0.5)}" width="${W - pad}" height="${H - pad}" rx="20" fill="none" stroke="${frameStroke}" stroke-width="1.2"/>
     </svg>`
   );
 };
@@ -642,6 +639,59 @@ const buildLogoBadge = async (logoBuf: Buffer, targetSize: number): Promise<Text
   }
 };
 
+const buildFramedProductCard = async (
+  productBuf: Buffer,
+  maxW: number,
+  maxH: number,
+  accentHex: string,
+  isLight: boolean
+): Promise<TextRenderResult | null> => {
+  try {
+    const meta = await sharp(productBuf).metadata();
+    const pw = meta.width || 600;
+    const ph = meta.height || 600;
+    const scale = Math.min((maxW * 0.90) / pw, (maxH * 0.88) / ph);
+    const cardW = Math.max(180, Math.round(pw * scale));
+    const cardH = Math.max(180, Math.round(ph * scale));
+    const radius = 26;
+
+    const resizedProduct = await sharp(productBuf)
+      .resize(cardW, cardH, { fit: 'cover', position: 'attention' })
+      .composite([
+        {
+          input: Buffer.from(
+            `<svg width="${cardW}" height="${cardH}" xmlns="http://www.w3.org/2000/svg"><rect width="${cardW}" height="${cardH}" rx="${radius}" ry="${radius}" fill="white"/></svg>`
+          ),
+          blend: 'dest-in',
+        },
+      ])
+      .png()
+      .toBuffer();
+
+    const frameSvg = Buffer.from(
+      `<svg width="${cardW + 24}" height="${cardH + 24}" xmlns="http://www.w3.org/2000/svg">
+        <defs><filter id="ps" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+        <rect x="12" y="16" width="${cardW}" height="${cardH}" rx="${radius}" fill="rgba(2,6,23,${isLight ? '0.22' : '0.62'})" filter="url(#ps)"/>
+        <rect x="12" y="12" width="${cardW}" height="${cardH}" rx="${radius}" fill="none" stroke="${rgba(accentHex, 0.55)}" stroke-width="3"/>
+      </svg>`
+    );
+
+    const out = await sharp({
+      create: { width: cardW + 24, height: cardH + 24, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .composite([
+        { input: frameSvg, top: 0, left: 0 },
+        { input: resizedProduct, top: 12, left: 12 },
+      ])
+      .png()
+      .toBuffer();
+
+    return { buffer: out, width: cardW + 24, height: cardH + 24 };
+  } catch {
+    return null;
+  }
+};
+
 export interface ComposePosterInput {
   backgroundImageDataUrl: string;
   width: number;
@@ -649,12 +699,13 @@ export interface ComposePosterInput {
   plan: BengaliPosterPlan;
   logoBase64?: string;
   logoMimeType?: string;
+  fallbackProductBase64?: string;
 }
 
 export async function composeBengaliPoster(input: ComposePosterInput): Promise<string> {
-  const { width: W, height: H, plan } = input;
-  const { theme, layout, copy, fontFamily } = plan;
-  const isLight = theme.overlayTint === 'light';
+  const { width: W, height: H } = input;
+  const plan = { ...input.plan, theme: { ...input.plan.theme } };
+  const { layout, copy, fontFamily } = plan;
   const isPortrait = H > W * 1.15;
   const isSquare = Math.abs(W - H) < 80;
 
@@ -662,8 +713,47 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
   const bgMatch = String(input.backgroundImageDataUrl || '').match(/^data:image\/[^;]+;base64,([A-Za-z0-9+/=\s]+)$/i);
   const bgBuf = bgMatch ? Buffer.from(bgMatch[1].replace(/\s+/g, ''), 'base64') : null;
 
-  let baseCanvas = bgBuf
-    ? sharp(bgBuf).resize(W, H, { fit: 'cover', position: 'attention' })
+  let resizedBgBuf: Buffer | null = null;
+  if (bgBuf) {
+    resizedBgBuf = await sharp(bgBuf).resize(W, H, { fit: 'cover', position: 'attention' }).png().toBuffer();
+
+    // Auto-adapt scrim & text contrast based on ACTUAL background luminance on left typography zone!
+    // Prevents plastering ugly opaque white fog over a vibrant dark/mid-tone emerald/navy scene!
+    try {
+      const sampleW = Math.max(80, Math.round(W * 0.45));
+      const leftStats = await sharp(resizedBgBuf)
+        .extract({ left: 0, top: Math.round(H * 0.15), width: sampleW, height: Math.round(H * 0.70) })
+        .stats();
+      const ch = leftStats.channels;
+      const lum = ch.length >= 3 ? 0.299 * ch[0].mean + 0.587 * ch[1].mean + 0.114 * ch[2].mean : 120;
+      if (plan.theme.overlayTint === 'light' && lum < 178) {
+        // Generated background is rich/mid/dark -> switch typography cleanly to luminous dark-mode overlay!
+        plan.theme.overlayTint = 'dark';
+        plan.theme.primaryHex = '#041410';
+        plan.theme.headlineHex = '#f8fafc';
+        plan.theme.subheadlineHex = '#34d399';
+        plan.theme.mutedHex = '#e2e8f0';
+        plan.theme.badgeBgHex = '#062c22';
+        plan.theme.badgeTextHex = '#6ee7b7';
+        plan.theme.ctaBgHex = plan.theme.accentHex;
+        plan.theme.ctaTextHex = '#022c22';
+      } else if (plan.theme.overlayTint === 'dark' && lum > 205) {
+        plan.theme.overlayTint = 'light';
+        plan.theme.headlineHex = '#0f172a';
+        plan.theme.mutedHex = '#334155';
+        plan.theme.badgeBgHex = '#ecfdf5';
+        plan.theme.badgeTextHex = '#047857';
+      }
+    } catch {
+      // ignore luminance sampling errors
+    }
+  }
+
+  const theme = plan.theme;
+  const isLight = theme.overlayTint === 'light';
+
+  const baseCanvas = resizedBgBuf
+    ? sharp(resizedBgBuf)
     : sharp({
         create: {
           width: W,
@@ -675,26 +765,42 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
 
   const overlays: OverlayOptions[] = [];
 
-  // Layer 2: Directional readability scrim + agency graphic accents
+  // Layer 2: Wide feathered readability scrim
   overlays.push({ input: buildBackdropDesignOverlaySvg(W, H, plan, isLight), top: 0, left: 0 });
 
-  // Measure layout zone for typography
-  const padX = Math.round(W * (layout === 'editorial-bold' ? 0.088 : layout === 'glass-showcase' ? (W > H ? 0.085 : 0.11) : 0.068));
-  const topPad = Math.round(H * 0.07);
-  const bottomPad = Math.round(H * 0.065);
+  // Layer 2B: Safety-net real product card ONLY if background stage omitted the product completely
+  if (input.fallbackProductBase64 && layout !== 'center-luxury') {
+    const prodCard = await buildFramedProductCard(
+      Buffer.from(input.fallbackProductBase64, 'base64'),
+      Math.round(W * 0.40),
+      Math.round(H * 0.72),
+      theme.accentHex,
+      isLight
+    );
+    if (prodCard) {
+      const px = W - Math.round(W * 0.045) - prodCard.width;
+      const py = Math.round((H - prodCard.height) / 2);
+      overlays.push({ input: prodCard.buffer, top: py, left: px });
+    }
+  }
+
+  // Measure safe typography zone
+  const padX = Math.round(W * (layout === 'editorial-bold' ? 0.082 : 0.062));
+  const topPad = Math.round(H * 0.065);
+  const bottomPad = Math.round(H * 0.06);
   const isCentered = layout === 'center-luxury';
   const textZoneWidth = isCentered
-    ? Math.round(W * 0.80)
+    ? Math.round(W * 0.78)
     : isPortrait
-    ? Math.round(W * 0.82)
-    : layout === 'glass-showcase'
-    ? Math.round(W * 0.52)
-    : Math.round(W * 0.56);
+    ? Math.round(W * 0.80)
+    : isSquare
+    ? Math.round(W * 0.50)
+    : Math.round(W * 0.54);
 
   // Layer 3: Optional attached Brand Logo Badge
   let logoBottomY = topPad;
   if (input.logoBase64) {
-    const logoSize = Math.round(Math.min(W, H) * (isPortrait ? 0.115 : 0.11));
+    const logoSize = Math.round(Math.min(W, H) * (isPortrait ? 0.11 : 0.105));
     const badge = await buildLogoBadge(Buffer.from(input.logoBase64, 'base64'), logoSize);
     if (badge) {
       const lx =
@@ -704,14 +810,13 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
           ? Math.round((W - badge.width) / 2)
           : padX;
       const ly = topPad;
-      // Soft diffused Gaussian drop shadow behind brand logo badge
       const shPad = 14;
       const shW = badge.width + shPad * 2;
       const shH = badge.height + shPad * 2;
       const shSvg = Buffer.from(
         `<svg width="${shW}" height="${shH}" xmlns="http://www.w3.org/2000/svg">
           <defs><filter id="bs" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter></defs>
-          <rect x="${shPad}" y="${shPad + 4}" width="${badge.width}" height="${badge.height}" rx="${Math.round(badge.width * 0.24)}" fill="rgba(2,6,23,${isLight ? '0.16' : '0.42'})" filter="url(#bs)"/>
+          <rect x="${shPad}" y="${shPad + 4}" width="${badge.width}" height="${badge.height}" rx="${Math.round(badge.width * 0.24)}" fill="rgba(2,6,23,${isLight ? '0.16' : '0.45'})" filter="url(#bs)"/>
         </svg>`
       );
       overlays.push({ input: shSvg, top: Math.max(0, ly - shPad), left: Math.max(0, lx - shPad) });
@@ -722,17 +827,17 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
     }
   }
 
-  // Layer 4: Build & measure typography blocks dynamically (zero overlap guaranteed!)
+  // Layer 4: Dynamic agency typography stack with crisp readability shadows
   const minDim = Math.min(W, H);
-  const headlineScale = copy.headline.length > 32 ? 0.056 : copy.headline.length > 20 ? 0.068 : isSquare ? 0.074 : 0.082;
-  const baseHeadlinePx = Math.max(30, Math.round(minDim * headlineScale));
-  const subPx = Math.max(20, Math.round(minDim * (isPortrait ? 0.044 : 0.046)));
-  const bodyPx = Math.max(15, Math.round(minDim * 0.028));
-  const pillPx = Math.max(14, Math.round(minDim * 0.025));
-  const ctaPx = Math.max(16, Math.round(minDim * 0.029));
+  const headlineScale = copy.headline.length > 32 ? 0.054 : copy.headline.length > 20 ? 0.064 : isSquare ? 0.072 : 0.080;
+  const baseHeadlinePx = Math.max(28, Math.round(minDim * headlineScale));
+  const subPx = Math.max(19, Math.round(minDim * (isPortrait ? 0.042 : 0.043)));
+  const bodyPx = Math.max(14, Math.round(minDim * 0.026));
+  const pillPx = Math.max(13, Math.round(minDim * 0.023));
+  const ctaPx = Math.max(15, Math.round(minDim * 0.027));
 
   const alignMode: 'left' | 'centre' = isCentered ? 'centre' : 'left';
-  type FlowItem = { res: TextRenderResult; gapAfter: number };
+  type FlowItem = { res: TextRenderResult; shadow?: Buffer; gapAfter: number };
   const flowItems: FlowItem[] = [];
 
   if (copy.eyebrow) {
@@ -740,14 +845,14 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
       text: copy.eyebrow,
       fontSize: pillPx,
       textColor: theme.badgeTextHex,
-      bgColor: isLight ? rgba(theme.accentHex, 0.12) : rgba(theme.badgeBgHex, 0.92),
-      borderColor: rgba(theme.accentHex, isLight ? 0.35 : 0.45),
+      bgColor: isLight ? rgba(theme.accentHex, 0.12) : rgba(theme.badgeBgHex, 0.90),
+      borderColor: rgba(theme.accentHex, isLight ? 0.35 : 0.50),
       dotColor: theme.accentHex,
       family: fontFamily,
       bold: true,
       maxWidth: textZoneWidth,
     });
-    if (eyebrowPill) flowItems.push({ res: eyebrowPill, gapAfter: Math.round(minDim * 0.026) });
+    if (eyebrowPill) flowItems.push({ res: eyebrowPill, gapAfter: Math.round(minDim * 0.024) });
   }
 
   if (copy.headline) {
@@ -759,9 +864,26 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
       family: fontFamily,
       maxWidth: textZoneWidth,
       align: alignMode,
-      spacing: Math.round(baseHeadlinePx * 0.18),
+      spacing: Math.round(baseHeadlinePx * 0.16),
     });
-    if (hl) flowItems.push({ res: hl, gapAfter: Math.round(minDim * 0.018) });
+    if (hl) {
+      let shBuf: Buffer | undefined;
+      if (!isLight) {
+        const sh = await renderPangoTextBlock({
+          text: copy.headline,
+          fontSize: baseHeadlinePx,
+          color: '#020617',
+          alphaPct: 55,
+          bold: true,
+          family: fontFamily,
+          maxWidth: textZoneWidth,
+          align: alignMode,
+          spacing: Math.round(baseHeadlinePx * 0.16),
+        });
+        if (sh) shBuf = await sharp(sh.buffer).blur(2.5).png().toBuffer();
+      }
+      flowItems.push({ res: hl, shadow: shBuf, gapAfter: Math.round(minDim * 0.016) });
+    }
   }
 
   if (copy.subheadline) {
@@ -773,14 +895,14 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
       family: fontFamily,
       maxWidth: textZoneWidth,
       align: alignMode,
-      spacing: Math.round(subPx * 0.18),
+      spacing: Math.round(subPx * 0.16),
     });
     if (sh) flowItems.push({ res: sh, gapAfter: Math.round(minDim * 0.022) });
   }
 
-  // Crisp gradient accent divider rule
-  const barW = Math.round(Math.min(textZoneWidth * 0.34, 140));
-  const barH = Math.max(4, Math.round(minDim * 0.008));
+  // Sleek gradient accent divider rule
+  const barW = Math.round(Math.min(textZoneWidth * 0.30, 120));
+  const barH = Math.max(4, Math.round(minDim * 0.007));
   const barBuf = await sharp(
     Buffer.from(
       `<svg width="${barW}" height="${barH}" xmlns="http://www.w3.org/2000/svg">
@@ -792,7 +914,7 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
       </svg>`
     )
   ).png().toBuffer();
-  flowItems.push({ res: { buffer: barBuf, width: barW, height: barH }, gapAfter: Math.round(minDim * 0.026) });
+  flowItems.push({ res: { buffer: barBuf, width: barW, height: barH }, gapAfter: Math.round(minDim * 0.024) });
 
   if (copy.bodyLine) {
     const bodyRes = await renderPangoTextBlock({
@@ -803,20 +925,19 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
       family: fontFamily,
       maxWidth: textZoneWidth,
       align: alignMode,
-      spacing: Math.round(bodyPx * 0.25),
+      spacing: Math.round(bodyPx * 0.24),
     });
-    if (bodyRes) flowItems.push({ res: bodyRes, gapAfter: Math.round(minDim * 0.026) });
+    if (bodyRes) flowItems.push({ res: bodyRes, gapAfter: Math.round(minDim * 0.024) });
   }
 
-  // Highlight chips row (e.g. ["SMS ও WhatsApp", "১০০% নিরাপদ"])
   if (copy.highlights.length > 0) {
-    const chipPromises = copy.highlights.slice(0, 3).map((txt) =>
+    const chipPromises = copy.highlights.slice(0, 2).map((txt) =>
       buildPillComponent({
         text: txt,
-        fontSize: Math.max(13, Math.round(pillPx * 0.92)),
+        fontSize: Math.max(12, Math.round(pillPx * 0.90)),
         textColor: isLight ? '#0f172a' : '#f1f5f9',
-        bgColor: isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.11)',
-        borderColor: isLight ? 'rgba(15,23,42,0.16)' : 'rgba(255,255,255,0.22)',
+        bgColor: isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.10)',
+        borderColor: isLight ? 'rgba(15,23,42,0.15)' : 'rgba(255,255,255,0.22)',
         family: fontFamily,
         bold: true,
         maxWidth: Math.round(textZoneWidth * 0.92),
@@ -824,7 +945,7 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
     );
     const chips = (await Promise.all(chipPromises)).filter((c): c is TextRenderResult => Boolean(c));
     if (chips.length > 0) {
-      const gap = 12;
+      const gap = 10;
       const rows: TextRenderResult[][] = [[]];
       let rowW = 0;
       for (const c of chips) {
@@ -857,7 +978,7 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
         .composite(chipComp)
         .png()
         .toBuffer();
-      flowItems.push({ res: { buffer: chipsRowBuf, width: textZoneWidth, height: totalChipsH }, gapAfter: Math.round(minDim * 0.028) });
+      flowItems.push({ res: { buffer: chipsRowBuf, width: textZoneWidth, height: totalChipsH }, gapAfter: Math.round(minDim * 0.026) });
     }
   }
 
@@ -870,20 +991,18 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
       family: fontFamily,
       bold: true,
       padX: Math.round(ctaPx * 1.25),
-      padY: Math.round(ctaPx * 0.52),
+      padY: Math.round(ctaPx * 0.50),
       maxWidth: textZoneWidth,
     });
     if (ctaPill) flowItems.push({ res: ctaPill, gapAfter: 0 });
   }
 
-  // Reserve footer space if footerTag present
-  const footerReserve = copy.footerTag ? Math.round(minDim * 0.068) : 0;
+  const footerReserve = copy.footerTag ? Math.round(minDim * 0.064) : 0;
   const availableTop = logoBottomY;
   const availableBottom = H - bottomPad - footerReserve;
   const availableH = Math.max(120, availableBottom - availableTop);
   const totalStackH = flowItems.reduce((sum, item, idx) => sum + item.res.height + (idx < flowItems.length - 1 ? item.gapAfter : 0), 0);
 
-  // Vertically center the stack comfortably in the available safe zone
   let curY = availableTop + Math.max(0, Math.round((availableH - totalStackH) * 0.48));
   if (curY + totalStackH > availableBottom) {
     curY = Math.max(availableTop, availableBottom - totalStackH);
@@ -891,11 +1010,13 @@ export async function composeBengaliPoster(input: ComposePosterInput): Promise<s
 
   for (const item of flowItems) {
     const x = isCentered ? Math.round((W - item.res.width) / 2) : padX;
+    if (item.shadow) {
+      overlays.push({ input: item.shadow, top: Math.round(curY + 3), left: Math.max(0, x) });
+    }
     overlays.push({ input: item.res.buffer, top: Math.round(curY), left: Math.max(0, x) });
     curY += item.res.height + item.gapAfter;
   }
 
-  // Optional subtle footer brand line
   if (copy.footerTag) {
     const ft = await renderPangoTextBlock({
       text: copy.footerTag,
